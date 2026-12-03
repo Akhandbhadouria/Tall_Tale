@@ -1,0 +1,41 @@
+{
+ "title": "Mary Celeste Part 5 — The Fireless Blast & Snapped Rope",
+ "music": "tension",
+ "voice": "am_michael",
+ "voice_hi": "hm_omega",
+ "speed": 1.04,
+ "speed_hi": 1.03,
+ "gap": 0.16,
+ "lead": 0.3,
+ "outro": 1.0,
+ "sources": [
+  "Dr. Andrea Sella (UCL) ethanol vapor pressure-wave experiment",
+  "1872 Gibraltar Admiralty Survey (parted main peak halyard)"
+ ],
+ "lines": [
+  {"text": "Critics swore alcohol couldn't blast open the Mary Celeste without burning wood, until one London lab proved it."},
+  {"text": "Chemist Andrea Sella at University College London built a model hold, filled it with ethanol vapor, and sparked it."},
+  {"text": "A violent pressure wave blew the heavy hatch open, yet left zero soot, zero fire, zero char."},
+  {"text": "The vapor flashed so fast the timber never caught flame."},
+  {"text": "Now replay Captain Briggs's final mistake on November twenty-fifth."},
+  {"text": "Hearing that boom blow the hatch, Briggs never meant to abandon ship forever."},
+  {"text": "He grabbed his clock and sextant, lowered Sarah, Sophia, and seven men into the lifeboat,"},
+  {"text": "and tied a thick tow rope to wait safely behind until the fumes cleared."},
+  {"text": "Then a sudden Atlantic gust filled the open sails. The heavy brig lurched ahead."},
+  {"text": "Gibraltar's survey recorded the final clue: the main peak halyard rope was snapped in two."},
+  {"text": "Follow for the next real mystery, and share this with a friend who believes the warm-tea lie."}
+ ],
+ "lines_hi": [
+  {"text": "लोग कहते थे बिना जले धमाका नामुमकिन है—जब तक लंदन की लैब ने इसे साबित नहीं किया।"},
+  {"text": "यूनिवर्सिटी कॉलेज लंदन के एंड्रिया सेला ने गोदाम का मॉडल बनाकर उसमें इथेनॉल भाप भरी।"},
+  {"text": "चिंगारी लगते ही तेज़ धमाका हुआ, ढक्कन हवा में उछल गया—लेकिन लकड़ी बिल्कुल काली नहीं हुई।"},
+  {"text": "भाप इतनी तेज़ी से जली कि तख्तों को आग पकड़ने का मौका ही नहीं मिला।"},
+  {"text": "अब कैप्टन ब्रिग्स की आखिरी भूल को फिर से देखिए।"},
+  {"text": "धमाके के बाद ब्रिग्स जहाज़ हमेशा के लिए नहीं छोड़ना चाहते थे।"},
+  {"text": "उन्होंने घड़ी और सेक्सटैंट लिया, सारा, सोफिया और सात नाविकों को लाइफबोट में उतारा,"},
+  {"text": "और एक मज़बूत रस्सी से जहाज़ के पीछे सुरक्षित दूरी पर बंधकर रुकने की सोची।"},
+  {"text": "तभी हवा का एक तेज़ झोंका खुले पालों में भरा, और भारी जहाज़ आगे झटका खा गया।"},
+  {"text": "जिब्राल्टर रिपोर्ट का आखिरी सबूत यही था: मुख्य हैलियर्ड रस्सी बीच से टूटी मिली।"},
+  {"text": "ऐसे ही असली रहस्यों के लिए फॉलो करें—और इसे उस दोस्त को भेजें जो अब भी चाय वाली कहानी मानता है।"}
+ ]
+}

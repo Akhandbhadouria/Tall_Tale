@@ -1,0 +1,95 @@
+{
+ "duration": 46.225,
+ "lines": [
+  {
+   "i": 0,
+   "text": "In nineteen eighty-three, one man in a secret bunker stopped World War Three.",
+   "start": 0.3,
+   "end": 4.756
+  },
+  {
+   "i": 1,
+   "text": "By literally doing nothing.",
+   "start": 4.916,
+   "end": 6.329
+  },
+  {
+   "i": 2,
+   "text": "Meet Stanislav Petrov, sitting alone at midnight with his coffee.",
+   "start": 6.489,
+   "end": 10.371
+  },
+  {
+   "i": 3,
+   "text": "Outside, the Cold War was freezing cold.",
+   "start": 10.531,
+   "end": 12.769
+  },
+  {
+   "i": 4,
+   "text": "Inside Soviet bunker Serpukhov fifteen, sirens suddenly screamed.",
+   "start": 12.929,
+   "end": 17.209
+  },
+  {
+   "i": 5,
+   "text": "The brand-new satellite yelled: one American missile launched!",
+   "start": 17.369,
+   "end": 20.866
+  },
+  {
+   "i": 6,
+   "text": "Then two. Three. Four. Five incoming warheads!",
+   "start": 21.026,
+   "end": 24.205
+  },
+  {
+   "i": 7,
+   "text": "The rulebook screamed: hit the red button back!",
+   "start": 24.365,
+   "end": 26.988
+  },
+  {
+   "i": 8,
+   "text": "Petrov froze, sweating beside the hotline phone.",
+   "start": 27.148,
+   "end": 30.07
+  },
+  {
+   "i": 9,
+   "text": "See, he thought: why only five missiles?",
+   "start": 30.23,
+   "end": 32.363
+  },
+  {
+   "i": 10,
+   "text": "A real attack fires hundreds.",
+   "start": 32.523,
+   "end": 34.254
+  },
+  {
+   "i": 11,
+   "text": "And ground radar showed zero blips.",
+   "start": 34.414,
+   "end": 36.431
+  },
+  {
+   "i": 12,
+   "text": "So he logged it a false alarm.",
+   "start": 36.591,
+   "end": 38.208
+  },
+  {
+   "i": 13,
+   "text": "Turns out sunlight bouncing off clouds fooled the satellite.",
+   "start": 38.368,
+   "end": 41.407
+  },
+  {
+   "i": 14,
+   "text": "He broke every rule, kept his coffee warm, and saved the world.",
+   "start": 41.567,
+   "end": 45.225
+  }
+ ]
+}

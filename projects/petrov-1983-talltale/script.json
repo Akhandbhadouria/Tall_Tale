@@ -1,0 +1,29 @@
+{
+  "title": "One Man Stopped World War III With Coffee",
+  "voice": "am_michael",
+  "speed": 1.05,
+  "lead": 0.3,
+  "outro": 1.0,
+  "gap": 0.16,
+  "music": "bounce",
+  "sources": [
+    "Wikipedia & Stanford CISAC, '1983 Soviet nuclear false alarm incident' (Sept 26, 1983, Serpukhov-15 near Moscow, Lt. Col. Stanislav Petrov, Oko satellite reported 1 then 5 ICBMs due to sunlight reflecting off high-altitude clouds over Montana)"
+  ],
+  "lines": [
+    { "id": 0, "text": "In nineteen eighty-three, one man in a secret bunker stopped World War Three.", "caps": "In 1983, | one man | in a secret | bunker | stopped | World War | Three." },
+    { "id": 1, "text": "By literally doing nothing." },
+    { "id": 2, "text": "Meet Stanislav Petrov, sitting alone at midnight with his coffee." },
+    { "id": 3, "text": "Outside, the Cold War was freezing cold." },
+    { "id": 4, "text": "Inside Soviet bunker Serpukhov fifteen, sirens suddenly screamed.", "caps": "Inside | bunker | Serpukhov-15, | sirens | suddenly | screamed." },
+    { "id": 5, "text": "The brand-new satellite yelled: one American missile launched!" },
+    { "id": 6, "text": "Then two. Three. Four. Five incoming warheads!" },
+    { "id": 7, "text": "The rulebook screamed: hit the red button back!" },
+    { "id": 8, "text": "Petrov froze, sweating beside the hotline phone." },
+    { "id": 9, "text": "See, he thought: why only five missiles?" },
+    { "id": 10, "text": "A real attack fires hundreds." },
+    { "id": 11, "text": "And ground radar showed zero blips." },
+    { "id": 12, "text": "So he logged it a false alarm." },
+    { "id": 13, "text": "Turns out sunlight bouncing off clouds fooled the satellite." },
+    { "id": 14, "text": "He broke every rule, kept his coffee warm, and saved the world.", "gap": 0.45 }
+  ]
+}

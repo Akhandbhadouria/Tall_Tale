@@ -1,0 +1,41 @@
+{
+ "title": "Mary Celeste Part 3 — The Fake Tea Lie & 9 Porous Barrels",
+ "music": "tension",
+ "voice": "am_michael",
+ "voice_hi": "hm_omega",
+ "speed": 1.04,
+ "speed_hi": 1.03,
+ "gap": 0.16,
+ "lead": 0.3,
+ "outro": 0.9,
+ "sources": [
+  "Arthur Conan Doyle, Cornhill Magazine (Jan 1884)",
+  "Gibraltar Cargo & Pump Survey (1873)"
+ ],
+ "lines": [
+  {"text": "Everything you heard about warm tea and untouched breakfast on the Mary Celeste is completely made up."},
+  {"text": "In eighteen eighty-four, young Arthur Conan Doyle published a fictional story about the ship."},
+  {"text": "He even misspelled her name as Marie Celeste, and the world mistook his fiction for history."},
+  {"text": "Real eighteen seventy-two court files mention zero hot teacups and zero uneaten meals."},
+  {"text": "Here is what Gibraltar inspectors actually wrote down below deck."},
+  {"text": "First, three and a half feet of dark water sloshed inside the hold—uncomfortable, not sinking."},
+  {"text": "Second, one bilge pump lay dismantled on deck beside a wooden sounding rod."},
+  {"text": "And third, down among seventeen hundred and one alcohol barrels, exactly nine were empty."},
+  {"text": "Every single one of those nine leaking casks was made from cheap, porous red oak wood."},
+  {"text": "Nine leaked barrels fill a sealed hold with explosive vapor—yet zero wood ever burned."},
+  {"text": "How does a cargo hold blast open without scorch marks? Part Four steps inside that dark night."}
+ ],
+ "lines_hi": [
+  {"text": "मेरी सेलेस्टे पर गरम चाय और अधूरे नाश्ते की कहानी पूरी तरह मनगढ़ंत है।"},
+  {"text": "अठारह सौ चौरासी में युवा आर्थर कॉनन डॉयल ने इस जहाज़ पर एक काल्पनिक कहानी लिख दी।"},
+  {"text": "उन्होंने नाम भी बदलकर मारी सेलेस्टे कर दिया—और दुनिया ने कहानी को सच मान लिया।"},
+  {"text": "असली अठारह सौ बहत्तर के कोर्ट कागज़ों में न कोई गरम चाय थी, न सजा नाश्ता।"},
+  {"text": "असल में जांच करने वालों को डेक के नीचे ये तीन बड़े सबूत मिले थे।"},
+  {"text": "पहला, निचले हिस्से में साढ़े तीन फीट पानी भरा था—परेशानी भरा, पर डूबने लायक नहीं।"},
+  {"text": "दूसरा, एक वॉटर पंप खुला पड़ा था और पानी नापने वाली लकड़ी की छड़ पास गिरी थी।"},
+  {"text": "और तीसरा, सत्रह सौ एक बैरलों में से ठीक नौ बैरल बिल्कुल खाली मिले।"},
+  {"text": "और वे नौ के नौ बैरल सस्ती, छिद्रदार लाल ओक की लकड़ी से बने थे।"},
+  {"text": "नौ लीक बैरलों से बंद गोदाम में विस्फोटक भाप भर गई—पर लकड़ी ज़रा भी नहीं जली।"},
+  {"text": "बिना जले गोदाम कैसे खुल सकता है? पार्ट चार में चलते हैं उस रात के अंदर।"}
+ ]
+}

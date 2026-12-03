@@ -1,0 +1,101 @@
+{
+ "duration": 121.451,
+ "lines": [
+  {
+   "i": 0,
+   "text": "It's 1983. The Cold War is at its coldest. And in a secret bunker, one man is about to decide the fate of the world.",
+   "start": 0.9,
+   "end": 9.654
+  },
+  {
+   "i": 1,
+   "text": "Outside Moscow lies Serpukhov-15, the hidden nerve center watching for American nuclear launches.",
+   "start": 10.454,
+   "end": 17.462
+  },
+  {
+   "i": 2,
+   "text": "Inside sits Lieutenant Colonel Stanislav Petrov, monitoring a brand-new early-warning satellite network.",
+   "start": 17.912,
+   "end": 24.645
+  },
+  {
+   "i": 3,
+   "text": "Just after midnight on September 26th, red emergency lights erupt across the command deck.",
+   "start": 25.545,
+   "end": 31.779
+  },
+  {
+   "i": 4,
+   "text": "The Oko satellite computer flashes an unmistakable verdict: one intercontinental missile launched from the United States.",
+   "start": 32.229,
+   "end": 40.715
+  },
+  {
+   "i": 5,
+   "text": "Within minutes, the alert climbs again: two, three, four, then five missiles streaking toward Soviet soil.",
+   "start": 41.165,
+   "end": 47.833
+  },
+  {
+   "i": 6,
+   "text": "Soviet military protocol leaves zero room for hesitation: report the strike upward for immediate nuclear retaliation.",
+   "start": 48.283,
+   "end": 56.76
+  },
+  {
+   "i": 7,
+   "text": "Petrov grips the hotline phone, trapped between blind obedience and his own gut instinct.",
+   "start": 57.66,
+   "end": 63.34
+  },
+  {
+   "i": 8,
+   "text": "If Washington truly started a nuclear war, they would fire hundreds of warheads, never just five.",
+   "start": 63.79,
+   "end": 70.278
+  },
+  {
+   "i": 9,
+   "text": "He checks the horizon ground radar stations stretching across Soviet territory.",
+   "start": 70.728,
+   "end": 75.644
+  },
+  {
+   "i": 10,
+   "text": "Every ground screen stays completely empty. Not a single missile echo appears in the sky.",
+   "start": 76.094,
+   "end": 81.879
+  },
+  {
+   "i": 11,
+   "text": "With minutes left before projected impact, Petrov defies protocol and logs the warning as a false alarm.",
+   "start": 82.779,
+   "end": 89.752
+  },
+  {
+   "i": 12,
+   "text": "The countdown hits zero. Nothing explodes anywhere on Earth.",
+   "start": 90.202,
+   "end": 94.154
+  },
+  {
+   "i": 13,
+   "text": "Investigators later discover rare sunlight glinting off high-altitude clouds over Montana had fooled the satellite sensors.",
+   "start": 94.604,
+   "end": 103.219
+  },
+  {
+   "i": 14,
+   "text": "For fifteen years, Soviet leadership kept the near-miss locked in classified vaults.",
+   "start": 104.119,
+   "end": 109.561
+  },
+  {
+   "i": 15,
+   "text": "Until 1998 revealed how one officer alone in a red-lit bunker saved humanity without pushing a single button.",
+   "start": 110.011,
+   "end": 118.451
+  }
+ ]
+}

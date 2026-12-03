@@ -1,0 +1,260 @@
+{
+ "title": "मेरी सेलेस्टे (1872): 10 लोगों ने सलामत जहाज़ क्यों छोड़ा?",
+ "takes": [
+  {
+   "take": "T01_cold_open",
+   "lines": [
+    {
+     "id": 1,
+     "text": "What forces ten people to abandon a floating Atlantic ship when nothing is broken?",
+     "spoken": "ऐसा क्या हो सकता है कि दस लोग एक सही-सलामत जहाज़ को बीच अटलांटिक में छोड़कर गायब हो जाएं?"
+    },
+    {
+     "id": 2,
+     "text": "On December 4, 1872, sailors aboard the British brig Dei Gratia spotted an American ship drifting four hundred miles east of the Azores.",
+     "spoken": "चार दिसंबर अठारह सौ बहत्तर को ब्रिटिश जहाज़ डेई ग्राशिया के नाविकों ने अज़ोरेस से चार सौ मील पूर्व में एक अमेरिकी जहाज़ भटकता देखा।"
+    },
+    {
+     "id": 3,
+     "text": "Her name was the Mary Celeste. Sails were set, yet nobody stood at the wheel.",
+     "spoken": "उसका नाम था मेरी सेलेस्टे। उसके पाल खुले थे, पर स्टीयरिंग व्हील पर कोई नहीं था।"
+    },
+    {
+     "id": 4,
+     "text": "First Mate Oliver Deveau rowed across expecting dead crewmates, and instead stepped into eerie silence.",
+     "spoken": "फर्स्ट मेट ऑलिवर डेवो नाव लेकर पहुंचे कि शायद सब बीमार हैं, लेकिन अंदर सिर्फ़ सन्नाटा मिला।"
+    }
+   ]
+  },
+  {
+   "take": "T02_voyage_and_missing",
+   "lines": [
+    {
+     "id": 5,
+     "text": "One month earlier, on November 7, 1872, the Mary Celeste had left New York Harbor bound for Genoa, Italy.",
+     "spoken": "एक महीने पहले, सात नवंबर अठारह सौ बहत्तर को मेरी सेलेस्टे न्यूयॉर्क से इटली के जेनोआ के लिए रवाना हुई थी।"
+    },
+    {
+     "id": 6,
+     "text": "In command was Captain Benjamin Briggs, a deeply cautious veteran sailor who never touched alcohol.",
+     "spoken": "जहाज़ की कमान कैप्टन बेंजामिन ब्रिग्स के हाथ में थी—एक बेहद अनुभवी और सावधान नाविक जो खुद कभी शराब नहीं पीते थे।"
+    },
+    {
+     "id": 7,
+     "text": "Yet his cargo hold was packed with 1,701 heavy oak barrels of poisonous industrial alcohol.",
+     "spoken": "फिर भी उनके गोदाम में जहरीले इंडस्ट्रियल अल्कोहल के एक हज़ार सात सौ एक भारी लकड़ी के बैरल लदे थे।"
+    },
+    {
+     "id": 8,
+     "text": "Sailing alongside seven crewmen were Briggs's wife Sarah and their two-year-old daughter, Sophia.",
+     "spoken": "सात नाविकों के साथ उनकी पत्नी सारा और दो साल की बेटी सोफिया भी इसी सफ़र में थीं।"
+    },
+    {
+     "id": 9,
+     "text": "When rescuers searched the empty vessel, all 1,701 alcohol barrels remained untouched. Warm winter coats still sat inside trunks, beside six months of food and water.",
+     "spoken": "तलाशी लेने पर सारे सत्रह सौ एक बैरल सुरक्षित मिले। संदूकों में गर्म कोट और छह महीने का राशन-पानी ज्यों का त्यों रखा था।"
+    },
+    {
+     "id": 10,
+     "text": "Even the captain's logbook lay open on the cabin table.",
+     "spoken": "यहाँ तक कि कैप्टन की लॉगबुक भी केबिन की मेज़ पर खुली रखी थी।"
+    },
+    {
+     "id": 11,
+     "text": "Only three objects were gone: the navigation sextant, the ship's chronometer, and the single wooden lifeboat.",
+     "spoken": "गायब थीं तो सिर्फ़ तीन चीज़ें: दिशा देखने का सेक्सटैंट, समुद्री घड़ी, और एकमात्र लाइफबोट।"
+    },
+    {
+     "id": 12,
+     "text": "Ten people had not fallen overboard. They had deliberately climbed down into that boat.",
+     "spoken": "दस लोग समंदर में गिरे नहीं थे। वे जानबूझकर उस छोटी नाव में उतरे थे।"
+    }
+   ]
+  },
+  {
+   "take": "T03_gibraltar_trial",
+   "lines": [
+    {
+     "id": 13,
+     "text": "Captain David Morehouse and the Dei Gratia crew sailed the empty Mary Celeste over seven hundred miles into Gibraltar expecting salvage pay.",
+     "spoken": "कैप्टन डेविड मोरहाउस और उनके साथी खाली जहाज़ को सात सौ मील खींचकर इनाम की उम्मीद में जिब्राल्टर ले आए।"
+    },
+    {
+     "id": 14,
+     "text": "Instead, British Attorney General Frederick Solly-Flood accused the rescuers themselves of murder.",
+     "spoken": "लेकिन ब्रिटिश सरकारी वकील फ्रेडरिक सॉली-फ्लड ने बचाने वालों पर ही कत्ल का शक जड़ दिया।"
+    },
+    {
+     "id": 15,
+     "text": "Morehouse knew Captain Briggs personally, and to Solly-Flood the clues looked sinister.",
+     "spoken": "मोरहाउस कैप्टन ब्रिग्स को पहले से जानते थे, और सॉली-फ्लड को हर सुराग साज़िश लग रहा था।"
+    },
+    {
+     "id": 16,
+     "text": "The ship's final log entry had ended on November 25 near Santa Maria Island in the Azores—nine full days before rescue.",
+     "spoken": "लॉगबुक की आखिरी तारीख पच्चीस नवंबर, सांता मारिया के पास दर्ज थी—यानी जहाज़ नौ दिन तक अकेला भटकता रहा।"
+    },
+    {
+     "id": 17,
+     "text": "Inspectors found deep axe-like gouges cut into the wooden bow rail, soaked cabin bedding, and dark red-brown streaks along Captain Briggs's own sword.",
+     "spoken": "जांच में आगे की रेलिंग पर कुल्हाड़ी जैसे निशान, भीगे बिस्तर और कैप्टन ब्रिग्स की तलवार पर गहरे लाल-भूरे धब्बे मिले।"
+    },
+    {
+     "id": 18,
+     "text": "Yet after months of chemical laboratory testing in Gibraltar, the prosecution's case shattered completely.",
+     "spoken": "मगर जिब्राल्टर में महीनों की केमिकल जांच के बाद पूरा सरकारी केस ढह गया।"
+    },
+    {
+     "id": 19,
+     "text": "Every stain on that sword was plain rust, not blood. There was no piracy, no stolen money, and zero evidence of foul play.",
+     "spoken": "तलवार का हर दाग़ साधारण जंग था, खून नहीं। न समुद्री डाकू थे, न चोरी, न किसी कत्ल का सबूत।"
+    }
+   ]
+  },
+  {
+   "take": "T04_myth_and_real_clues",
+   "lines": [
+    {
+     "id": 20,
+     "text": "Before solving what happened next, one famous legend must be thrown overboard.",
+     "spoken": "असल सच तक पहुंचने से पहले एक सबसे मशहूर अफ़वाह को बाहर फेंकना ज़रूरी है।"
+    },
+    {
+     "id": 21,
+     "text": "If you heard sailors found untouched hot breakfast and warm cups of tea on the table, that detail never existed.",
+     "spoken": "अगर आपने सुना है कि मेज़ पर गरम चाय और अधूरा नाश्ता रखा था, तो ऐसा कभी हुआ ही नहीं।"
+    },
+    {
+     "id": 22,
+     "text": "In January 1884, a young Arthur Conan Doyle published a fictional story in The Cornhill Magazine, misspelling the ship's name as Marie Celeste.",
+     "spoken": "जनवरी अठारह सौ चौरासी में युवा लेखक आर्थर कॉनन डॉयल ने एक काल्पनिक कहानी छपवाई—और जहाज़ का नाम बदलकर मारी सेलेस्टे लिख दिया।"
+    },
+    {
+     "id": 23,
+     "text": "The public mistook his dramatic fiction for history. Real 1872 court files describe a messy, rain-soaked interior—and three crucial physical clues below deck.",
+     "spoken": "लोगों ने उनकी कहानी को इतिहास मान लिया। असली अठारह सौ बहत्तर के कोर्ट कागज़ात में तीन अलग और ठोस सबूत दर्ज हैं।"
+    },
+    {
+     "id": 24,
+     "text": "First, about three and a half feet of water sat sloshing inside the lower hold—unpleasant, not enough to sink her.",
+     "spoken": "पहला, निचले गोदाम में लगभग साढ़े तीन फीट पानी भरा था—परेशानी भरा, पर जहाज़ डुबाने लायक नहीं।"
+    },
+    {
+     "id": 25,
+     "text": "Second, one bilge pump lay taken apart on deck beside a wooden sounding rod used to measure leaks.",
+     "spoken": "दूसरा, डेक पर एक वॉटर पंप खुला पड़ा था और पानी की गहराई नापने की छड़ वहीं गिरी थी।"
+    },
+    {
+     "id": 26,
+     "text": "And third, out of 1,701 alcohol barrels, exactly nine casks were completely empty—and only those nine were built from porous red oak wood.",
+     "spoken": "और तीसरा, सत्रह सौ एक बैरलों में से ठीक नौ बैरल खाली थे—और वे सभी सस्ती, छिद्रदार लाल ओक की लकड़ी के बने थे।"
+    }
+   ]
+  },
+  {
+   "take": "T05_november_25_storm",
+   "lines": [
+    {
+     "id": 27,
+     "text": "When modern researcher Anne MacGregor analyzed 1872 weather logs, those three clues locked together on November 25 off Santa Maria.",
+     "spoken": "जब शोधकर्ता ऐन मैकग्रेगर ने पुराने मौसम लॉग खंगाले, तो पच्चीस नवंबर को सांता मारिया के पास सारी कड़ियाँ जुड़ गईं।"
+    },
+    {
+     "id": 28,
+     "text": "For days, brutal Atlantic storms had battered the brigantine, exhausting her seven-man crew.",
+     "spoken": "कई दिनों से भयंकर अटलांटिक तूफ़ान ने जहाज़ को थपेड़ों में घेर रखा था और सातों नाविक बुरी तरह थक चुके थे।"
+    },
+    {
+     "id": 29,
+     "text": "Loose cargo debris jammed one bilge pump, forcing sailors to dismantle it mid-squall while water sloshed deeper below.",
+     "spoken": "कचरे ने एक पंप को जाम कर दिया, जिसे तूफ़ान के बीच ही खोलना पड़ा।"
+    },
+    {
+     "id": 30,
+     "text": "With his remaining pump failing, Captain Briggs dropped the sounding rod—and rough waves delivered terrifyingly high water readings.",
+     "spoken": "कैप्टन ब्रिग्स ने पानी नापने की छड़ डाली—लहरों के उछाल में गलत रीडिंग ने उन्हें डरा दिया कि जहाज़ भर रहा है।"
+    },
+    {
+     "id": 31,
+     "text": "Meanwhile, rising warmth near the Azores heated alcohol seeping through those nine porous red-oak barrels, filling the sealed timber hold with invisible explosive vapor.",
+     "spoken": "उधर अज़ोरेस की बढ़ती गर्मी में उन नौ लाल-ओक बैरलों से टपका अल्कोहल अदृश्य विस्फोटक भाप बनकर बंद गोदाम में भर गया।"
+    },
+    {
+     "id": 32,
+     "text": "If a stray lantern spark or shifting iron hoop ignited that trapped gas, one burning paradox kept historians skeptical for over a century:",
+     "spoken": "अगर किसी चिंगारी ने उस गैस को छुआ भी होगा, तो एक सवाल सौ साल तक सबके गले में अटका रहा:"
+    },
+    {
+     "id": 33,
+     "text": "How can a ship's cargo hold explode violently enough to terrify a veteran captain, yet leave behind zero fire marks?",
+     "spoken": "गोदाम के अंदर इतना बड़ा धमाका कैसे हो सकता है जिससे पूरी लकड़ी का एक टुकड़ा भी न जले?"
+    }
+   ]
+  },
+  {
+   "take": "T06_ucl_and_snapped_rope",
+   "lines": [
+    {
+     "id": 34,
+     "text": "Over 130 years later, chemist Andrea Sella at University College London finally tested that exact question.",
+     "spoken": "एक सौ तीस साल बाद, यूनिवर्सिटी कॉलेज लंदन के केमिस्ट एंड्रिया सेला ने इसी सवाल पर प्रयोग किया।"
+    },
+    {
+     "id": 35,
+     "text": "Inside a miniature wooden cargo hold filled with ethanol vapor, Sella triggered a spark.",
+     "spoken": "उन्होंने इथेनॉल भाप से भरे लकड़ी के एक छोटे मॉडल गोदाम में चिंगारी छोड़ी।"
+    },
+    {
+     "id": 36,
+     "text": "A deafening pressure wave blew the heavy hatch cover cleanly upward—yet burned through so fast that every wooden beam remained completely unburned.",
+     "spoken": "कान फाड़ देने वाले दबाव ने भारी ढक्कन हवा में उछाल दिया—मगर आग इतनी तेज़ी से बुझी कि लकड़ी पर ज़रा भी कालिख नहीं लगी।"
+    },
+    {
+     "id": 37,
+     "text": "That single discovery explains Captain Briggs's last moments with chilling clarity.",
+     "spoken": "इसी एक प्रयोग ने कैप्टन ब्रिग्स के आखिरी पलों की तस्वीर साफ कर दी।"
+    },
+    {
+     "id": 38,
+     "text": "When that fireless roar blew off the main hatch, Briggs believed 1,701 alcohol barrels were seconds away from shattering the ship beneath his two-year-old daughter.",
+     "spoken": "जब बिना आग के उस धमाके ने मुख्य ढक्कन उछाला, तो ब्रिग्स को लगा कि सत्रह सौ एक बैरल उनकी दो साल की बेटी के पैरों के नीचे फटने वाले हैं।"
+    },
+    {
+     "id": 39,
+     "text": "He did not plan to abandon the Mary Celeste forever. Grabbing his sextant and chronometer, he lowered Sarah, Sophia, and seven crewmen into the yawl,",
+     "spoken": "वे जहाज़ हमेशा के लिए नहीं छोड़ना चाहते थे। उन्होंने घड़ी और सेक्सटैंट लिया, सारा, सोफिया और सातों नाविकों को लाइफबोट में उतारा,"
+    },
+    {
+     "id": 40,
+     "text": "and tied them safely astern at the end of a long rope to wait until the fumes cleared.",
+     "spoken": "और एक लंबी रस्सी से जहाज़ के पीछे बंधकर सुरक्षित दूरी पर भाप छंटने का इंतज़ार करने लगे।"
+    },
+    {
+     "id": 41,
+     "text": "Then a sudden squall caught the unmanned sails. The heavy brig surged forward.",
+     "spoken": "तभी हवा का एक अचानक तेज़ झोंका खुले पालों में भरा, और भारी जहाज़ आगे दौड़ पड़ा।"
+    },
+    {
+     "id": 42,
+     "text": "Confirmed in Gibraltar's 1872 survey, the main peak halyard had snapped clean in two.",
+     "spoken": "जिब्राल्टर के अठारह सौ बहत्तर सर्वे में यही दर्ज हुआ: मुख्य हैलियर्ड रस्सी बीच से टूट चुकी थी।"
+    },
+    {
+     "id": 43,
+     "text": "Out in open Atlantic swells, ten exhausted souls watched their unharmed home glide swiftly out of reach.",
+     "spoken": "खुले अटलांटिक की लहरों में दस बेबस लोग अपने सही-सलामत जहाज़ को आँखों से ओझल होते देखते रह गए।"
+    },
+    {
+     "id": 44,
+     "text": "No ghosts, no sea monsters, and no warm cups of tea—only a faulty pump, nine red-oak barrels, and a protective father's split-second call that could never be undone.",
+     "spoken": "न कोई भूत था, न समुद्री राक्षस, न गरम चाय—बस एक खराब पंप, नौ लाल-ओक बैरल और एक पिता का तीन सेकंड का फ़ैसला जो कभी वापस नहीं हो सका।"
+    },
+    {
+     "id": 45,
+     "text": "Subscribe for the next true forensic mystery—and tell us in the comments whether you would have stayed aboard or climbed into that lifeboat.",
+     "spoken": "अगले असली रहस्य के लिए सब्सक्राइब करें—और कमेंट में बताएं कि उस हालत में आप जहाज़ पर रुकते या लाइफबोट में उतरते।"
+    }
+   ]
+  }
+ ]
+}

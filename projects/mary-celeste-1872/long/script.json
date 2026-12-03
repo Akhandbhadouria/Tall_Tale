@@ -1,0 +1,357 @@
+{
+ "title": "The Real Reason 10 People Abandoned the Mary Celeste (1872)",
+ "takes": [
+  {
+   "take": "T01_cold_open",
+   "lines": [
+    {
+     "id": 1,
+     "text": "What forces ten people to abandon a floating Atlantic ship when nothing is broken?",
+     "spoken": "What forces ten people to abandon a floating Atlantic ship when nothing is broken?",
+     "hero": "ill01_empty_deck atmospheric opening",
+     "typed": "DECEMBER 4, 1872"
+    },
+    {
+     "id": 2,
+     "text": "On December 4, 1872, sailors aboard the British brig Dei Gratia spotted an American ship drifting four hundred miles east of the Azores.",
+     "spoken": "On December fourth, eighteen seventy-two, sailors aboard the British brig Dei Gratia spotted an American ship drifting four hundred miles east of the Azores.",
+     "hero": "Atlantic map zooming onto sighting point",
+     "typed": ""
+    },
+    {
+     "id": 3,
+     "text": "Her name was the Mary Celeste. Sails were set, yet nobody stood at the wheel.",
+     "spoken": "Her name was the Mary Celeste. Sails were set, yet nobody stood at the wheel.",
+     "hero": "p02_ship_engraving print",
+     "typed": ""
+    },
+    {
+     "id": 4,
+     "text": "First Mate Oliver Deveau rowed across expecting dead crewmates, and instead stepped into eerie silence.",
+     "spoken": "First Mate Oliver Deveau rowed across expecting dead crewmates, and instead stepped into eerie silence.",
+     "hero": "Board deck survey card",
+     "typed": "ZERO SOULS ABOARD",
+     "gap_after": 0.9
+    }
+   ]
+  },
+  {
+   "take": "T02_voyage_and_missing",
+   "lines": [
+    {
+     "id": 5,
+     "text": "One month earlier, on November 7, 1872, the Mary Celeste had left New York Harbor bound for Genoa, Italy.",
+     "spoken": "One month earlier, on November seventh, eighteen seventy-two, the Mary Celeste had left New York Harbor bound for Genoa, Italy.",
+     "hero": "Atlantic route from New York toward Azores",
+     "typed": "NEW YORK -> GENOA"
+    },
+    {
+     "id": 6,
+     "text": "In command was Captain Benjamin Briggs, a deeply cautious veteran sailor who never touched alcohol.",
+     "spoken": "In command was Captain Benjamin Briggs, a deeply cautious veteran sailor who never touched alcohol.",
+     "hero": "p03_captain_briggs portrait",
+     "typed": ""
+    },
+    {
+     "id": 7,
+     "text": "Yet his cargo hold was packed with 1,701 heavy oak barrels of poisonous industrial alcohol.",
+     "spoken": "Yet his cargo hold was packed with one thousand seven hundred and one heavy oak barrels of poisonous industrial alcohol.",
+     "hero": "Cargo manifest counter 1701",
+     "typed": "1,701 BARRELS"
+    },
+    {
+     "id": 8,
+     "text": "Sailing alongside seven crewmen were Briggs's wife Sarah and their two-year-old daughter, Sophia.",
+     "spoken": "Sailing alongside seven crewmen were Briggs's wife Sarah and their two-year-old daughter, Sophia.",
+     "hero": "p04_sarah_briggs and p05_sophia_briggs portraits",
+     "typed": ""
+    },
+    {
+     "id": 9,
+     "text": "When rescuers searched the empty vessel, all 1,701 alcohol barrels remained untouched. Warm winter coats still sat inside trunks, beside six months of food and water.",
+     "spoken": "When rescuers searched the empty vessel, all one thousand seven hundred and one alcohol barrels remained untouched. Warm winter coats still sat inside trunks, beside six months of food and water.",
+     "hero": "Intact provisions checklist card",
+     "typed": ""
+    },
+    {
+     "id": 10,
+     "text": "Even the captain's logbook lay open on the cabin table.",
+     "spoken": "Even the captain's logbook lay open on the cabin table.",
+     "hero": "Paper logbook recreation card",
+     "typed": ""
+    },
+    {
+     "id": 11,
+     "text": "Only three objects were gone: the navigation sextant, the ship's chronometer, and the single wooden lifeboat.",
+     "spoken": "Only three objects were gone: the navigation sextant, the ship's chronometer, and the single wooden lifeboat.",
+     "hero": "Missing items tally card",
+     "typed": "3 ITEMS GONE"
+    },
+    {
+     "id": 12,
+     "text": "Ten people had not fallen overboard. They had deliberately climbed down into that boat.",
+     "spoken": "Ten people had not fallen overboard. They had deliberately climbed down into that boat.",
+     "hero": "Highlight on deliberate exit",
+     "typed": "THEY CHOSE TO LEAVE",
+     "gap_after": 1.0
+    }
+   ]
+  },
+  {
+   "take": "T03_gibraltar_trial",
+   "lines": [
+    {
+     "id": 13,
+     "text": "Captain David Morehouse and the Dei Gratia crew sailed the empty Mary Celeste over seven hundred miles into Gibraltar expecting salvage pay.",
+     "spoken": "Captain David Morehouse and the Dei Gratia crew sailed the empty Mary Celeste over seven hundred miles into Gibraltar expecting salvage pay.",
+     "hero": "Atlantic route eastward to Gibraltar",
+     "typed": "GIBRALTAR · 700 MI"
+    },
+    {
+     "id": 14,
+     "text": "Instead, British Attorney General Frederick Solly-Flood accused the rescuers themselves of murder.",
+     "spoken": "Instead, British Attorney General Frederick Solly-Flood accused the rescuers themselves of murder.",
+     "hero": "p08_gibraltar_stamp and indictment slip",
+     "typed": "SUSPECT: RESCUERS"
+    },
+    {
+     "id": 15,
+     "text": "Morehouse knew Captain Briggs personally, and to Solly-Flood the clues looked sinister.",
+     "spoken": "Morehouse knew Captain Briggs personally, and to Solly-Flood the clues looked sinister.",
+     "hero": "Red inquiry string linking ports",
+     "typed": ""
+    },
+    {
+     "id": 16,
+     "text": "The ship's final log entry had ended on November 25 near Santa Maria Island in the Azores—nine full days before rescue.",
+     "spoken": "The ship's final log entry had ended on November twenty-fifth near Santa Maria Island in the Azores, nine full days before rescue.",
+     "hero": "Nov 25 log entry date block on p07_azores_chart",
+     "typed": "9 SILENT DAYS"
+    },
+    {
+     "id": 17,
+     "text": "Inspectors found deep axe-like gouges cut into the wooden bow rail, soaked cabin bedding, and dark red-brown streaks along Captain Briggs's own sword.",
+     "spoken": "Inspectors found deep axe-like gouges cut into the wooden bow rail, soaked cabin bedding, and dark red-brown streaks along Captain Briggs's own sword.",
+     "hero": "p06_nytimes_1873 press clipping",
+     "typed": ""
+    },
+    {
+     "id": 18,
+     "text": "Yet after months of chemical laboratory testing in Gibraltar, the prosecution's case shattered completely.",
+     "spoken": "Yet after months of chemical laboratory testing in Gibraltar, the prosecution's case shattered completely.",
+     "hero": "Lab test verdict card",
+     "typed": ""
+    },
+    {
+     "id": 19,
+     "text": "Every stain on that sword was plain rust, not blood. There was no piracy, no stolen money, and zero evidence of foul play.",
+     "spoken": "Every stain on that sword was plain rust, not blood. There was no piracy, no stolen money, and zero evidence of foul play.",
+     "hero": "Stamp RUST, NOT BLOOD",
+     "typed": "CLEARED",
+     "gap_after": 1.0
+    }
+   ]
+  },
+  {
+   "take": "T04_myth_and_real_clues",
+   "lines": [
+    {
+     "id": 20,
+     "text": "Before solving what happened next, one famous legend must be thrown overboard.",
+     "spoken": "Before solving what happened next, one famous legend must be thrown overboard.",
+     "hero": "Myth correction banner",
+     "typed": "FACT VS FICTION"
+    },
+    {
+     "id": 21,
+     "text": "If you heard sailors found untouched hot breakfast and warm cups of tea on the table, that detail never existed.",
+     "spoken": "If you heard sailors found untouched hot breakfast and warm cups of tea on the table, that detail never existed.",
+     "hero": "Myth crossed-out card",
+     "typed": "NO WARM TEA"
+    },
+    {
+     "id": 22,
+     "text": "In January 1884, a young Arthur Conan Doyle published a fictional story in The Cornhill Magazine, misspelling the ship's name as Marie Celeste.",
+     "spoken": "In January eighteen eighty-four, a young Arthur Conan Doyle published a fictional story in The Cornhill Magazine, misspelling the ship's name as Marie Celeste.",
+     "hero": "1884 Doyle magazine recreation card",
+     "typed": "1884 FICTION"
+    },
+    {
+     "id": 23,
+     "text": "The public mistook his dramatic fiction for history. Real 1872 court files describe a messy, rain-soaked interior—and three crucial physical clues below deck.",
+     "spoken": "The public mistook his dramatic fiction for history. Real eighteen seventy-two court files describe a messy, rain-soaked interior, and three crucial physical clues below deck.",
+     "hero": "Survey findings list card",
+     "typed": ""
+    },
+    {
+     "id": 24,
+     "text": "First, about three and a half feet of water sat sloshing inside the lower hold—unpleasant, not enough to sink her.",
+     "spoken": "First, about three and a half feet of water sat sloshing inside the lower hold, unpleasant, not enough to sink her.",
+     "hero": "ill02_dark_hold barrel and water level",
+     "typed": "3.5 FT WATER"
+    },
+    {
+     "id": 25,
+     "text": "Second, one bilge pump lay taken apart on deck beside a wooden sounding rod used to measure leaks.",
+     "spoken": "Second, one bilge pump lay taken apart on deck beside a wooden sounding rod used to measure leaks.",
+     "hero": "Dismantled pump & sounding rod note card",
+     "typed": "BROKEN PUMP"
+    },
+    {
+     "id": 26,
+     "text": "And third, out of 1,701 alcohol barrels, exactly nine casks were completely empty—and only those nine were built from porous red oak wood.",
+     "spoken": "And third, out of one thousand seven hundred and one alcohol barrels, exactly nine casks were completely empty, and only those nine were built from porous red oak wood.",
+     "hero": "Highlight on 9 red-oak barrels in ill02_dark_hold",
+     "typed": "9 RED-OAK CASKS",
+     "gap_after": 1.0
+    }
+   ]
+  },
+  {
+   "take": "T05_november_25_storm",
+   "lines": [
+    {
+     "id": 27,
+     "text": "When modern researcher Anne MacGregor analyzed 1872 weather logs, those three clues locked together on November 25 off Santa Maria.",
+     "spoken": "When modern researcher Anne MacGregor analyzed eighteen seventy-two weather logs, those three clues locked together on November twenty-fifth off Santa Maria.",
+     "hero": "p07_azores_chart Santa Maria focus",
+     "typed": "NOV 25 · AZORES"
+    },
+    {
+     "id": 28,
+     "text": "For days, brutal Atlantic storms had battered the brigantine, exhausting her seven-man crew.",
+     "spoken": "For days, brutal Atlantic storms had battered the brigantine, exhausting her seven-man crew.",
+     "hero": "p01_amazon_painting stormy reference",
+     "typed": ""
+    },
+    {
+     "id": 29,
+     "text": "Loose cargo debris jammed one bilge pump, forcing sailors to dismantle it mid-squall while water sloshed deeper below.",
+     "spoken": "Loose cargo debris jammed one bilge pump, forcing sailors to dismantle it mid-squall while water sloshed deeper below.",
+     "hero": "ill02_dark_hold hold tension",
+     "typed": ""
+    },
+    {
+     "id": 30,
+     "text": "With his remaining pump failing, Captain Briggs dropped the sounding rod—and rough waves delivered terrifyingly high water readings.",
+     "spoken": "With his remaining pump failing, Captain Briggs dropped the sounding rod, and rough waves delivered terrifyingly high water readings.",
+     "hero": "p03_captain_briggs portrait spotlight",
+     "typed": ""
+    },
+    {
+     "id": 31,
+     "text": "Meanwhile, rising warmth near the Azores heated alcohol seeping through those nine porous red-oak barrels, filling the sealed timber hold with invisible explosive vapor.",
+     "spoken": "Meanwhile, rising warmth near the Azores heated alcohol seeping through those nine porous red-oak barrels, filling the sealed timber hold with invisible explosive vapor.",
+     "hero": "Vapor cloud warning card",
+     "typed": "INVISIBLE FUMES"
+    },
+    {
+     "id": 32,
+     "text": "If a stray lantern spark or shifting iron hoop ignited that trapped gas, one burning paradox kept historians skeptical for over a century:",
+     "spoken": "If a stray lantern spark or shifting iron hoop ignited that trapped gas, one burning paradox kept historians skeptical for over a century:",
+     "hero": "Paradox question banner",
+     "typed": ""
+    },
+    {
+     "id": 33,
+     "text": "How can a ship's cargo hold explode violently enough to terrify a veteran captain, yet leave behind zero fire marks?",
+     "spoken": "How can a ship's cargo hold explode violently enough to terrify a veteran captain, yet leave behind zero fire marks?",
+     "hero": "Paradox highlight card",
+     "typed": "ZERO CHAR MARKS?",
+     "gap_after": 1.0
+    }
+   ]
+  },
+  {
+   "take": "T06_ucl_and_snapped_rope",
+   "lines": [
+    {
+     "id": 34,
+     "text": "Over 130 years later, chemist Andrea Sella at University College London finally tested that exact question.",
+     "spoken": "Over one hundred and thirty years later, chemist Andrea Sella at University College London finally tested that exact question.",
+     "hero": "ill03_vapor_flash preview",
+     "typed": "UCL LAB TEST"
+    },
+    {
+     "id": 35,
+     "text": "Inside a miniature wooden cargo hold filled with ethanol vapor, Sella triggered a spark.",
+     "spoken": "Inside a miniature wooden cargo hold filled with ethanol vapor, Sella triggered a spark.",
+     "hero": "ill03_vapor_flash center spotlight",
+     "typed": ""
+    },
+    {
+     "id": 36,
+     "text": "A deafening pressure wave blew the heavy hatch cover cleanly upward—yet burned through so fast that every wooden beam remained completely unburned.",
+     "spoken": "A deafening pressure wave blew the heavy hatch cover cleanly upward, yet burned through so fast that every wooden beam remained completely unburned.",
+     "hero": "ill03_vapor_flash shockwave & ZERO CHAR",
+     "typed": "BLAST WITHOUT FIRE"
+    },
+    {
+     "id": 37,
+     "text": "That single discovery explains Captain Briggs's last moments with chilling clarity.",
+     "spoken": "That single discovery explains Captain Briggs's last moments with chilling clarity.",
+     "hero": "Timeline convergence slip",
+     "typed": ""
+    },
+    {
+     "id": 38,
+     "text": "When that fireless roar blew off the main hatch, Briggs believed 1,701 alcohol barrels were seconds away from shattering the ship beneath his two-year-old daughter.",
+     "spoken": "When that fireless roar blew off the main hatch, Briggs believed one thousand seven hundred and one alcohol barrels were seconds away from shattering the ship beneath his two-year-old daughter.",
+     "hero": "p05_sophia_briggs and p04_sarah_briggs",
+     "typed": ""
+    },
+    {
+     "id": 39,
+     "text": "He did not plan to abandon the Mary Celeste forever. Grabbing his sextant and chronometer, he lowered Sarah, Sophia, and seven crewmen into the yawl,",
+     "spoken": "He did not plan to abandon the Mary Celeste forever. Grabbing his sextant and chronometer, he lowered Sarah, Sophia, and seven crewmen into the yawl,",
+     "hero": "ill04_snapped_yawl boat launch focus",
+     "typed": "WAITING ON A LINE"
+    },
+    {
+     "id": 40,
+     "text": "and tied them safely astern at the end of a long rope to wait until the fumes cleared.",
+     "spoken": "and tied them safely astern at the end of a long rope to wait until the fumes cleared.",
+     "hero": "ill04_snapped_yawl rope closeup",
+     "typed": ""
+    },
+    {
+     "id": 41,
+     "text": "Then a sudden squall caught the unmanned sails. The heavy brig surged forward.",
+     "spoken": "Then a sudden squall caught the unmanned sails. The heavy brig surged forward.",
+     "hero": "Gibraltar survey rope evidence",
+     "typed": "HALYARD PARTED"
+    },
+    {
+     "id": 42,
+     "text": "Confirmed in Gibraltar's 1872 survey, the main peak halyard had snapped clean in two.",
+     "spoken": "Confirmed in Gibraltar's eighteen seventy-two survey, the main peak halyard had snapped clean in two.",
+     "hero": "ill04_snapped_yawl wide tragedy reveal",
+     "typed": ""
+    },
+    {
+     "id": 43,
+     "text": "Out in open Atlantic swells, ten exhausted souls watched their unharmed home glide swiftly out of reach.",
+     "spoken": "Out in open Atlantic swells, ten exhausted souls watched their unharmed home glide swiftly out of reach.",
+     "hero": "Slow pull-back across the full evidence board",
+     "typed": ""
+    },
+    {
+     "id": 44,
+     "text": "No ghosts, no sea monsters, and no warm cups of tea—only a faulty pump, nine red-oak barrels, and a protective father's split-second call that could never be undone.",
+     "spoken": "No ghosts, no sea monsters, and no warm cups of tea, only a faulty pump, nine red-oak barrels, and a protective father's split-second call that could never be undone.",
+     "hero": "Full evidence table overview",
+     "typed": "",
+     "gap_after": 1.1
+    },
+    {
+     "id": 45,
+     "text": "Subscribe for the next true forensic mystery—and tell us in the comments whether you would have stayed aboard or climbed into that lifeboat.",
+     "spoken": "Subscribe for the next true forensic mystery, and tell us in the comments whether you would have stayed aboard or climbed into that lifeboat.",
+     "hero": "Final title card",
+     "typed": "",
+     "gap_after": 1.5
+    }
+   ]
+  }
+ ]
+}

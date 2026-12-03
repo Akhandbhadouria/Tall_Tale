@@ -1,0 +1,41 @@
+{
+ "title": "Mary Celeste Part 4 — Inside the Dark Hold (Nov 25)",
+ "music": "tension",
+ "voice": "am_michael",
+ "voice_hi": "hm_omega",
+ "speed": 1.04,
+ "speed_hi": 1.03,
+ "gap": 0.16,
+ "lead": 0.3,
+ "outro": 0.9,
+ "sources": [
+  "Anne MacGregor weather & bilge pump reconstruction",
+  "Mary Celeste Ship's Log ending Nov 25, 1872"
+ ],
+ "lines": [
+  {"text": "Put yourself in Captain Briggs's boots: dark rising water, a broken pump, and your toddler sleeping upstairs."},
+  {"text": "Rewind to November twenty-fifth, eighteen seventy-two, near Santa Maria Island in the Azores."},
+  {"text": "Researcher Anne MacGregor traced logs showing days of fierce Atlantic storms battering the ship."},
+  {"text": "Heavy debris jammed one bilge pump, forcing exhausted sailors to tear it apart mid-storm."},
+  {"text": "Briggs dropped the sounding rod, and rough waves gave him terrifying water readings."},
+  {"text": "Meanwhile, warmer Azores air expanded fumes leaking from those nine red-oak barrels."},
+  {"text": "Imagine the trap: sharp alcohol smell rising through deck planks, broken pumps, darkness below."},
+  {"text": "One stray lantern spark or sudden pressure roar shakes the floorboards right beneath Briggs's boots."},
+  {"text": "In three seconds, a father believes seventeen hundred barrels are moments from blowing apart."},
+  {"text": "He shouts everyone toward the tiny lifeboat—if a fireless blast was even possible."},
+  {"text": "Part Five shows the London lab experiment that proved it in milliseconds."}
+ ],
+ "lines_hi": [
+  {"text": "खुद को कैप्टन ब्रिग्स की जगह रखिए: बढ़ता पानी, टूटा पंप, और ऊपर सोती दो साल की बेटी।"},
+  {"text": "समय को पीछे ले चलिए—पच्चीस नवंबर अठारह सौ बहत्तर, अज़ोरेस के सांता मारिया के पास।"},
+  {"text": "शोधकर्ता ऐन मैकग्रेगर ने पुराने लॉग खंगाले—जहाज़ कई दिनों से भयंकर तूफ़ान झेल रहा था।"},
+  {"text": "कचरे से एक पंप जाम हो गया, जिसे थके नाविकों को बीच तूफ़ान खोलना पड़ा।"},
+  {"text": "ब्रिग्स ने पानी नापने की छड़ डाली—लहरों में गलत रीडिंग ने उन्हें डरा दिया।"},
+  {"text": "उधर अज़ोरेस की गरम हवा में उन नौ लाल-ओक बैरलों की भाप तेज़ी से फैलने लगी।"},
+  {"text": "सोचिए उस डर को: डेक से केमिकल की तेज़ बू, टूटा पंप, और नीचे घना अंधेरा।"},
+  {"text": "तभी किसी चिंगारी या दबाव की गड़गड़ाहट ने पैरों के नीचे तख्ते हिला दिए।"},
+  {"text": "तीन सेकंड में एक पिता को लगा कि सत्रह सौ बैरल अब फटने ही वाले हैं।"},
+  {"text": "उन्होंने सबको लाइफबोट में उतरने का आदेश दिया—पर क्या बिना आग के धमाका संभव था?"},
+  {"text": "पार्ट पांच में देखिए लंदन की लैब टेस्ट जिसने इसे साबित कर दिया।"}
+ ]
+}

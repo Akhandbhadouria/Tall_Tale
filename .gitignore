@@ -1,0 +1,36 @@
+# OS & Python
+.DS_Store
+.venv/
+__pycache__/
+*.pyc
+node_modules/
+
+# Secrets & Auth Tokens (NEVER COMMIT)
+client_secret.json
+*client_secret*.json
+.youtube_token.json
+*.pem
+.env
+.env.*
+
+# Archives & Scratch Media
+*.zip
+*.tar.gz
+
+# Heavy Generated Video / Audio Media (keep source scripts, JS, CSS, HTML, config, skills)
+*.mp4
+*.mov
+*.webm
+*.mkv
+*.avi
+*.wav
+*.mp3
+*.m4a
+*.flac
+*.aac
+projects/**/audio/
+projects/**/out/
+projects/**/renders/
+projects/**/assets/
+projects/**/review/
+!projects/**/.gitkeep

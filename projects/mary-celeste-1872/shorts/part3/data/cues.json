@@ -1,0 +1,53 @@
+{
+ "duration": 60.827,
+ "cues": [
+  {
+   "t": 0.05,
+   "type": "whoosh"
+  },
+  {
+   "t": 5.86,
+   "type": "stamp"
+  },
+  {
+   "t": 6.524,
+   "type": "pop"
+  },
+  {
+   "t": 13.56,
+   "type": "boing"
+  },
+  {
+   "t": 17.143,
+   "type": "whoosh"
+  },
+  {
+   "t": 22.928,
+   "type": "whoosh"
+  },
+  {
+   "t": 26.881,
+   "type": "plop"
+  },
+  {
+   "t": 33.76,
+   "type": "thud"
+  },
+  {
+   "t": 42,
+   "type": "ding"
+  },
+  {
+   "t": 43.217,
+   "type": "inhale"
+  },
+  {
+   "t": 53.616,
+   "type": "thud"
+  },
+  {
+   "t": 54.118,
+   "type": "whoosh"
+  }
+ ]
+}

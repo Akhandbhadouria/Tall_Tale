@@ -1,0 +1,41 @@
+{
+ "title": "Mary Celeste Part 2 — The Gibraltar Murder Trial",
+ "music": "tension",
+ "voice": "am_michael",
+ "voice_hi": "hm_omega",
+ "speed": 1.04,
+ "speed_hi": 1.03,
+ "gap": 0.16,
+ "lead": 0.3,
+ "outro": 0.9,
+ "sources": [
+  "Gibraltar Vice Admiralty Court Inquiry (1872-1873)",
+  "Attorney General Frederick Solly-Flood depositions"
+ ],
+ "lines": [
+  {"text": "You rescued a drifting ghost ship and towed it seven hundred miles, then prosecutors accused you of murder."},
+  {"text": "When Captain David Morehouse brought the Mary Celeste into Gibraltar, he expected salvage gold."},
+  {"text": "Instead, Attorney General Frederick Solly-Flood put Morehouse on trial in everything but name."},
+  {"text": "Morehouse actually knew missing Captain Briggs. To prosecutors, every clue screamed foul play."},
+  {"text": "First, the logbook stopped on November twenty-fifth—nine silent days before rescuers arrived."},
+  {"text": "Second, inspectors found deep axe-like cuts along the bow rail and soaked cabin floors."},
+  {"text": "And third, dark red-brown stains streaked straight down Captain Briggs's own sword."},
+  {"text": "Had Morehouse's crew slaughtered ten friends to claim the salvage fortune?"},
+  {"text": "For months, innocent sailors' freedom hung on a chemical lab test in Gibraltar."},
+  {"text": "When the report came back, the case collapsed: every stain on that sword was plain rust, not blood."},
+  {"text": "No pirates. No mutiny. Part Three exposes the famous ghost story that lied to the world."}
+ ],
+ "lines_hi": [
+  {"text": "आप एक खाली जहाज़ को सात सौ मील खींचकर बचाते हैं—और कोर्ट आप पर कत्ल का शक करने लगे।"},
+  {"text": "जब कैप्टन डेविड मोरहाउस मेरी सेलेस्टे को जिब्राल्टर लाए, तो उन्हें इनाम की उम्मीद थी।"},
+  {"text": "लेकिन सरकारी वकील फ्रेडरिक सॉली-फ्लड ने बचाने वालों को ही कटघरे में खड़ा कर दिया।"},
+  {"text": "मोरहाउस लापता कैप्टन ब्रिग्स को पहले से जानते थे, और सारे सबूत बेहद डरावने थे।"},
+  {"text": "पहला, लॉगबुक पच्चीस नवंबर को ही रुक गई थी—मतलब जहाज़ नौ दिन अकेला चलता रहा।"},
+  {"text": "दूसरा, जहाज़ के आगे कुल्हाड़ी जैसे गहरे निशान और भीगे हुए केबिन मिले।"},
+  {"text": "और तीसरा, खुद कैप्टन ब्रिग्स की तलवार पर गहरे लाल-भूरे धब्बे लगे थे।"},
+  {"text": "क्या मोरहाउस के नाविकों ने लालच में अपने ही दस दोस्तों को मार डाला?"},
+  {"text": "महीनों तक बेकसूर नाविकों की जान जिब्राल्टर की एक लैब रिपोर्ट पर टिकी रही।"},
+  {"text": "जब नतीजा आया तो केस बिखर गया—तलवार के सारे धब्बे जंग थे, खून नहीं।"},
+  {"text": "न डाकू थे, न बगावत। पार्ट तीन में जानिए उस मशहूर झूठ का सच।"}
+ ]
+}
