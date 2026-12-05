@@ -71,11 +71,29 @@ def main():
         synth_lines(pipe_en, en_lines, a.en_voice, a.en_speed, en_dir)
 
         if has_hi:
-            print(f"Synthesizing Hindi ({a.hi_voice})...")
+            print(f"Synthesizing Hindi (Gemini TTS -> Kokoro fallback {a.hi_voice})...")
             script_hi = json.loads(script_hi_path.read_text())
-            pipe_hi = KPipeline(lang_code="h", repo_id="hexgrad/Kokoro-82M")
             hi_lines = [l for t in script_hi["takes"] for l in t["lines"]]
-            synth_lines(pipe_hi, hi_lines, a.hi_voice, a.hi_speed, hi_dir)
+            import importlib.util
+            bda_path = ROOT / ".agents/skills/faceless-shorts/styles/tall-tale/example/tools/build_dual_audio.py"
+            spec = importlib.util.spec_from_file_location("bda", bda_path)
+            bda = importlib.util.module_from_spec(spec); spec.loader.exec_module(bda)
+            g_key = bda.load_gemini_key(proj)
+            use_g = bool(g_key)
+            pipe_hi = None
+            hi_dir.mkdir(parents=True, exist_ok=True)
+            for item in hi_lines:
+                lid, txt = item["id"], item["spoken"].strip()
+                raw, clean = hi_dir / f"raw{lid:02d}.wav", hi_dir / f"seg{lid:02d}.wav"
+                did_g = False
+                if use_g:
+                    did_g, q_hit = bda.synth_gemini_hi(txt, g_key, bda.GEMINI_VOICE_MAP.get(a.hi_voice, "Charon"), item.get("emotion", "neutral"), item.get("delivery", ""), raw, clean)
+                    if q_hit:
+                        use_g = False
+                if not did_g:
+                    if pipe_hi is None:
+                        pipe_hi = KPipeline(lang_code="h", repo_id="hexgrad/Kokoro-82M")
+                    synth_lines(pipe_hi, [item], a.hi_voice, a.hi_speed, hi_dir)
 
     # Assemble English timeline + stereo AAC narration
     flat_en = [(t["take"], l, i == len(t["lines"]) - 1)

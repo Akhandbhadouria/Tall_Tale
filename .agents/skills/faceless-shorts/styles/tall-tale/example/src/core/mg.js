@@ -277,3 +277,214 @@ export function drawPopupStat(text, x, y, k, bg = '#E2574C', fg = '#FFFFFF') {
   ctx.fillText(text, 0, 1);
   ctx.restore();
 }
+
+/** Fight VFX: spiky comic hit burst + shockwave ring + impact text (prog 0..1) */
+export function drawHitBurst(x, y, prog, text = 'BAM!', col = '#FACC15') {
+  if (prog <= 0 || prog >= 1) return;
+  const sc = prog < 0.25 ? eo(prog / 0.25) * 1.15 : lerp(1.15, 0.9, (prog - 0.25) / 0.75);
+  const alpha = prog < 0.65 ? 1 : 1 - (prog - 0.65) / 0.35;
+  ctx.save();
+  ctx.globalAlpha = clamp(alpha);
+  // Expanding shockwave ring
+  ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 10 * (1 - prog);
+  ctx.beginPath(); ctx.arc(x, y, 40 + prog * 280, 0, Math.PI * 2); ctx.stroke();
+
+  // Spiky comic burst star
+  ctx.translate(x, y); ctx.scale(sc, sc); ctx.rotate(prog * 0.18);
+  ctx.fillStyle = col; ctx.strokeStyle = '#12131A'; ctx.lineWidth = 8;
+  ctx.beginPath();
+  for (let i = 0; i < 20; i++) {
+    const a = (i / 20) * Math.PI * 2;
+    const rad = i % 2 === 0 ? 155 + (i % 4) * 18 : 72;
+    const px = Math.cos(a) * rad, py = Math.sin(a) * rad;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  if (text) {
+    ctx.rotate(-0.12);
+    ctx.font = '900 54px Inter'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.strokeStyle = '#12131A'; ctx.lineWidth = 12; ctx.strokeText(text, 0, 2);
+    ctx.fillStyle = '#FFFFFF'; ctx.fillText(text, 0, 2);
+  }
+  ctx.restore();
+}
+
+/** Razor-sharp curved blade/punch swipe smear arc across screen (prog 0..1) */
+export function drawSlashArc(x0, y0, x1, y1, prog, col = '#FFFFFF') {
+  if (prog <= 0 || prog >= 1) return;
+  const alpha = Math.sin(prog * Math.PI);
+  const mx = (x0 + x1) / 2 - (y1 - y0) * 0.22;
+  const my = (y0 + y1) / 2 + (x1 - x0) * 0.22;
+  ctx.save();
+  ctx.globalAlpha = clamp(alpha * 1.1);
+  ctx.strokeStyle = col; ctx.lineCap = 'round';
+  ctx.lineWidth = 34 * Math.sin(prog * Math.PI);
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(mx, my, x1, y1); ctx.stroke();
+  ctx.strokeStyle = '#FACC15'; ctx.lineWidth = 12 * Math.sin(prog * Math.PI);
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(mx, my, x1, y1); ctx.stroke();
+  ctx.restore();
+}
+
+/** Radial anime/cartoon speed lines framing fast fights, dashes, or shout beats */
+export function drawActionLines(t, intensity = 1, col = '#FFFFFF') {
+  if (intensity <= 0.01) return;
+  ctx.save();
+  ctx.strokeStyle = col; ctx.lineCap = 'round';
+  const step = Math.floor(t * 24);
+  for (let i = 0; i < 32; i++) {
+    const s = Math.sin((i + step * 0.37) * 91.7) * 43758.5453;
+    const f = s - Math.floor(s);
+    const a = (i / 32) * Math.PI * 2 + f * 0.14;
+    const r0 = 380 + f * 180, r1 = 1150;
+    ctx.globalAlpha = clamp((0.18 + f * 0.42) * intensity);
+    ctx.lineWidth = 3 + f * 11;
+    ctx.beginPath();
+    ctx.moveTo(W * 0.5 + Math.cos(a) * r0, H * 0.45 + Math.sin(a) * r0);
+    ctx.lineTo(W * 0.5 + Math.cos(a) * r1, H * 0.45 + Math.sin(a) * r1);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** Floating comic emotion VFX synced to character head screen coordinates */
+export function drawEmotionFX(x, y, mood, t) {
+  ctx.save();
+  ctx.translate(x, y);
+  const pulse = 1 + Math.sin(t * 14) * 0.1;
+  if (mood === 'rage' || mood === 'angry' || mood === 'furious') {
+    ctx.scale(pulse, pulse);
+    ctx.strokeStyle = '#EF4444'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+    [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sy]) => {
+      ctx.beginPath(); ctx.moveTo(sx * 10, sy * 22); ctx.quadraticCurveTo(sx * 10, sy * 10, sx * 22, sy * 10); ctx.stroke();
+    });
+  } else if (mood === 'shock' || mood === 'panic' || mood === 'surprised') {
+    ctx.scale(pulse, pulse);
+    ctx.font = '900 72px Inter'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.strokeStyle = '#12131A'; ctx.lineWidth = 10; ctx.strokeText('!!', 0, 0);
+    ctx.fillStyle = '#FACC15'; ctx.fillText('!!', 0, 0);
+  } else if (mood === 'ko' || mood === 'dizzy') {
+    for (let i = 0; i < 3; i++) {
+      const a = t * 5 + (i * Math.PI * 2) / 3;
+      const sx = Math.cos(a) * 65, sy = Math.sin(a) * 20;
+      ctx.fillStyle = '#FACC15'; ctx.strokeStyle = '#12131A'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(sx, sy, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+  } else if (mood === 'sad' || mood === 'cry') {
+    ctx.fillStyle = '#475569'; ctx.strokeStyle = '#12131A'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.arc(-22, 0, 26, 0, Math.PI * 2); ctx.arc(10, -10, 32, 0, Math.PI * 2); ctx.arc(38, 2, 22, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#60A5FA'; ctx.lineWidth = 5;
+    for (let i = -2; i <= 2; i++) {
+      const dropY = ((t * 140 + i * 23) % 50);
+      ctx.beginPath(); ctx.moveTo(i * 15, 24 + dropY); ctx.lineTo(i * 15 - 4, 38 + dropY); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+/** Tail-pointed comic speech bubble for character dialogue */
+export function drawSpeechBubble(x, y, tailX, tailY, text, k, opts = {}) {
+  const sc = eob(clamp(k));
+  if (sc <= 0.01) return;
+  const { bg = '#FFFFFF', fg = '#12131A', border = '#12131A', maxW = 540 } = opts;
+  ctx.save();
+  ctx.font = '900 34px Inter';
+  const words = text.split(/\s+/), lines = [];
+  let cur = '';
+  words.forEach((w) => {
+    const tst = cur ? `${cur} ${w}` : w;
+    if (ctx.measureText(tst).width > maxW - 56 && cur) { lines.push(cur); cur = w; }
+    else cur = tst;
+  });
+  if (cur) lines.push(cur);
+  const bw = Math.min(maxW, Math.max(...lines.map((l) => ctx.measureText(l).width)) + 64);
+  const bh = Math.max(82, lines.length * 42 + 38);
+
+  // Tail first, then bubble body
+  ctx.fillStyle = bg; ctx.strokeStyle = border; ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.moveTo(x - 16, y + bh / 2 - 6); ctx.lineTo(tailX, tailY); ctx.lineTo(x + 18, y + bh / 2 - 6);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+
+  ctx.translate(x, y); ctx.scale(sc, sc);
+  rrect(ctx, -bw / 2, -bh / 2, bw, bh, 28); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const y0 = -((lines.length - 1) * 42) / 2;
+  lines.forEach((l, i) => ctx.fillText(l, 0, y0 + i * 42));
+  ctx.restore();
+}
+
+/** Scene wipe / cinematic framing overlays: 'cinematicBars' | 'iris' | 'vsSlash' */
+export function drawSceneWipe(prog, style = 'cinematicBars', opts = {}) {
+  const k = clamp(prog);
+  ctx.save();
+  if (style === 'cinematicBars') {
+    const bh = 165 * eo(k);
+    ctx.fillStyle = '#07080C';
+    ctx.fillRect(0, 0, W, bh);
+    ctx.fillRect(0, H - bh, W, bh);
+  } else if (style === 'iris') {
+    const r = lerp(1200, 0, eo(k));
+    ctx.fillStyle = '#07080C';
+    ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.arc(opts.x ?? W / 2, opts.y ?? H * 0.45, Math.max(1, r), 0, Math.PI * 2, true); ctx.fill('evenodd');
+  } else if (style === 'vsSlash') {
+    ctx.strokeStyle = opts.col || '#FACC15'; ctx.lineWidth = 18;
+    ctx.beginPath(); ctx.moveTo(W, H * (0.28 + (1 - k) * 0.2)); ctx.lineTo(0, H * (0.62 - (1 - k) * 0.2)); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** 2026 Glassmorphic Bento Card (frosted dark gradient, specular border rim, neon accent tag) */
+export function drawGlassCard(x, y, w, h, title, lines = [], k = 1, opts = {}) {
+  const s = eo(clamp(k));
+  if (s <= 0.01) return;
+  const { accent = '#38BDF8', tag = '', icon = '' } = opts;
+  const left = -w / 2, top = -h / 2;
+  ctx.save();
+  ctx.translate(x, y); ctx.scale(lerp(0.9, 1, eob(s)), lerp(0.9, 1, eob(s)));
+  const bg = ctx.createLinearGradient(left, top, left + w, top + h);
+  bg.addColorStop(0, 'rgba(16, 22, 36, 0.88)');
+  bg.addColorStop(1, 'rgba(9, 13, 24, 0.94)');
+  ctx.fillStyle = bg;
+  rrect(ctx, left, top, w, h, 30); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 3;
+  rrect(ctx, left, top, w, h, 30); ctx.stroke();
+  // Specular top accent stripe
+  ctx.fillStyle = accent;
+  rrect(ctx, left + 28, top + 20, 74, 8, 4); ctx.fill();
+  if (tag) {
+    ctx.font = '800 21px Inter'; ctx.fillStyle = accent; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    ctx.fillText(tag, left + w - 28, top + 34);
+  }
+  ctx.textAlign = 'left'; ctx.fillStyle = '#F8FAFC'; ctx.font = '900 36px Inter';
+  ctx.fillText(`${icon ? icon + ' ' : ''}${title}`, left + 28, top + 74);
+  lines.forEach((ln, idx) => {
+    ctx.fillStyle = '#CBD5E1'; ctx.font = '700 26px Inter';
+    ctx.fillText(ln, left + 28, top + 122 + idx * 38);
+  });
+  ctx.restore();
+}
+
+/** Atmospheric depth particles ('embers' | 'dust' | 'rain' | 'snow') */
+export function drawParticles(t, mode = 'dust', count = 28) {
+  ctx.save();
+  for (let i = 0; i < count; i++) {
+    const s = Math.sin(i * 127.1) * 43758.5453;
+    const f = s - Math.floor(s);
+    const f2 = (Math.sin(i * 311.7) * 43758.5453) % 1;
+    const x = ((f * W) + (mode === 'rain' ? -t * 140 : Math.sin(t * 1.4 + i) * 35) + W) % W;
+    const speed = mode === 'rain' ? 1400 : mode === 'embers' ? -180 : 55;
+    const y = ((Math.abs(f2) * H) + t * speed + H * 10) % H;
+    ctx.globalAlpha = 0.25 + f * 0.45;
+    if (mode === 'rain') {
+      ctx.strokeStyle = '#93C5FD'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 10, y + 36); ctx.stroke();
+    } else if (mode === 'embers') {
+      ctx.fillStyle = i % 2 ? '#FB923C' : '#FACC15';
+      ctx.beginPath(); ctx.arc(x, y, 2.5 + f * 4.5, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.fillStyle = mode === 'snow' ? '#FFFFFF' : '#FDE68A';
+      ctx.beginPath(); ctx.arc(x, y, 2 + f * 4, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  ctx.restore();
+}

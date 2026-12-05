@@ -1,52 +1,98 @@
 {
- "channel_name": "Mystery of India",
- "channel_handle": "@mystery00-7",
- "channel_url": "https://www.youtube.com/@Mystery00-7",
- "timezone": "Asia/Kolkata",
- "default_publish_time_ist": "16:00",
- "category_id": "27",
- "genres": [
-  "mystery",
-  "horror",
-  "thriller",
-  "real-world case study",
-  "ancient war stories"
- ],
- "voices": {
-  "en": {
-   "engine": "kokoro",
-   "lang_code": "a",
-   "voice": "am_michael",
-   "speed": 0.96
-  },
-  "hi": {
-   "engine": "kokoro",
-   "lang_code": "h",
-   "voice": "hm_omega",
-   "speed": 1.02
-  }
- },
- "video": {
-  "doc_resolution": "1920x1080",
-  "doc_crf_render": 16,
-  "doc_crf_upload": 22,
-  "short_resolution": "1080x1920",
-  "default_video_style": "tall-tale",
-  "combined_regular_video_mode": "combine_tall_tale_parts_16x9",
-  "single_dual_audio_file_only": true,
-  "default_doc_look": "wall",
-  "short_style_by_genre": {
-   "mystery": "tall-tale",
-   "horror": "tall-tale",
-   "thriller": "tall-tale",
-   "real-world case study": "tall-tale",
-   "ancient war stories": "tall-tale",
-   "science": "tall-tale"
-  }
- },
- "audio": {
-  "target_lufs": -14.2,
-  "dual_track_dub_enabled": true,
-  "tall_tale_upgraded": true
- }
+    "channel_name": "Mystery of India",
+    "channel_handle": "@mystery00-7",
+    "channel_url": "https://www.youtube.com/@Mystery00-7",
+    "timezone": "Asia/Kolkata",
+    "default_publish_time_ist": "16:00",
+    "category_id": "27",
+    "genres": [
+        "mystery",
+        "horror",
+        "thriller",
+        "real-world case study",
+        "ancient war stories"
+    ],
+    "voices": {
+        "en": {
+            "engine": "kokoro",
+            "lang_code": "a",
+            "voice": "am_michael",
+            "speed": 1.00
+        },
+        "hi": {
+            "engine": "gemini_with_kokoro_fallback",
+            "gemini_model": "gemini-3.8-flash-tts",
+            "gemini_voice": "Charon",
+            "fallback_engine": "kokoro",
+            "lang_code": "h",
+            "voice": "hm_omega",
+            "speed": 0.99
+        }
+    },
+    "video": {
+        "doc_resolution": "1920x1080",
+        "doc_crf_render": 16,
+        "doc_crf_upload": 22,
+        "short_resolution": "1080x1920",
+        "default_video_style": "tall-tale",
+        "combined_regular_video_mode": "combine_tall_tale_parts_16x9",
+        "single_dual_audio_file_only": true,
+        "default_doc_look": "wall",
+        "short_style_by_genre": {
+            "mystery": "tall-tale",
+            "horror": "tall-tale",
+            "thriller": "tall-tale",
+            "real-world case study": "tall-tale",
+            "ancient war stories": "tall-tale",
+            "science": "tall-tale"
+        }
+    },
+    "audio": {
+        "target_lufs": -14.2,
+        "dual_track_dub_enabled": true,
+        "tall_tale_upgraded": true
+    },
+    "seo": {
+        "target_regions": [
+            "US",
+            "IN",
+            "GB",
+            "CA",
+            "AU"
+        ],
+        "default_audio_language": "en",
+        "secondary_publish_window_ist": "19:30",
+        "channel_keywords": [
+            "Boss and Assistant",
+            "Mystery of India",
+            "3D animated stories",
+            "animated storytime",
+            "animated comedy series",
+            "what happens if 3D",
+            "weird history",
+            "unsolved mysteries",
+            "true story animation",
+            "animated documentary",
+            "science comedy animation",
+            "clever survival stories",
+            "animated explainer",
+            "dark mysteries",
+            "ancient civilizations",
+            "funny animated shorts",
+            "English animated story",
+            "Hindi animated story",
+            "Hindi documentary",
+            "storytelling shorts"
+        ],
+        "us_seed_tags": [
+            "3D animated stories",
+            "animated storytime",
+            "what happens if 3D",
+            "weird history",
+            "true story animation",
+            "funny animated shorts",
+            "animated explainer",
+            "unsolved mysteries"
+        ]
+    }
 }

@@ -1,0 +1,55 @@
+{
+ "title": "Boss & Assistant Ep 1 — The Pharaoh's 45-Second Sand Trap",
+ "music": "tension",
+ "speed": 1.12,
+ "speed_hi": 1.09,
+ "gap": 0.09,
+ "lead": 0.16,
+ "outro": 0.45,
+ "sources": [
+  "Original Fictional Comedy-Adventure Series: Boss & Assistant (Episode 1)",
+  "Architectural inspiration: ancient Egyptian sand-filled hydraulic blocking shafts (Giza / Old Kingdom portcullis counterweight mechanisms)"
+ ],
+ "cast": {
+  "narrator":   { "voice": "am_michael", "voice_hi": "hm_omega", "gemini_voice_hi": "Charon", "speed": 1.14, "speed_hi": 1.10, "col": "#FFFFFF" },
+  "boss":       { "voice": "am_fenrir",  "voice_hi": "hm_omega", "gemini_voice_hi": "Fenrir", "speed": 1.12, "speed_hi": 1.08, "col": "#FB7185", "label": "BOSS" },
+  "assistant":  { "voice": "bm_george",  "voice_hi": "hm_psi",   "gemini_voice_hi": "Puck",   "speed": 1.08, "speed_hi": 1.06, "col": "#38BDF8", "label": "ASSISTANT" },
+  "competitor": { "voice": "am_onyx",    "voice_hi": "hm_omega", "gemini_voice_hi": "Orus",   "speed": 1.10, "speed_hi": 1.07, "col": "#4ADE80", "label": "RIVAL" }
+ },
+ "lines": [
+  { "speaker": "narrator",   "emotion": "suspense",   "text": "You have forty-five seconds before two thousand tons of sand bury you alive—what do you press when neither lever says exit?" },
+  { "speaker": "narrator",   "emotion": "mysterious", "text": "Two minutes earlier, Boss ignored seven warning seals and grabbed King Khafre's golden scarab." },
+  { "speaker": "competitor", "emotion": "sarcastic",  "delivery": "mocking", "text": "Enjoy your dusty museum, old man! I win the Cairo dig!" },
+  { "speaker": "narrator",   "emotion": "shocked",    "text": "The granite slab slammed shut, and desert sand began pouring down." },
+  { "speaker": "boss",       "emotion": "shocked",    "delivery": "surprised", "text": "Assistant! Pull one of the levers! Sun or Moon?!" },
+  { "speaker": "boss",       "emotion": "angry",      "delivery": "aggressive", "text": "Let's go with Moon!" },
+  { "speaker": "narrator",   "emotion": "shocked",    "text": "Wrong lever! The sand chute instantly doubled!" },
+  { "speaker": "boss",       "emotion": "shocked",    "delivery": "surprised", "pause": 0.12, "text": "We're going to be buried alive!" },
+  { "speaker": "assistant",  "emotion": "neutral",    "delivery": "calm_authoritative", "text": "Don't panic, Sir. At this angle, our skeletons will look remarkably balanced." },
+  { "speaker": "boss",       "emotion": "angry",      "delivery": "aggressive", "pause": 0.15, "text": "Is that supposed to help?!" },
+  { "speaker": "assistant",  "emotion": "suspicious", "delivery": "calm_authoritative", "text": "Wait, Sir. Look down. Why is dust blowing upward through the floorboards?" },
+  { "speaker": "narrator",   "emotion": "confident",  "text": "The levers were decoys. Ancient architects designed the pouring sand to push the wooden floor up a hidden counterweight shaft!" },
+  { "speaker": "competitor", "emotion": "mysterious", "delivery": "mocking", "text": "Nobody survives a three-thousand-year-old curse—" },
+  { "speaker": "narrator",   "emotion": "happy",      "text": "Boom! The pyramid skylight blasted open right behind him!" },
+  { "speaker": "boss",       "emotion": "happy",      "delivery": "cheerful", "text": "Haha! Just like I calculated! Right, Assistant?" },
+  { "speaker": "assistant",  "emotion": "neutral",    "delivery": "calm_authoritative", "text": "Of course, Sir. Pure engineering." }
+ ],
+ "lines_hi": [
+  { "speaker": "narrator",   "text": "पैंतालीस सेकंड बाद दो हज़ार टन रेत आपको ज़िंदा दफ़न कर देगी—जब किसी लीवर पर बाहर जाने का रास्ता न लिखा हो, तो आप कौन सा दबाएंगे?" },
+  { "speaker": "narrator",   "text": "दो मिनट पहले, बॉस ने सात चेतावनी मोहरें अनदेखी कर राजा खफ़्रे का सुनहरा स्कारैब उठा लिया।" },
+  { "speaker": "competitor", "text": "अपने धूल भरे म्यूज़ियम का मज़ा लो, बूढ़े! काहिरा का कॉन्ट्रैक्ट अब मेरा है!" },
+  { "speaker": "narrator",   "text": "भारी ग्रेनाइट दरवाज़ा बंद हुआ, और ऊपर से तेज़ रेत बरसने लगी।" },
+  { "speaker": "boss",       "text": "असिस्टेंट! कोई लीवर खींचो! सूरज या चाँद?!" },
+  { "speaker": "boss",       "text": "चाँद वाला खींच देते हैं!" },
+  { "speaker": "narrator",   "text": "गलत लीवर! रेत की रफ़्तार तुरंत दोगुनी हो गई!" },
+  { "speaker": "boss",       "text": "हम यहीं ज़िंदा दफ़न हो जाएंगे!" },
+  { "speaker": "assistant",  "text": "घबराइए मत, सर। इस कोण पर दफ़न होने से हमारे कंकाल काफी संतुलित मुद्रा में मिलेंगे।" },
+  { "speaker": "boss",       "text": "क्या इससे हमारी जान बचने वाली है?!" },
+  { "speaker": "assistant",  "text": "एक सेकंड, सर। नीचे देखिए। फर्श की दरारों से धूल ऊपर की तरफ़ क्यों उड़ रही है?" },
+  { "speaker": "narrator",   "text": "वो दोनों लीवर सिर्फ़ धोखा थे। असल में गिरती रेत इस लकड़ी के फर्श को एक गुप्त लिफ़्ट की तरह ऊपर धकेल रही थी!" },
+  { "speaker": "competitor", "text": "तीन हज़ार साल पुराने शाप से कोई नहीं बच सकता—" },
+  { "speaker": "narrator",   "text": "धड़ाक! पिरामिड की छत का रास्ता ठीक उसके पीछे खुल गया!" },
+  { "speaker": "boss",       "text": "हाहा! बिल्कुल मेरे हिसाब से हुआ! सही कहा ना असिस्टेंट?" },
+  { "speaker": "assistant",  "text": "बिल्कुल, सर। शुद्ध इंजीनियरिंग।" }
+ ]
+}

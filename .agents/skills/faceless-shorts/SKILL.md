@@ -17,7 +17,7 @@ local Whisper word timing, numpy sound. No AI images or video, no API keys, no c
 | **Inside Out** `inside-out` | flat 2D "What happens if…?" explainer: a simple hero, x-ray cutaways, bold 1-3 word captions, punchy cuts | 25-40 s · 9:16 |
 | **Stick Story** `stick-story` | "What would you do if…?" survival steps: stick people with acting eyes, flat rooms day/night, gold step cards | 30-45 s · 9:16 |
 | **Paper Atlas** `paper-atlas` | history in cut paper: parchment maps, crimson routes, gold date ribbons, period figures | 30-45 s · 9:16 |
-| **Tall Tale 3D** `tall-tale` | upgraded channel default: cel-shaded gloved 2D characters in 3D sets, multi-plane foreground peeking, whip-blur cuts, 2D motion-graphics (`core/mg.js`), 2–3 word `66 px` captions, `~165 WPM` `-14.2 LUFS` mix | 45-70 s · 9:16 |
+| **Tall Tale 3D** `tall-tale` | upgraded channel default: cel-shaded gloved 2D characters in 3D sets, multi-plane foreground peeking, whip-blur cuts, 2D motion-graphics (`core/mg.js`), 2–3 word `66 px` captions, crisp `x1.00–1.02` (`~145–150 WPM`) zero-overlap EN+HI `-14.2 LUFS` mix | 50-75 s · 9:16 |
 
 Default style check: If `channel/config.json` sets `"default_video_style": "tall-tale"`, default to **Tall Tale 3D** with the upgraded `core/toon.js` (`thick`, `gloves`, `cel`), `core/mg.js`, `core/captions.js`, `-14.2 LUFS` mix, and produce **ONE dual-audio MP4** (`eng` default + `hin` track 2) unless the user explicitly asks for a different style. Which style otherwise: body / health / science "what happens if" → **Deep Dive 3D** (or **Inside Out** for a lighter, faster 2D look) · creepy, unexplained, true crime, "this happened in 1971" → **Night File 3D** · survival, life hacks, "here's what you do" → **Stick Story** · a historical event, "how X happened" → **Paper Atlas** · a funny or clever true story, a con, a loophole, "this guy did X" → **Tall Tale 3D**. If it isn't obvious, ask once.
 
@@ -42,14 +42,8 @@ Show: title · the full narration, one line per cut, with its caption chunks (`W
 one line each (what we see, what moves, which word it lands on) · new components you'll add to the kit, if any · facts and
 their sources. Ask **"Build it?"** and wait.
 
-**Script rules.** Write it the way a person actually talks to a friend: full, flowing sentences with connecting words
-("Well,", "where", "but", "so", "which means"), not a list of short caption-like statements. ~90-110 words for 35 s.
-**A line is a CUT, not a sentence**: split each sentence into 1-3 lines at natural pauses (commas, "and", "where"), so
-the picture changes every 1.5-3.5 s while the voice keeps flowing (voice.py speaks each whole sentence in one pass).
-Shape: hook question, then escalation, a myth or surprise, a twist ("but if you…"), a punchy last line that loops.
-Write numbers as they're said ("seven"). Read it out loud in your head: if it sounds like captions, rewrite it.
-Original writing only: take a format you like, never another creator's script or shots. Every fact is checked against a
-reliable source (list them in `script.json` "sources"). Health topics: accurate, no gore, no scary misinformation.
+**Script rules (9-Step Storyteller Framework — read `yt-script/SKILL.md` & `channel/audience_research.md`).**
+Build every story around **Stakes, The Big Question, The Head Fake, and The Re-Hook** through 4 Acts (Setup -> Escalation -> Expectation Reversal -> Earned Payoff). Write conversationally with character dialogue (`"cast"` + `"speaker"` + `"emotion"` + `"delivery"`) and speakable short sentences—zero `"Once upon a time"` clichés, generic AI narration, or filler padding. **A line is a CUT**: keep each cut crisp (`1.5–3.5 s`), write numbers as spoken words (`"seven"`, `"eighteen seventy-two"`), spell Hindi lines in pure Devanagari (`lines_hi`), and run a ruthless Retention Audit + 13-point Quality Check before locking `script.json`. Every factual claim must cite verified `"sources"`.
 
 ## 3. Build
 1. `bash SKILL/scripts/new_video.sh <style> <short-name>` copies the example into `~/faceless-shorts/<short-name>/`.
@@ -72,6 +66,7 @@ frames full size. For every frame ask:
 - **Is anything colliding?** Moving things never cross labels, pills, the caption zone (y 1250-1550) or each other by accident.
 - **Captions:** 2–3 word chunks (`<= 18` chars for Tall Tale) or 1–3 words, spelled right, on the word being said, readable on a phone without hiding faces or UI graphics.
 - **Style sheet:** only the palette, flat shapes, x-ray views in cyan, danger in red.
+- **2026 Modern Standard (Never Simple):** Every frame must feel rich, modern, and visually dynamic—multi-plane depth, expressive lighting/bloom, moving `CAM.*` camera rigs, atmospheric particles, and sleek 2026 motion graphics (`drawGlassCard`, `drawRadarCard`, `drawUiMonitor`, `drawHitBurst`). If a frame looks bare or plain, redesign it before rendering video.
 - **Sound:** voice clear over the music; effects soft (no harsh ticks or beeps).
 Fix, re-render the sheet, re-check. Tell the user what you caught and fixed.
 

@@ -1,0 +1,18 @@
+{
+ "series": "Boss & Assistant",
+ "style": "tall-tale",
+ "absurd_science_ratio_target": 0.4,
+ "episodes": [
+  {
+   "id": "ep01",
+   "title": "The Pharaoh's 45-Second Sand Trap",
+   "world": "Ancient Egypt (Giza Tomb Vault & Desert Pyramid Plateau)",
+   "genre": "Adventure + Twist + Deadpan Comedy",
+   "supporting_cast": ["competitor"],
+   "absurd_science_joke": true,
+   "resolution_type": "Architectural physics twist (counterweight sand elevator)",
+   "project": "projects/boss-and-assistant-ep01",
+   "duration_s": 54.55
+  }
+ ]
+}

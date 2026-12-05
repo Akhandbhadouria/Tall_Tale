@@ -1,41 +1,90 @@
 {
- "title": "Mary Celeste Part 1 — The Empty Ship Under Sail (v2)",
- "music": "tension",
- "voice": "am_michael",
- "voice_hi": "hm_omega",
- "speed": 1.14,
- "speed_hi": 1.11,
- "gap": 0.09,
- "lead": 0.16,
- "outro": 0.45,
- "sources": [
-  "Gibraltar Vice Admiralty Court Inquiry records (1872-1873)",
-  "Smithsonian Magazine / Deveau deposition"
- ],
- "lines": [
-  {"text": "Wait, why would ten healthy people abandon a perfectly good ship right in the middle of the Atlantic?"},
-  {"text": "Picture December fourth, eighteen seventy-two. Four hundred miles off the Azores, British sailors spot an American brigantine drifting weird."},
-  {"text": "Her name is the Mary Celeste. Sails are set, wind is steady, yet nobody is touching the wheel."},
-  {"text": "First Mate Oliver Deveau rows across expecting a deadly fever. Instead, he climbs into dead silence."},
-  {"text": "He checks below deck, and somehow every single ship stat is maxed out green."},
-  {"text": "Seventeen hundred barrels of industrial alcohol sit untouched. Six months of food, fresh water, warm coats, all neatly packed."},
-  {"text": "Even Captain Benjamin Briggs's logbook still lies calmly open across the cabin desk."},
-  {"text": "Ten souls vanished completely: the captain, his wife Sarah, seven sailors, and two-year-old daughter Sophia."},
-  {"text": "Checking the ship's manifest leaves just three items missing: the sextant, the clock, and the lifeboat."},
-  {"text": "They didn't fall into the sea. Every clue screams they chose to leave."},
-  {"text": "Next in Part Two: why British investigators instantly accused the rescuers of murder."}
- ],
- "lines_hi": [
-  {"text": "रुकिए, आखिर दस तंदुरुस्त लोग अटलांटिक के बीच एक बिल्कुल सही जहाज़ क्यों छोड़कर गायब हो गए?"},
-  {"text": "चार दिसंबर अठारह सौ बहत्तर। अज़ोरेस से चार सौ मील दूर, ब्रिटिश नाविकों को एक अमेरिकी जहाज़ अजीब तरह भटकता दिखा।"},
-  {"text": "इसका नाम था मेरी सेलेस्टे। पाल पूरे खुले थे, हवा चल रही थी, पर स्टीयरिंग व्हील पर कोई नहीं था।"},
-  {"text": "फर्स्ट मेट ऑलिवर डेवो नाव लेकर पहुंचे कि शायद सब बीमार हैं। पर अंदर सिर्फ़ गहरा सन्नाटा था।"},
-  {"text": "वो नीचे चेक करते हैं, और हैरानी की बात ये थी कि जहाज़ की हर ज़रूरी चीज़ बिल्कुल सलामत थी।"},
-  {"text": "सत्रह सौ अल्कोहल बैरल सुरक्षित थे। छह महीने का राशन, ताज़ा पानी और गर्म कोट सब सलीके से रखे थे।"},
-  {"text": "यहाँ तक कि कैप्टन बेंजामिन ब्रिग्स की लॉगबुक भी केबिन डेस्क पर आराम से खुली पड़ी थी।"},
-  {"text": "दस लोग हवा में गायब थे—कैप्टन, उनकी पत्नी सारा, सात नाविक, और दो साल की बेटी सोफिया।"},
-  {"text": "जहाज़ की लिस्ट मिलाने पर सिर्फ़ तीन चीज़ें गायब थीं: सेक्सटैंट, समुद्री घड़ी और इकलौती लाइफबोट।"},
-  {"text": "वे समंदर में गिरे नहीं थे। हर सबूत कहता है उन्होंने खुद जाने का फ़ैसला किया।"},
-  {"text": "अगले पार्ट दो में: ब्रिटिश जांचकर्ताओं ने बचाने वालों पर ही कत्ल का आरोप क्यों लगाया।"}
- ]
+    "title": "Audio Emotion Test",
+    "music": "tension",
+    "speed": 1.0,
+    "speed_hi": 1.0,
+    "gap": 0.15,
+    "lead": 0.2,
+    "outro": 0.5,
+    "cast": {
+        "narrator": {
+            "voice": "am_michael",
+            "voice_hi": "hm_omega",
+            "speed": 1.0,
+            "speed_hi": 1.0,
+            "col": "#FFFFFF"
+        }
+    },
+    "lines": [
+        {
+            "speaker": "narrator",
+            "text": "It was a normal night. Nothing seemed unusual.",
+            "emotion": "neutral"
+        },
+        {
+            "speaker": "narrator",
+            "text": "But suddenly, someone knocked on the door.",
+            "emotion": "suspense",
+            "pause": 0.3
+        },
+        {
+            "speaker": "narrator",
+            "text": "Wait! Who is standing outside?",
+            "emotion": "shocked",
+            "delivery": "surprised"
+        },
+        {
+            "speaker": "narrator",
+            "text": "Don't make a sound. Someone is watching us.",
+            "emotion": "whisper",
+            "delivery": "whisper_tension"
+        },
+        {
+            "speaker": "narrator",
+            "text": "I knew something terrible was going to happen.",
+            "emotion": "sad",
+            "delivery": "slow_dramatic"
+        },
+        {
+            "speaker": "narrator",
+            "text": "And then, everything changed!",
+            "emotion": "surprised"
+        },
+        {
+            "speaker": "narrator",
+            "text": "But guess what? It was just a cat!",
+            "emotion": "funny",
+            "delivery": "playful"
+        }
+    ],
+    "lines_hi": [
+        {
+            "speaker": "narrator",
+            "text": "यह एक सामान्य रात थी। कुछ भी अजीब नहीं लग रहा था।"
+        },
+        {
+            "speaker": "narrator",
+            "text": "लेकिन अचानक, किसी ने दरवाज़ा खटखटाया।"
+        },
+        {
+            "speaker": "narrator",
+            "text": "रुको! बाहर कौन खड़ा है?"
+        },
+        {
+            "speaker": "narrator",
+            "text": "आवाज़ मत करना। कोई हमें देख रहा है।"
+        },
+        {
+            "speaker": "narrator",
+            "text": "मुझे पता था कि कुछ बहुत बुरा होने वाला है।"
+        },
+        {
+            "speaker": "narrator",
+            "text": "और फिर, सब कुछ बदल गया!"
+        },
+        {
+            "speaker": "narrator",
+            "text": "लेकिन पता है क्या? वो सिर्फ एक बिल्ली थी!"
+        }
+    ]
 }

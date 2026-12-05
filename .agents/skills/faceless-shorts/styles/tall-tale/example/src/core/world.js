@@ -3,6 +3,7 @@
 //   mainStreet(E, opts) -> { scene, sun, people: [...] }      a small-town street with shops, poles, wires, hills
 //   interior(E, opts)  -> { scene, sun, counter, window }      a wallpapered shop/office room with a counter and a window
 //   meadow(E, opts)    -> { scene, sun }                       grass, hills, fence, trees, flowers (day or sunset)
+//   darkAlley(E, opts) · arenaYard(E, opts) · forestCamp(E, opts) · grandHall(E, opts) · rooftopNight(E, opts)
 // Textures: planks, wallpaper, brick, dirt, grass, siding, facade(name, ...), sign(text) — all drawn in code.
 import * as THREE from 'three';
 import { lightRig } from './engine.js';
@@ -337,4 +338,101 @@ export function snapshot(E, scene, cam, w = 1024, h = 768) {
   const rt = new THREE.WebGLRenderTarget(w, h, { samples: 4, type: THREE.HalfFloatType });
   const r = E.renderer; const prev = r.getRenderTarget(); r.setRenderTarget(rt); r.render(scene, cam); r.setRenderTarget(prev);
   return rt.texture;
+}
+
+/** 4. Moody dark alleyway (great for chases, whispers, ambushes) */
+export function darkAlley(E, { len = 28 } = {}) {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#0E1320');
+  scene.fog = new THREE.FogExp2('#111829', 0.045);
+  scene.environment = E.envMap; scene.environmentIntensity = 0.25;
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(6.5, len + 8), mat({ map: T.brick('#384052', [3, len / 2]), roughness: 0.32, metalness: 0.15 }));
+  fl.rotation.x = -Math.PI / 2; fl.position.z = -len / 2 + 4; fl.receiveShadow = true; scene.add(fl);
+  [-1, 1].forEach((s) => {
+    box(0.4, 7.5, len + 8, mat({ map: T.brick('#5C3832', [len / 3, 2.5]) }), s * 3.4, 3.75, -len / 2 + 4, scene);
+  });
+  for (let z = 0; z > -len; z -= 8) {
+    const l = lamp(); l.position.set(z % 16 === 0 ? -2.8 : 2.8, 0, z); scene.add(l);
+    const pl = new THREE.PointLight('#FFD384', 4.5, 9, 1.5); pl.position.set(z % 16 === 0 ? -2.3 : 2.3, 3.1, z); scene.add(pl);
+  }
+  [[-2.2, -3], [2.1, -6], [-2.0, -11], [2.3, -15]].forEach(([x, z], i) => {
+    const o = i % 2 ? barrel() : crate(0.75); o.position.set(x, 0, z); scene.add(o);
+  });
+  const sun = lightRig(scene, { key: '#7EA8E0', keyI: 1.4, keyPos: [2, 8, 2], rimCol: '#FFA96B', rimI: 1.8, sky: '#24324D', ground: '#141720', hemiI: 0.7, shadowBox: 8 });
+  return { scene, sun };
+}
+
+/** 5. Combat courtyard / training arena (ring posts, sand floor, bunting, crowd) */
+export function arenaYard(E, { spectators = true, sunset = false } = {}) {
+  const scene = new THREE.Scene();
+  sky(scene, sunset ? { top: '#472B59', horizon: '#E8734A' } : { top: '#3176C2', horizon: '#CFE6F8' });
+  const sun = sunlight(scene, E, { pos: [7, 11, 5], box: 12, col: sunset ? '#FFB074' : '#FFF1D4', i: 3.1 });
+  clouds(scene, [[-25, 22, -80, 14], [22, 26, -90, 16]], '#FFFFFF');
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(28, 48), mat({ map: T.dirt('#D19A60', [12, 12], false) }));
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+  const ringMat = mat({ color: '#9C4234' });
+  [[-3.6, -3.6], [3.6, -3.6], [-3.6, 3.6], [3.6, 3.6]].forEach(([x, z]) => {
+    cyl(0.14, 0.16, 2.2, ringMat, x, 1.1, z, scene, 10);
+  });
+  scene.add(bunting(new THREE.Vector3(-3.6, 1.9, -3.6), new THREE.Vector3(3.6, 1.9, -3.6)));
+  scene.add(wire(new THREE.Vector3(-3.6, 1.2, -3.6), new THREE.Vector3(3.6, 1.2, -3.6), 0.1, '#D8343F'));
+  scene.add(wire(new THREE.Vector3(-3.6, 1.2, -3.6), new THREE.Vector3(-3.6, 1.2, 3.6), 0.1, '#D8343F'));
+  scene.add(wire(new THREE.Vector3(3.6, 1.2, -3.6), new THREE.Vector3(3.6, 1.2, 3.6), 0.1, '#D8343F'));
+  const crowd = spectators ? extras(scene, [[-4.4, -2.5, 0, 'shock'], [4.5, -2.2, 1, 'happy'], [-4.3, 0.6, 3, 'angry'], [4.4, 0.8, 5, 'shock'], [-2.0, -4.5, 2, 'laugh'], [2.1, -4.6, 4, 'happy']]) : [];
+  return { scene, sun, people: crowd, faceAll(cam) { crowd.forEach((p) => p.face(cam)); } };
+}
+
+/** 6. Forest camp clearing (trees enclosing a clearing + campfire glow) */
+export function forestCamp(E, { night = true } = {}) {
+  const scene = new THREE.Scene();
+  sky(scene, night ? { top: '#0B1326', horizon: '#213454' } : { top: '#3B82C4', horizon: '#BFE4F7' });
+  if (night) scene.fog = new THREE.FogExp2('#101B2E', 0.032);
+  const sun = lightRig(scene, { key: night ? '#8CB2EA' : '#FFF1D4', keyI: night ? 1.5 : 3.0, keyPos: [6, 10, 4], rimCol: '#FF9A4D', rimI: 2.0, sky: night ? '#1C2E4A' : '#CFEAF8', ground: '#1E2C1A', hemiI: 0.8, shadowBox: 12 });
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), mat({ map: T.grass(night ? '#2E4C2B' : '#4E8F3E', [30, 30]) }));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * Math.PI * 2, r = 6.5 + (i % 3) * 2.5;
+    const tr = tree(1.1 + (i % 3) * 0.3, night ? '#26472B' : '#3E8235', i % 2 ? 'cypress' : 'round');
+    tr.position.set(Math.cos(a) * r, 0, Math.sin(a) * r - 2);
+    scene.add(tr);
+  }
+  const fire = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.85, 8), new THREE.MeshBasicMaterial({ color: '#FF8A2B' }));
+  fire.position.set(0, 0.42, -2.5); scene.add(fire);
+  const fl = new THREE.PointLight('#FF7A24', 7, 11, 1.5); fl.position.set(0, 0.9, -2.5); scene.add(fl);
+  return { scene, sun, fire };
+}
+
+/** 7. Grand Hall / Courtroom / Throne Hall (pillars, crimson carpet, warm chandeliers) */
+export function grandHall(E, { wall = '#5C3A2E', floor = '#C9B89C', carpet = '#9E2A2B' } = {}) {
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#191216');
+  scene.environment = E.envMap; scene.environmentIntensity = 0.4;
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(12, 22), mat({ map: T.brick(floor, [6, 11]) }));
+  fl.rotation.x = -Math.PI / 2; fl.position.z = -7; fl.receiveShadow = true; scene.add(fl);
+  const rug = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 20), mat({ map: T.felt(carpet) }));
+  rug.rotation.x = -Math.PI / 2; rug.position.set(0, 0.01, -7); rug.receiveShadow = true; scene.add(rug);
+  box(12, 6.5, 0.3, mat({ map: T.wallpaper(wall, shade(wall, 1.2), [8, 4]) }), 0, 3.25, -16, scene);
+  [-1, 1].forEach((s) => {
+    box(0.3, 6.5, 22, mat({ map: T.wallpaper(wall, shade(wall, 1.2), [12, 4]) }), s * 5.8, 3.25, -7, scene);
+    for (let z = -1; z >= -14; z -= 4) cyl(0.32, 0.36, 6.4, mat({ color: '#DDD4C2' }), s * 4.2, 3.2, z, scene, 12);
+  });
+  box(12, 0.3, 22, mat({ color: '#2E2220' }), 0, 6.5, -7, scene);
+  const sun = lightRig(scene, { key: '#FFE2B5', keyI: 2.6, keyPos: [2, 6, 3], rimCol: '#C9B2FF', rimI: 1.5, sky: '#FFF2DC', ground: '#4A2C22', hemiI: 1.0, shadowBox: 10, target: [0, 1, -5] });
+  return { scene, sun };
+}
+
+/** 8. Moonlit City Rooftop (parapet ledge + glowing skyline blocks) */
+export function rooftopNight(E) {
+  const scene = new THREE.Scene();
+  sky(scene, { top: '#090F1E', horizon: '#243B64' });
+  scene.fog = new THREE.FogExp2('#14213B', 0.016);
+  const sun = lightRig(scene, { key: '#9CC4FF', keyI: 2.1, keyPos: [-6, 10, 5], rimCol: '#FF9066', rimI: 2.2, sky: '#243C66', ground: '#141824', hemiI: 0.85, shadowBox: 10 });
+  const roof = box(10, 0.6, 12, mat({ map: T.brick('#404654', [5, 6]) }), 0, -0.3, -2, scene);
+  roof.receiveShadow = true;
+  box(10, 0.7, 0.4, mat({ color: '#565E70' }), 0, 0.35, -7.8, scene);
+  // Background skyline silhouettes
+  for (let i = -5; i <= 5; i++) {
+    const h = 8 + rnd(i * 19 + 4) * 14, bw = 2.6 + rnd(i * 7) * 1.6;
+    box(bw, h, 3.5, mat({ color: '#182236' }), i * 3.8, h / 2 - 4, -18 - rnd(i * 5) * 8, scene);
+  }
+  return { scene, sun };
 }

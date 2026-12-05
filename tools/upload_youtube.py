@@ -107,12 +107,14 @@ def main():
         "status": status,
     }
 
-    media = MediaFileUpload(str(video_path), chunksize=8 * 1024 * 1024, resumable=True, mimetype="video/mp4")
+    import socket
+    socket.setdefaulttimeout(180)
+    media = MediaFileUpload(str(video_path), chunksize=2 * 1024 * 1024, resumable=True, mimetype="video/mp4")
     req = yt.videos().insert(part="snippet,status", body=body, media_body=media)
     resp = None
     print(f"Uploading {video_path.name} ({video_path.stat().st_size / 1e6:.1f} MB)...")
     while resp is None:
-        prog, resp = req.next_chunk()
+        prog, resp = req.next_chunk(num_retries=5)
         if prog:
             print(f"  {int(prog.progress() * 100)}%", flush=True)
 
@@ -121,7 +123,8 @@ def main():
     print(f"Watch URL:  https://www.youtube.com/watch?v={vid}")
     print(f"Studio Dub: https://studio.youtube.com/video/{vid}/translations")
 
-    thumb_path = pathlib.Path(a.thumb) if a.thumb else (proj / pkg.get("thumbnail", ""))
+    thumb_arg = pathlib.Path(a.thumb) if a.thumb else None
+    thumb_path = (thumb_arg if thumb_arg.is_absolute() else (proj / thumb_arg)) if thumb_arg else (proj / pkg.get("thumbnail", ""))
     if thumb_path.exists():
         yt.thumbnails().set(videoId=vid, media_body=MediaFileUpload(str(thumb_path))).execute()
         print(f"Thumbnail set: {thumb_path.name}")
