@@ -7,7 +7,8 @@ Stages:
   check   - Run `node tools/capture.mjs check` and `cues`
   sheet   - Render visual QA contact sheet (`review/<slug>_sheet.jpg`)
   mix     - Build EN (`data/mix.wav`) + HI (`data/mix_hi.wav`) at -14.2 LUFS
-  render  - Capture video (`renders/video_only.mp4`) and mux CRF 22 dual-audio MP4 (`renders/<slug>_dual.mp4`)
+  render  - Capture video (`renders/video_only.mp4`) and mux CRF 22 MP4: `renders/<slug>.mp4` (narrator-only EN, default)
+            or `renders/<slug>_dual.mp4` when script.json has `lines_hi`
   mux     - Compress & mux existing `renders/video_only.mp4` + mixes into `renders/<slug>_dual.mp4`
   compact - Archive EN/HI mixes as 192k .m4a and remove heavy intermediate audio/WAV/raw-video caches
   all     - syntax -> audio -> check -> mix -> sheet -> render
@@ -68,11 +69,21 @@ def do_mix(proj: pathlib.Path):
         )
 
 
+def final_mp4(proj: pathlib.Path) -> pathlib.Path:
+    """Narrator-only English projects (no lines_hi) get `<slug>.mp4`; bilingual ones keep `<slug>_dual.mp4`."""
+    import json
+    try:
+        bilingual = bool(json.loads((proj / "script.json").read_text(encoding="utf-8")).get("lines_hi"))
+    except Exception:
+        bilingual = (proj / "data" / "mix_hi.wav").exists()
+    return proj / "renders" / (f"{proj.name}_dual.mp4" if bilingual else f"{proj.name}.mp4")
+
+
 def do_mux(proj: pathlib.Path, crf: int):
     vid = proj / "renders" / "video_only.mp4"
     en_mix = proj / "data" / "mix.wav"
     hi_mix = proj / "data" / "mix_hi.wav"
-    out = proj / "renders" / f"{proj.name}_dual.mp4"
+    out = final_mp4(proj)
     if not vid.exists():
         raise SystemExit(f"Missing rendered video: {vid}")
     if not en_mix.exists():
@@ -85,7 +96,7 @@ def do_mux(proj: pathlib.Path, crf: int):
         "-metadata:s:a:0", "title=English",
         "-disposition:a:0", "default",
     ]
-    if hi_mix.exists():
+    if hi_mix.exists() and out.name.endswith("_dual.mp4"):
         cmd += ["-i", str(hi_mix)]
         maps += ["-map", "2:a"]
         meta += [
@@ -101,7 +112,7 @@ def do_mux(proj: pathlib.Path, crf: int):
     ]
     run(cmd, proj)
     mb = out.stat().st_size / 1e6
-    print(f"FINAL DUAL MP4: {out} ({mb:.2f} MB, CRF {crf})")
+    print(f"FINAL MP4: {out} ({mb:.2f} MB, CRF {crf})")
 
 
 def do_render(proj: pathlib.Path, crf: int, draft: bool):
@@ -115,9 +126,9 @@ def do_render(proj: pathlib.Path, crf: int, draft: bool):
 
 def do_compact(proj: pathlib.Path):
     """Preserve dual MP4, YT metadata, src/script, and compressed 192k .m4a EN/HI mixes; drop heavy build intermediates."""
-    dual = proj / "renders" / f"{proj.name}_dual.mp4"
+    dual = final_mp4(proj)
     if not dual.exists() or dual.stat().st_size < 200_000:
-        raise SystemExit(f"Refusing compact: valid dual MP4 missing at {dual}")
+        raise SystemExit(f"Refusing compact: valid final MP4 missing at {dual}")
 
     ddir = proj / "data"
     en_wav, hi_wav = ddir / "mix.wav", ddir / "mix_hi.wav"

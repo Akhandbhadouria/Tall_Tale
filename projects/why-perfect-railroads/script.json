@@ -1,0 +1,103 @@
+{
+ "title": "Why Perfect Railroads Don't Work",
+ "music": "tension",
+ "speed": 1.14,
+ "speed_hi": 1.05,
+ "gap": 0.1,
+ "lead": 0.12,
+ "outro": 0.6,
+ "hi_pace": "brisk lively storytelling pace with no dragging, crisp and clear",
+ "sources": [
+  "https://www.scienceabc.com/eyeopeners/how-do-train-wheels-turn.html",
+  "https://en.wikipedia.org/wiki/Hunting_oscillation",
+  "https://en.wikipedia.org/wiki/Rail_stressing",
+  "https://www.volpe.dot.gov/infrastructure-systems-and-technology/structures-and-dynamics/track-buckling-research",
+  "https://railroads.dot.gov/sites/fra.dot.gov/files/2026-08/Track%20Buckling%20Prevention%20Mod%201_final-A.pdf"
+ ],
+ "cast": {
+  "narrator": {
+   "voice": "am_michael",
+   "voice_hi": "hm_omega",
+   "gemini_voice_hi": "Charon",
+   "speed": 1.26,
+   "speed_hi": 1.08,
+   "col": "#FFFFFF"
+  }
+ },
+ "lines": [
+  {
+   "text": "An engineer builds the perfect railroad. Perfectly round wheels. Perfectly seamless steel rails.",
+   "speaker": "narrator",
+   "emotion": "confident"
+  },
+  {
+   "text": "On the very first curve, the whole train starts screaming.",
+   "speaker": "narrator",
+   "emotion": "dramatic",
+   "pause": 0.15
+  },
+  {
+   "text": "Because train wheels are locked to one solid axle. They always spin together.",
+   "speaker": "narrator",
+   "emotion": "explaining"
+  },
+  {
+   "text": "But on a curve, the outside rail is longer than the inside rail.",
+   "speaker": "narrator",
+   "emotion": "explaining"
+  },
+  {
+   "text": "So one wheel has to skid. Steel shrieks, and the flange grinds against the rail.",
+   "speaker": "narrator",
+   "emotion": "tense",
+   "pause": 0.15
+  },
+  {
+   "text": "Real train wheels aren't cylinders. They're cones, tapered about one in twenty.",
+   "speaker": "narrator",
+   "emotion": "reveal"
+  },
+  {
+   "text": "In a curve, the wheels drift outward. The outer wheel rolls on its wide part.",
+   "speaker": "narrator",
+   "emotion": "explaining"
+  },
+  {
+   "text": "The inner wheel rolls on its narrow part. Bigger circle, longer distance. No skid.",
+   "speaker": "narrator",
+   "emotion": "explaining"
+  },
+  {
+   "text": "The train literally steers itself, with no steering wheel at all.",
+   "speaker": "narrator",
+   "emotion": "amazed",
+   "pause": 0.15
+  },
+  {
+   "text": "But make the cones too steep, and at speed the wheels wobble side to side. Engineers call it hunting.",
+   "speaker": "narrator",
+   "emotion": "tense"
+  },
+  {
+   "text": "And those seamless rails? Laid on a cool morning, by summer they've grown.",
+   "speaker": "narrator",
+   "emotion": "mysterious"
+  },
+  {
+   "text": "Steel expands in the heat. With nowhere to go, the track buckles sideways. A sun kink.",
+   "speaker": "narrator",
+   "emotion": "dramatic",
+   "pause": 0.15
+  },
+  {
+   "text": "So crews stretch the rail as they lay it, as if it's already a hundred degrees out.",
+   "speaker": "narrator",
+   "emotion": "explaining"
+  },
+  {
+   "text": "The railroad works because it's built slightly wrong. On purpose.",
+   "speaker": "narrator",
+   "emotion": "satisfied"
+  }
+ ]
+}

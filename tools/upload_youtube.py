@@ -64,7 +64,7 @@ def main():
     ap.add_argument("--video", default="out/final_dual.mp4")
     ap.add_argument("--package", default="youtube_package.json")
     ap.add_argument("--secrets", default=None)
-    ap.add_argument("--privacy", default="private", choices=["private", "unlisted", "public"])
+    ap.add_argument("--privacy", default="public", choices=["private", "unlisted", "public"])
     ap.add_argument("--at-4pm", action="store_true", help="schedule publishAt for next 4:00 PM IST")
     ap.add_argument("--publish-at", default=None, help="RFC 3339 timestamp e.g. 2026-12-03T16:00:00+05:30")
     ap.add_argument("--thumb", default=None)

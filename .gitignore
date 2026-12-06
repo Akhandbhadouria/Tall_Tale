@@ -3,7 +3,7 @@
 .venv/
 __pycache__/
 *.pyc
-node_modules/
+node_modules
 
 # Secrets & Auth Tokens (NEVER COMMIT)
 client_secret.json
@@ -37,3 +37,12 @@ projects/**/review/
 
 # Reverse-video teardown work (third-party footage)
 teardowns/*/work/
+
+# Your own channel profile and episodes stay local (templates: channel.example/, projects/why-perfect-railroads/)
+channel/
+projects/*
+!projects/why-perfect-railroads/
+review/
+projects/**/data/*.wav
+projects/**/backup_v*/
+!.env.example

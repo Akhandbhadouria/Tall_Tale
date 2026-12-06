@@ -259,15 +259,170 @@ export const CAM = {
   },
 };
 
-/** Apply a CAM rig + shake + face cutouts + render frame cleanly in one call */
+// ---------- Shadow-Thief Style Script-Locked Camera Helpers ----------
+export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+export const remap = (t, a, b) => clamp01((t - a) / Math.max(1e-5, b - a));
+export const easeInOutCubic = (u) => { const x = clamp01(u); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+export const easeInOutSine = (u) => -(Math.cos(Math.PI * clamp01(u)) - 1) / 2;
+export const easeSnap = (u) => 1 - Math.pow(1 - clamp01(u), 3);
+
+export function noise1(t, seed = 0) {
+  const x = t + seed * 17.31, i = Math.floor(x), f = x - i;
+  const h = (n) => { const s = Math.sin(n * 127.1 + seed * 311.7) * 43758.5453; return (s - Math.floor(s)) * 2 - 1; };
+  const u = f * f * (3 - 2 * f);
+  return h(i) * (1 - u) + h(i + 1) * u;
+}
+
+/** Word-time bounded linear/eased move from p0 to p1 across [a, b] */
+export function move(t, a, b, p0, p1, ease = easeInOutCubic) {
+  return v3(p0).lerp(v3(p1), ease(remap(t, a, b)));
+}
+
+/** Word-time bounded quadratic Bezier swoop from p0 through c to p1 across [a, b] */
+export function bez(t, a, b, p0, c, p1, ease = easeInOutCubic) {
+  const f = ease(remap(t, a, b)), inv = 1 - f;
+  return v3(p0).multiplyScalar(inv * inv).addScaledVector(v3(c), 2 * f * inv).addScaledVector(v3(p1), f * f);
+}
+
+/** Word-locked FOV snap zoom (220ms default punch onto key story word `t0`) */
+export function snap(t, t0, f0, f1, dur = 0.22) {
+  return f0 + (f1 - f0) * easeSnap(remap(t, t0, t0 + dur));
+}
+
+/** Subtle organic gimbal drift so no frame sits dead-static */
+export function drift(p, t, k = 1) {
+  return v3(p).add(V(noise1(t * 0.6, 11) * 0.03 * k, noise1(t * 0.5, 12) * 0.02 * k, noise1(t * 0.55, 13) * 0.03 * k));
+}
+
+/** Distance-invariant organic handheld wobble (2–6 Hz aim + subtle roll, scaled cleanly by focus distance) */
+export function handheld(rig, t, k = 0.85) {
+  const tgt = v3(rig.at || rig.tgt), pos = v3(rig.pos);
+  const d = Math.max(0.5, pos.distanceTo(tgt));
+  const a = 0.0055 * k;
+  const yaw = (noise1(t * 2.4, 21) + 0.6 * noise1(t * 5.5, 22)) * a;
+  const pitch = (noise1(t * 2.2, 23) + 0.6 * noise1(t * 4.7, 24)) * a * 0.8;
+  const fw = tgt.clone().sub(pos).normalize();
+  const r = fw.clone().cross(V(0, 1, 0)).normalize();
+  const u = r.clone().cross(fw).normalize();
+  const nextTgt = tgt.clone().addScaledVector(r, yaw * d).addScaledVector(u, pitch * d);
+  return {
+    ...rig,
+    pos,
+    at: nextTgt,
+    roll: (rig.roll || 0) + noise1(t * 1.2, 25) * 0.0045 * k,
+  };
+}
+
+/** Continuous multi-waypoint Catmull-Rom path synced to monotone-cubic script word timestamps [{ t, pos, tgt, fov, roll }] */
+export function keyPath(keys) {
+  const n = keys.length;
+  const cp = new THREE.CatmullRomCurve3(keys.map((k) => v3(k.pos)), false, 'centripetal');
+  const ct = new THREE.CatmullRomCurve3(keys.map((k) => v3(k.tgt || k.at)), false, 'centripetal');
+  const xs = keys.map((k) => k.t);
+  const ys = keys.map((_, i) => i / Math.max(1, n - 1));
+  const d = [];
+  for (let i = 0; i < n - 1; i++) d.push((ys[i + 1] - ys[i]) / Math.max(1e-4, xs[i + 1] - xs[i]));
+  const m = [d[0] || 0];
+  for (let i = 1; i < n - 1; i++) m.push(d[i - 1] * d[i] <= 0 ? 0 : (2 * d[i - 1] * d[i]) / (d[i - 1] + d[i]));
+  m.push(d[n - 2] || 0);
+  const u = (t) => {
+    if (t <= xs[0]) return 0;
+    if (t >= xs[n - 1]) return 1;
+    let i = 0;
+    while (i < n - 2 && t > xs[i + 1]) i++;
+    const h = Math.max(1e-4, xs[i + 1] - xs[i]), s = (t - xs[i]) / h;
+    return (2 * s * s * s - 3 * s * s + 1) * ys[i] + (s * s * s - 2 * s * s + s) * h * m[i] +
+           (-2 * s * s * s + 3 * s * s) * ys[i + 1] + (s * s * s - s * s) * h * m[i + 1];
+  };
+  const lerpAttr = (t, key, def) => {
+    if (t <= xs[0]) return keys[0][key] ?? def;
+    if (t >= xs[n - 1]) return keys[n - 1][key] ?? def;
+    let i = 0;
+    while (i < n - 2 && t > xs[i + 1]) i++;
+    const k = easeInOutCubic((t - xs[i]) / Math.max(1e-4, xs[i + 1] - xs[i]));
+    return (keys[i][key] ?? def) + ((keys[i + 1][key] ?? def) - (keys[i][key] ?? def)) * k;
+  };
+  return (t) => {
+    const k = clamp01(u(t));
+    return { pos: cp.getPoint(k), at: ct.getPoint(k), fov: lerpAttr(t, 'fov', 45), roll: lerpAttr(t, 'roll', 0) };
+  };
+}
+
+/** Blend two LOOK_PRESETS objects cleanly inside a joined camera move */
+export function blendLook(a = {}, b = {}, k = 0) {
+  const s = clamp01(k);
+  const keys = ['bloom', 'aperture', 'maxblur', 'warm', 'sat', 'vignette', 'exposure', 'grain', 'flash', 'chromatic'];
+  const out = { ...(s < 0.5 ? a : b) };
+  for (const key of keys) {
+    if (typeof a[key] === 'number' && typeof b[key] === 'number') out[key] = a[key] + (b[key] - a[key]) * s;
+  }
+  return out;
+}
+
+/** Join two Shot objects smoothly into ONE unbroken camera move centered on word timestamp `at` over `blend` seconds.
+ *  Shots using joinShots should expose `cam(t)` and `act(lt, d, t, blit, rig, look)` (with `draw` delegating to `act`). */
+export function joinShots(S, idPrefix, at, blend = 0.9, lift = 0, turn = false) {
+  const idx = S.findIndex((x) => x.id.startsWith(idPrefix));
+  if (idx < 0 || idx + 1 >= S.length) throw new Error(`joinShots: "${idPrefix}" needs a following shot`);
+  const A = S[idx], B = S[idx + 1];
+  const half = blend * 0.5;
+  const runPart = (P, t, ltFallback, dFallback, blit, rig, lk) => {
+    if (P.act) return P.act(t - P.at, dFallback, t, blit, rig, lk);
+    return P.draw(ltFallback, dFallback, t, blit);
+  };
+  const merged = {
+    ...A,
+    id: `${A.id} + ${B.id}`,
+    cam(t) {
+      if (t <= at - half) return A.cam(t);
+      if (t >= at + half) return B.cam(t);
+      const k = easeInOutCubic(remap(t, at - half, at + half));
+      const ca = A.cam(t), cb = B.cam(t);
+      const pa = v3(ca.pos), pb = v3(cb.pos), ta = v3(ca.at || ca.tgt), tb = v3(cb.at || cb.tgt);
+      const pos = pa.clone().lerp(pb, k);
+      pos.y += lift * Math.sin(Math.PI * k);
+      let tgt = ta.clone().lerp(tb, k);
+      const da = ta.clone().sub(pa), db = tb.clone().sub(pb);
+      if (turn && da.angleTo(db) > 1.75) {
+        const la = da.length(), lb = db.length(), ya = Math.atan2(da.x, da.z);
+        let dy = Math.atan2(db.x, db.z) - ya;
+        while (dy > Math.PI) dy -= 2 * Math.PI;
+        while (dy < -Math.PI) dy += 2 * Math.PI;
+        const yaw = ya + dy * k, pitch = Math.asin(da.y / Math.max(0.01, la)) * (1 - k) + Math.asin(db.y / Math.max(0.01, lb)) * k;
+        tgt = pos.clone().add(V(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(la + (lb - la) * k));
+      }
+      return {
+        pos, at: tgt,
+        fov: (ca.fov ?? 45) + ((cb.fov ?? 45) - (ca.fov ?? 45)) * k,
+        roll: (ca.roll ?? 0) + ((cb.roll ?? 0) - (ca.roll ?? 0)) * k,
+        hand: (ca.hand ?? 0.6) + ((cb.hand ?? 0.6) - (ca.hand ?? 0.6)) * k,
+      };
+    },
+    act(lt, d, t, blit, rigOverride, lookOverride) {
+      const rig = rigOverride || merged.cam(t);
+      const k = t <= at - half ? 0 : t >= at + half ? 1 : easeInOutCubic(remap(t, at - half, at + half));
+      const lk = lookOverride || blendLook(A.look || {}, B.look || {}, k);
+      if (t < at) return runPart(A, t, lt, B.at - A.at, blit, rig, lk);
+      return runPart(B, t, t - B.at, Math.max(0.1, (A.at + d) - B.at), blit, rig, lk);
+    },
+    draw(lt, d, t, blit) {
+      return merged.act(lt, d, t, blit);
+    },
+  };
+  S.splice(idx, 2, merged);
+}
+
+/** Apply a CAM rig + optional organic handheld + trauma shake + face cutouts + render frame */
 export function shootRig(E, scene, cam, rig, people = [], look = {}, trauma = 0, t = 0) {
-  const fov = look.fov ?? rig.fov ?? 40;
+  const r = look.hand ? handheld(rig, t, look.hand) : rig;
+  const tgt = v3(r.at || r.tgt);
+  const fov = look.fov ?? r.fov ?? 40;
   if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); }
-  cam.position.copy(rig.pos);
-  cam.lookAt(rig.at);
+  cam.position.copy(v3(r.pos));
+  cam.lookAt(tgt);
   const sh = shakeOffsets(trauma, t);
-  if (rig.roll || sh.roll) cam.rotation.z += (rig.roll || 0) + sh.roll;
+  if (r.roll || sh.roll) cam.rotation.z += (r.roll || 0) + sh.roll;
   people.forEach((p) => p.face(cam));
-  const focus = look.focus ?? cam.position.distanceTo(rig.at);
+  const focus = look.focus ?? cam.position.distanceTo(tgt);
   E.render(scene, cam, { ...look, focus, shakeX: sh.x, shakeY: sh.y, t });
 }

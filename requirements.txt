@@ -1,0 +1,24 @@
+# Python 3.12. Installed by ./setup.sh into .venv (or: python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt)
+
+# voice (English Kokoro narrator, Hindi fallback) + word timing
+kokoro==0.9.4
+misaki[en]==0.9.4
+kokoro-onnx==0.6.1
+faster-whisper==1.2.1
+torch>=2.4
+
+# audio mix / loudness / images
+numpy>=2.0
+scipy>=1.13
+soundfile>=0.12
+pillow>=10.0
+skia-python>=87.6
+opencv-python-headless>=4.10
+
+# optional: Hindi Gemini TTS uses only the standard library + GEMINI_API_KEY in .env
+requests>=2.31
+
+# optional: YouTube upload (tools/upload_youtube.py)
+google-api-python-client>=2.100
+google-auth-oauthlib>=1.2
+google-auth-httplib2>=0.2

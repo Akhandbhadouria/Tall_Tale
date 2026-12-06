@@ -28,7 +28,7 @@ Example: `example/` = **THE GIRL WHO WAS MAILED TO GRANDMA** (1914; 52 s, 21 sho
 ## 2. Engine map (`example/src/`)
 | file | gives you |
 |---|---|
-| `core/engine.js` | `makeEngine` (neutral tone, shadows, bloom, DoF, impact `flash`/`chromatic`/shake shader), `LOOK_PRESETS` (incl. `story`, `storyAlarm`, `storySunny`), `quint`, `safePortraitDist`, `CAM` (`pan`, `pushIn`, `ots`, `whipPan`, `sideTracking`, `sCurveTracking`, `lowAngle`, `pov`, `pushOut`, `reverseTracking`, `twoShot`, `craneOut`, `crashZoom`, `orbitalSweep`, `diveThrough`), `shootRig`, `shakeOffsets`, `camera(fov)` |
+| `core/engine.js` | `makeEngine` (neutral tone, shadows, bloom, DoF, impact `flash`/`chromatic`/shake shader), `LOOK_PRESETS` (incl. `story`, `storyAlarm`, `storySunny`), `quint`, `safePortraitDist`, `CAM` (15 rigs), `V`, `move`, `bez`, `keyPath`, `snap`, `drift`, `handheld`, `blendLook`, `joinShots`, `shootRig`, `shakeOffsets`, `camera(fov)` |
 | `core/toon.js` | `drawToon(g, look, st)`, `new Toon(look, { height, res })` (`1024x1024` non-circular pebble-head & 2-bone IK rig), `naturalBlink`, `naturalIdle`, `speechAct`, combat `PROPS` (`sword`, `shield`, `spear`, `boxingGlove`, `torch`), smear arcs, fight poses |
 | `core/world.js` | sets: `mainStreet`, `interior`, `meadow`, `darkAlley`, `arenaYard` (living castle plaza), `forestCamp`, `grandHall`, `rooftopNight`; pieces: `sky, clouds, sunlight, hills, tree, pole, wire, lamp, barrel, crate, car, fence, bunting, signBoard, facade, building, extras`; painted textures `T.*`; `snapshot(E, scene, cam)` |
 | `core/props.js` | `house()` (`.door` opens), `signpost`, `platformScale()` (`.set(lbs)`), `train()` (`.update(t)`), `rails`, `cubbies`, `mailSack`, `parcel`, `desk`, `poster(lines)`, `chickCrate()` |

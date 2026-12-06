@@ -32,7 +32,7 @@ Every story MUST use these four principles:
 # THE 9-STEP WORKFLOW
 
 ## STEP 1 — AUDIENCE RESEARCH (REUSE ONCE GENERATED)
-Load `/Users/lambardaar/Cinematic-Documentary/channel/audience_research.md` (already built for horror, psychological suspense, mystery/unexplained events, thriller, dark secrets, cinematic narration). Update it only when new audience data or a shift in target audience justifies it.
+Load `channel/audience_research.md` (already built for horror, psychological suspense, mystery/unexplained events, thriller, dark secrets, cinematic narration). Update it only when new audience data or a shift in target audience justifies it.
 For every new story idea, extract the **strongest emotional trigger** and **curiosity gap**.
 
 ## STEP 2 — STORY CONCEPT DEVELOPMENT

@@ -35,6 +35,49 @@ def copy_tree(src: pathlib.Path, dst: pathlib.Path):
     shutil.copytree(src, dst, ignore=shutil.ignore_patterns("__pycache__", ".DS_Store", "*.pyc"))
 
 
+def starter_script(title: str) -> dict:
+    """The starter script.json (voice settings). Shared by new_tall_tale.py and new_toon_film.py."""
+    # Starter script template — "storytime" pace (2026-12 default, matched to reference Shorts at a middle ground):
+    # ~180-190 wpm measured while talking, 0.10 s gaps, brisk Gemini Hindi; Kokoro speed gains taper above ~1.1
+    starter_script = {
+        "title": title,
+        "music": "tension",
+        "speed": 1.14,
+        "speed_hi": 1.05,
+        "gap": 0.10,
+        "lead": 0.12,
+        "outro": 0.60,
+        "hi_pace": "brisk lively storytelling pace with no dragging, crisp and clear",
+        "sources": [],
+        "cast": {
+            "narrator":   {"voice": "am_michael", "voice_hi": "hm_omega", "gemini_voice_hi": "Charon", "speed": 1.26, "speed_hi": 1.08, "col": "#FFFFFF"},
+            "boss":       {"voice": "am_fenrir",  "voice_hi": "hm_omega", "gemini_voice_hi": "Fenrir", "speed": 1.22, "speed_hi": 1.06, "col": "#FB7185", "label": "BOSS"},
+            "assistant":  {"voice": "bm_george",  "voice_hi": "hm_psi",   "gemini_voice_hi": "Puck",   "speed": 1.17, "speed_hi": 1.04, "col": "#38BDF8", "label": "ASSISTANT"},
+            "wife":       {"voice": "bf_emma",    "voice_hi": "hf_alpha", "gemini_voice_hi": "Kore",   "speed": 1.18, "speed_hi": 1.04, "col": "#E879F9", "label": "WIFE"},
+            "competitor": {"voice": "am_onyx",    "voice_hi": "hm_omega", "gemini_voice_hi": "Orus",   "speed": 1.20, "speed_hi": 1.05, "col": "#4ADE80", "label": "RIVAL"},
+        },
+        "lines": [],
+        # narrator-only English is the default (single audio track). Add "lines_hi" only for an opt-in bilingual video.
+    }
+    return starter_script
+
+
+def yt_package(title: str, slug: str, genre: str) -> dict:
+    """The starter youtube_package.json. Shared by new_tall_tale.py and new_toon_film.py."""
+    yt_pkg = {
+        "category_id": "27",
+        "genre": genre,
+        "privacy": "public",
+        "made_for_kids": False,
+        "thumbnail": f"review/thumb_{slug}.jpg",
+        "target_queries": [],
+        "tags": [],
+        "en": {"title": title, "description": ""},
+        "hi": {"title": title, "description": ""},
+    }
+    return yt_pkg
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--slug", default="", help="Folder slug under projects/ (auto-generated for series if omitted)")
@@ -76,41 +119,10 @@ def main():
     if series_dir and (series_dir / "cast.js").exists():
         shutil.copy2(series_dir / "cast.js", proj / "src" / "cast.js")
 
-    # Starter script template — "storytime" pace (2026-12 default, matched to reference Shorts at a middle ground):
-    # ~180-190 wpm measured while talking, 0.10 s gaps, brisk Gemini Hindi; Kokoro speed gains taper above ~1.1
-    starter_script = {
-        "title": a.title,
-        "music": "tension",
-        "speed": 1.14,
-        "speed_hi": 1.05,
-        "gap": 0.10,
-        "lead": 0.12,
-        "outro": 0.60,
-        "hi_pace": "brisk lively storytelling pace with no dragging, crisp and clear",
-        "sources": [],
-        "cast": {
-            "narrator":   {"voice": "am_michael", "voice_hi": "hm_omega", "gemini_voice_hi": "Charon", "speed": 1.26, "speed_hi": 1.08, "col": "#FFFFFF"},
-            "boss":       {"voice": "am_fenrir",  "voice_hi": "hm_omega", "gemini_voice_hi": "Fenrir", "speed": 1.22, "speed_hi": 1.06, "col": "#FB7185", "label": "BOSS"},
-            "assistant":  {"voice": "bm_george",  "voice_hi": "hm_psi",   "gemini_voice_hi": "Puck",   "speed": 1.17, "speed_hi": 1.04, "col": "#38BDF8", "label": "ASSISTANT"},
-            "wife":       {"voice": "bf_emma",    "voice_hi": "hf_alpha", "gemini_voice_hi": "Kore",   "speed": 1.18, "speed_hi": 1.04, "col": "#E879F9", "label": "WIFE"},
-            "competitor": {"voice": "am_onyx",    "voice_hi": "hm_omega", "gemini_voice_hi": "Orus",   "speed": 1.20, "speed_hi": 1.05, "col": "#4ADE80", "label": "RIVAL"},
-        },
-        "lines": [],
-        "lines_hi": [],
-    }
-    (proj / "script.json").write_text(json.dumps(starter_script, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    starter_script_ = starter_script(a.title)
+    (proj / "script.json").write_text(json.dumps(starter_script_, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
-    yt_pkg = {
-        "category_id": "27",
-        "genre": a.genre,
-        "privacy": "public",
-        "made_for_kids": False,
-        "thumbnail": f"review/thumb_{slug}.jpg",
-        "target_queries": [],
-        "tags": [],
-        "en": {"title": a.title, "description": ""},
-        "hi": {"title": a.title, "description": ""},
-    }
+    yt_pkg = yt_package(a.title, slug, a.genre)
     (proj / "youtube_package.json").write_text(json.dumps(yt_pkg, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
     env_ok = (ROOT / ".env").exists()
