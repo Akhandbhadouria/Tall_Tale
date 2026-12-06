@@ -64,6 +64,9 @@ def main():
     for sname in ("main.js", "sheet.js"):
         if (TEMPLATE / "src" / sname).exists():
             shutil.copy2(TEMPLATE / "src" / sname, proj / "src" / sname)
+    # Starter shot list already using the storytime camera grammar (core/director.js); rewrite per episode
+    if (TEMPLATE / "src" / "shots_starter.js").exists():
+        shutil.copy2(TEMPLATE / "src" / "shots_starter.js", proj / "src" / "shots.js")
     copy_tree(TEMPLATE / "vendor", proj / "vendor")
     copy_tree(TEMPLATE / "fonts", proj / "fonts")
     copy_tree(TEMPLATE / "tools", proj / "tools")
@@ -73,22 +76,24 @@ def main():
     if series_dir and (series_dir / "cast.js").exists():
         shutil.copy2(series_dir / "cast.js", proj / "src" / "cast.js")
 
-    # Starter script template (safe unhurried 1.00x defaults + 0.22s gaps)
+    # Starter script template — "storytime" pace (2026-12 default, matched to reference Shorts at a middle ground):
+    # ~180-190 wpm measured while talking, 0.10 s gaps, brisk Gemini Hindi; Kokoro speed gains taper above ~1.1
     starter_script = {
         "title": a.title,
-        "music": "bounce",
-        "speed": 1.00,
-        "speed_hi": 0.99,
-        "gap": 0.22,
-        "lead": 0.25,
-        "outro": 0.70,
+        "music": "tension",
+        "speed": 1.14,
+        "speed_hi": 1.05,
+        "gap": 0.10,
+        "lead": 0.12,
+        "outro": 0.60,
+        "hi_pace": "brisk lively storytelling pace with no dragging, crisp and clear",
         "sources": [],
         "cast": {
-            "narrator":   {"voice": "am_michael", "voice_hi": "hm_omega", "gemini_voice_hi": "Charon", "speed": 1.02, "speed_hi": 1.00, "col": "#FFFFFF"},
-            "boss":       {"voice": "am_fenrir",  "voice_hi": "hm_omega", "gemini_voice_hi": "Fenrir", "speed": 1.00, "speed_hi": 0.99, "col": "#FB7185", "label": "BOSS"},
-            "assistant":  {"voice": "bm_george",  "voice_hi": "hm_psi",   "gemini_voice_hi": "Puck",   "speed": 0.98, "speed_hi": 0.98, "col": "#38BDF8", "label": "ASSISTANT"},
-            "wife":       {"voice": "bf_emma",    "voice_hi": "hf_alpha", "gemini_voice_hi": "Kore",   "speed": 0.99, "speed_hi": 0.99, "col": "#E879F9", "label": "WIFE"},
-            "competitor": {"voice": "am_onyx",    "voice_hi": "hm_omega", "gemini_voice_hi": "Orus",   "speed": 1.00, "speed_hi": 0.99, "col": "#4ADE80", "label": "RIVAL"},
+            "narrator":   {"voice": "am_michael", "voice_hi": "hm_omega", "gemini_voice_hi": "Charon", "speed": 1.26, "speed_hi": 1.08, "col": "#FFFFFF"},
+            "boss":       {"voice": "am_fenrir",  "voice_hi": "hm_omega", "gemini_voice_hi": "Fenrir", "speed": 1.22, "speed_hi": 1.06, "col": "#FB7185", "label": "BOSS"},
+            "assistant":  {"voice": "bm_george",  "voice_hi": "hm_psi",   "gemini_voice_hi": "Puck",   "speed": 1.17, "speed_hi": 1.04, "col": "#38BDF8", "label": "ASSISTANT"},
+            "wife":       {"voice": "bf_emma",    "voice_hi": "hf_alpha", "gemini_voice_hi": "Kore",   "speed": 1.18, "speed_hi": 1.04, "col": "#E879F9", "label": "WIFE"},
+            "competitor": {"voice": "am_onyx",    "voice_hi": "hm_omega", "gemini_voice_hi": "Orus",   "speed": 1.20, "speed_hi": 1.05, "col": "#4ADE80", "label": "RIVAL"},
         },
         "lines": [],
         "lines_hi": [],

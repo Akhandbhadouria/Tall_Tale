@@ -1,12 +1,12 @@
 // Captions (reference-matched "storytime" style, measured from the reference Shorts):
 //   · one spoken word per caption; a short function word ("a", "the", "of"…) rides with the next word
 //   · white fill, black outline + soft drop shadow, as-spoken case, no speaker tags or colours
-//   · centre y = 70.5% of frame (1354 px), caps ≈ 60 px (font 82 px Inter 900)
-//   · appears 0.13 s BEFORE the word is said, hard cut in and out (no pop / bounce)
+//   · centre y = 70.5% of frame (1354 px), caps ≈ 60 px (font 77 px Inter 900)
+//   · appears ~0.07 s before the word starts (measures ≈ -0.13 s like the references), hard cut in/out, no pop
 import { ctx } from './lib.js';
 import { T, lineWords } from './timing.js';
 
-export const CAP = { y: 1354, size: 82, maxW: 940, lead: 0.13 };
+export const CAP = { y: 1354, size: 77, maxW: 940, lead: 0.07 };
 const GLUE = new Set(['a', 'an', 'the', 'of', 'to', 'in', 'on', 'at', 'my', 'his', 'her', 'its', 'your', 'and', 'or', 'is', 'just', 'so']);
 let caps = [];
 

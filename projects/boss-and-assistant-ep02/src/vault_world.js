@@ -28,23 +28,23 @@ function makeVaultFloorTex() {
 }
 
 function makeVaultWallTex() {
-  return WD.canvasTex('vault_wall_2026', 512, 512, (g, w, h) => {
-    g.fillStyle = '#6A5649';
-    g.fillRect(0, 0, w, h);
-    for (let y = 0; y < h; y += 128) {
-      g.fillStyle = y % 256 ? '#735E50' : '#654F43';
-      g.fillRect(0, y, w, 124);
-      g.fillStyle = '#3F3029';
-      g.fillRect(0, y + 122, w, 6);
+  // Wall of brass safe-deposit boxes (rich, readable background detail like the reference sets)
+  return WD.canvasTex('vault_wall_boxes_v2', 512, 512, (g, w, h) => {
+    g.fillStyle = '#4A3A30'; g.fillRect(0, 0, w, h);
+    const cols = 4, rows = 6, pad = 6, bw = w / cols, bh = h / rows;
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const x = c * bw + pad, y = r * bh + pad, ww = bw - pad * 2, hh = bh - pad * 2;
+      const shade = ((r * 7 + c * 3) % 5) * 6;
+      g.fillStyle = `rgb(${176 + shade},${132 + shade},${72 + shade * 0.6})`; g.fillRect(x, y, ww, hh);   // brass door
+      g.fillStyle = 'rgba(255,240,200,0.35)'; g.fillRect(x, y, ww, 4); g.fillRect(x, y, 4, hh);          // top/left bevel light
+      g.fillStyle = 'rgba(40,24,10,0.45)'; g.fillRect(x, y + hh - 5, ww, 5); g.fillRect(x + ww - 5, y, 5, hh);
+      g.fillStyle = '#F1E3C4'; g.fillRect(x + ww * 0.5 - 14, y + 12, 28, 12);                          // number plate
+      g.fillStyle = '#3A2A1E'; g.font = 'bold 10px Inter, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(String(100 + r * cols + c), x + ww * 0.5, y + 18.5);
+      g.fillStyle = '#2A1C12'; g.beginPath(); g.arc(x + ww * 0.5, y + hh * 0.62, 6, 0, Math.PI * 2); g.fill();  // keyhole
+      g.fillRect(x + ww * 0.5 - 2, y + hh * 0.62, 4, 11);
     }
-    g.strokeStyle = '#54433A';
-    g.lineWidth = 5;
-    for (let x = 0; x < w; x += 128) {
-      g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke();
-      g.fillStyle = '#D9A441';
-      g.fillRect(x + 12, 52, 104, 5);
-    }
-  }, [4, 2]);
+  }, [3, 2]);
 }
 
 export function makeSmartVaultWorld(E) {
@@ -113,9 +113,9 @@ export function makeSmartVaultWorld(E) {
   sensor.position.set(0.15, 5.33, -0.7); scene.add(sensor);
 
   // 2. Titanium Split Blast Doors at z = -4.2 (slide open smoothly in S09-S11!)
-  const frameL = new THREE.Mesh(new THREE.BoxGeometry(2.6, 5.4, 0.7), darkMetal);
+  const frameL = new THREE.Mesh(new THREE.BoxGeometry(2.6, 5.4, 0.7), wallM);
   frameL.position.set(-3.1, 2.7, -4.2); scene.add(frameL);
-  const frameR = new THREE.Mesh(new THREE.BoxGeometry(2.6, 5.4, 0.7), darkMetal);
+  const frameR = new THREE.Mesh(new THREE.BoxGeometry(2.6, 5.4, 0.7), wallM);
   frameR.position.set(3.1, 2.7, -4.2); scene.add(frameR);
   const frameTop = new THREE.Mesh(new THREE.BoxGeometry(9.2, 1.5, 0.75), darkMetal);
   frameTop.position.set(0, 4.75, -4.2); scene.add(frameTop);

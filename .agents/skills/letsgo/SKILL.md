@@ -30,7 +30,7 @@ Read before writing `script.json`:
 Script rules:
 - Use **Stakes -> Escalation -> Surprise -> Payoff** + strong hook in first 3 seconds.
 - Include both `"lines"` (EN) and `"lines_hi"` (HI) of matched concise length (`1:1` index alignment), with per-line `"speaker"`, `"emotion"`, `"delivery"`, and `"pause"` where comedic/dramatic beats land.
-- Keep locked pacing defaults: **`speed: 1.00–1.02` EN**, **`speed_hi: 0.99` HI**, **`gap: 0.22`**, **`lead: 0.25`**, **`outro: 0.70`**.
+- Keep the storytime pacing defaults (pre-filled by `new_tall_tale.py`, ~195–200 WPM EN): **`speed: 1.14`** with cast speeds **1.17–1.26** (narrator fastest), **`speed_hi: 1.05`** (cast 1.04–1.08), **`gap: 0.10`**, **`lead: 0.12`**, **`outro: 0.60`**, `hi_pace: "brisk lively storytelling pace with no dragging, crisp and clear"`, pauses ≤ 0.3 s. Short lines (10–16 words max); a strange action or stakes in the first second.
 
 ---
 
@@ -55,8 +55,12 @@ Verify log reports **`(0 overlap)`** and check if any `[WARN]` asks to tighten a
 ## Step 5 — Build 2026 Rich 3D Scene & Shots
 Read `.agents/skills/faceless-shorts/styles/tall-tale/STYLE.md` and upgrade `src/shots.js` (plus custom world props/sets in `src/`):
 - Maintain consistent `series/boss-and-assistant/cast.js` looks (`thick: true, gloves: true, cel: true`).
-- Use **rich multi-plane 3D sets**, rim lighting, atmospheric particles, **`CAM.*` rigs**, `drawWhipBlur` transitions, `mg.js` 2026 motion-graphic overlays synced via `cue(Wd(...))`, `isSpeaking(t, '<id>')` lip-sync, and crisp speaker-tagged `66 px` captions.
-- Keep frame pacing smooth and readable (1.8–3.5 s shots matching our unhurried dialogue).
+- The scaffold's `src/shots.js` is the **storytime starter** (`core/director.js`): it already renders one `single()` medium close-up per line. Replace its set, looks and acting with the episode's own (worked example: `projects/boss-and-assistant-ep02/src/shots.js`).
+- Camera: `makeDirector(...).shot(id, at, note, keys)` only. Every setup drifts + floats; change angle with a 0.38 s in-shot move or a hard cut on a word; snap-zoom `punch` (1.3x + white speed lines) on reaction words; 0.6–1.3 s object inserts on the noun being said. **~1 camera event per line, 16–20 events/min, first cut by ~1 s.** No `drawWhipBlur` transitions by default.
+- Sets: **warm, practically lit** (visible bulbs/lamps, browns + creams + one accent, no neon), graded with `LOOK_PRESETS.story` / `storyAlarm` / `storySunny`; still rich multi-plane depth.
+- Acting: one `ACT[i]` per dialogue line driven by `speechAct` + `isSpeaking(t, '<id>')` lip-sync, returned through the director's `act(t)` so cuts never restart a pose.
+- Captions are automatic: one white word, black outline, `y 1354`, no speaker tags. Keep faces and graphics above y ≈ 1250.
+- Music bed sits −22 dB under the voice (`tools/mix.py`); SFX sparse (a whoosh/zip on big moves, a hit on punches).
 
 ---
 

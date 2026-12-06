@@ -63,8 +63,9 @@ GEMINI_TONE_HINTS = {
 
 PREFERRED_HI_ATEMPO = 1.14
 EMERGENCY_MAX_HI_ATEMPO = 1.65
-MAX_EN_EXTRA_PAUSE = 1.15
+MAX_EN_EXTRA_PAUSE = 0.40
 HI_END_CUSHION = 0.14
+HI_PACE = "comfortable steady speed"  # overridden per project by script.json "hi_pace"
 
 SR_K, SR_OUT = 24000, 48000
 TRIM = (
@@ -258,7 +259,7 @@ def synth_gemini_hi(
     tone = GEMINI_TONE_HINTS.get(emotion, "clear, expressive")
     if delivery:
         tone = f"{tone}, {delivery.replace('_', ' ')}"
-    style = f"clear natural conversational Hindi narration at comfortable steady speed, {tone}"
+    style = f"clear natural conversational Hindi narration at {HI_PACE}, {tone}"
 
     # 1. Try modern Gemini 3.8 TTS Interactions API (3.8-flash-tts -> 3.8-flash-lite-tts)
     url_inter = "https://generativelanguage.googleapis.com/v1beta/interactions"
@@ -363,6 +364,8 @@ def fit_audio(src: pathlib.Path, dst: pathlib.Path, max_duration: float, max_fac
 
 def build_project(proj: pathlib.Path, pipes: dict, whisper_model: WhisperModel):
     script = json.loads((proj / "script.json").read_text(encoding="utf-8"))
+    global HI_PACE
+    HI_PACE = script.get("hi_pace", HI_PACE)
     ddir = proj / "data"
     adir_en = proj / "audio" / "segs_en"
     adir_hi = proj / "audio" / "segs_hi"
@@ -407,7 +410,7 @@ def build_project(proj: pathlib.Path, pipes: dict, whisper_model: WhisperModel):
         raw = adir_en / f"raw{idx:02d}.wav"
         clean = adir_en / f"seg{idx:02d}.wav"
         synth_one(get_pipe(lang_code), txt, v_en, spd_en, raw, clean, pitch, gain_db, eq)
-        line_gap = max(0.14, float(ln.get("gap", gap_def)))
+        line_gap = max(0.06, float(ln.get("gap", gap_def)))
         line_pause = max(0.0, float(ln.get("pause", 0.0)))
         segs.append({
             "i": idx, "speaker": spk, "voice": v_en, "text": txt,

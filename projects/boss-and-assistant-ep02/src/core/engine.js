@@ -55,6 +55,11 @@ export const LOOK_PRESETS = {
   suspense:   { bloom: 0.26, aperture: 0.0014, maxblur: 0.006, warm: -0.05, sat: 0.96, vignette: 0.38 },
   comedy:     { bloom: 0.32, aperture: 0.0010, maxblur: 0.004, warm: 0.06,  sat: 1.18, vignette: 0.14 },
   flashback:  { bloom: 0.40, aperture: 0.0018, maxblur: 0.007, warm: 0.14,  sat: 0.78, vignette: 0.36 },
+  // DEFAULT "storytime" grade (reference Shorts measure brightness ~0.40, saturation ~0.45-0.58, slightly warm).
+  // Pair with warm, practically lit sets (visible lamps) — avoid dark neon worlds.
+  story:      { bloom: 0.18, bloomThreshold: 0.9, aperture: 0.0008, maxblur: 0.003, warm: 0.05, sat: 0.98, vignette: 0.20, grain: 0.006, exposure: 1.22 },
+  storyAlarm: { bloom: 0.18, bloomThreshold: 0.9, aperture: 0.0008, maxblur: 0.003, warm: 0.02, sat: 0.98, vignette: 0.26, grain: 0.006, exposure: 1.22 },
+  storySunny: { bloom: 0.18, bloomThreshold: 0.9, aperture: 0.0008, maxblur: 0.003, warm: 0.08, sat: 0.98, vignette: 0.16, grain: 0.006, exposure: 1.14 },
 };
 
 export function makeEngine(canvas, { w = W, h = H, samples = 4, shadowSize = 2048 } = {}) {

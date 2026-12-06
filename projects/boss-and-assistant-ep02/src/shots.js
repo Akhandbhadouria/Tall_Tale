@@ -9,31 +9,22 @@
 import * as THREE from 'three';
 import { clamp, lerp, eo } from './core/lib.js';
 import { T, L, Wd, isSpeaking } from './core/timing.js';
-import { camera, shakeOffsets } from './core/engine.js';
+import { camera, LOOK_PRESETS } from './core/engine.js';
+import { makeDirector, single, V, outCubic } from './core/director.js';
 import { PROPS, naturalBlink, naturalIdle, speechAct } from './core/toon.js';
 import { Toon } from './core/toon.js';
-import { drawActionLines, drawSlashArc, drawParticles } from './core/mg.js';
+import { drawSlashArc } from './core/mg.js';
 import { BA_LOOK } from './cast.js';
 import { makeSmartVaultWorld } from './vault_world.js';
 
 const smooth = (x) => { const c = clamp(x); return c * c * (3 - 2 * c); };
-const outCubic = (x) => 1 - Math.pow(1 - clamp(x), 3);
 const idle = naturalIdle;
-const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
-// Warm, evenly lit "storytime" grade (references: brightness ~0.40, saturation ~0.45-0.58, slightly warm)
-const STORY = { bloom: 0.18, bloomThreshold: 0.9, aperture: 0.0008, maxblur: 0.003, warm: 0.05, sat: 0.98, vignette: 0.2, grain: 0.006, exposure: 1.1 };
-const ALARM = { ...STORY, warm: 0.02, vignette: 0.26 };
-const SUNNY = { ...STORY, warm: 0.08, exposure: 1.14, vignette: 0.16 };
+const STORY = LOOK_PRESETS.story, ALARM = LOOK_PRESETS.storyAlarm, SUNNY = LOOK_PRESETS.storySunny;
 
 // character head centres (m) and marks
-const HB = 1.47, HA = 1.40;
+const HB = 1.62, HA = 1.55;
 const BX = -0.52, AX = 0.45, Z0 = -0.5;
-
-/** medium close-up of a character at (x, z) with head centre hy; side shifts the camera left/right */
-const single = (x, z, hy, { dist = 2.05, side = 0.3, up = 0.06, fov = 38, drop = 0.24 } = {}) => ({
-  pos: V(x + side, hy + up, z + dist), at: V(x + side * 0.12, hy - drop, z), fov,
-});
 
 export function buildShots(E) {
   const S = [], CUES = [];
@@ -53,7 +44,7 @@ export function buildShots(E) {
   // ── ACTING: one function per dialogue line → { world, look, trauma } ──────────────────────────────
   const resetWorld = () => {
     WORLD.beams.forEach((b, i) => (b.position.x = BEAM_X[i]));
-    WORLD.laserGroup.visible = true; WORLD.laserGroup.position.y = 2.6;      // armed + retracted in the ceiling
+    WORLD.laserGroup.visible = true; WORLD.laserGroup.position.set(0, 2.6, 0);   // armed + retracted in the ceiling
     WORLD.sweepBar.position.y = 4.3; WORLD.mugMesh.visible = true;
     WORLD.cartGroup.position.set(1.35, 0, -0.55);
   };
@@ -167,8 +158,8 @@ export function buildShots(E) {
       const tZap = Wd('Zap', 7), zapT = clamp((t - tZap) / 1.4), hitOn = t >= tZap;
       const roll = clamp((t - Wd('rolling', 7) + 0.15) / 1.3);
       const cartX = lerp(1.35, -0.35, eo(roll));
-      WORLD.cartGroup.position.set(cartX, 0, -0.55);
-      WORLD.laserGroup.position.y = 0.3;
+      WORLD.cartGroup.position.set(cartX, 0, lerp(-0.55, 0.15, smooth(clamp((t - tZap) / 0.6))));
+      WORLD.laserGroup.position.y = 0.3; WORLD.laserGroup.position.z = lerp(0, 0.95, eo(clamp((t - tZap) / 0.9)));
       WORLD.beams.forEach((b, i) => { b.position.x = lerp(BEAM_X[i], cartX + (i - 1.5) * 0.16, eo(clamp((t - tZap) / 0.9))); });
       const stepToCart = clamp(lt / 0.8);
       asst.at(lerp(AX, 0.72, eo(stepToCart)) - smooth(roll) * 0.25, 0, -0.45); boss.at(-0.68, 0, -0.55);
@@ -236,151 +227,80 @@ export function buildShots(E) {
     return r;
   };
 
-  // ── CAMERA: keyframed setups with drift, fast moves and snap punches ─────────────────────────────
-  const DRIFT = 0.06, MOVE = 0.38, PUNCH_T = 0.2, LINES_T = 0.45;
-  const drifted = (k, t) => {
-    const u = Math.max(0, t - k.t), dir = k.at.clone().sub(k.pos);
-    const pos = k.pos.clone().add(dir.multiplyScalar(Math.min(0.3, (k.drift ?? DRIFT) * u)));
-    const at = k.at.clone();
-    if (k.track) k.track(pos, at, t);                            // optional per-frame follow (moving subject)
-    return { pos, at, fov: k.fov };
-  };
-  const camAt = (keys, t) => {
-    let i = keys.length - 1; while (i > 0 && keys[i].t > t) i--;
-    const k = keys[i];
-    let p = drifted(k, t);
-    const mv = k.move ?? MOVE;
-    if (i > 0 && t - k.t < mv) {                                    // fast front-loaded camera move between setups
-      const q = drifted(keys[i - 1], t), e = outCubic((t - k.t) / mv);
-      p = { pos: q.pos.lerp(p.pos, e), at: q.at.lerp(p.at, e), fov: lerp(q.fov, p.fov, e) };
-    }
-    let zoom = 1, lines = 0;
-    (k.punch || []).forEach((pt) => {
-      if (t < pt.t) return;
-      zoom *= 1 + ((pt.amt ?? 1.3) - 1) * outCubic((t - pt.t) / PUNCH_T);
-      if (pt.lines !== false) lines = Math.max(lines, 1 - (t - pt.t) / LINES_T);
-    });
-    // handheld float (low frequency, small)
-    p.pos.x += Math.sin(t * 1.31) * 0.012 + Math.sin(t * 2.7) * 0.004; p.pos.y += Math.sin(t * 1.73 + 1) * 0.009;
-    p.at.x += Math.sin(t * 0.97 + 2) * 0.008; p.at.y += Math.sin(t * 1.21) * 0.006;
-    const fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(p.fov) / 2) / zoom));
-    return { ...p, fov, lines: clamp(lines) };
-  };
-
-  const shoot = (rig, r, t) => {
-    if (cam.fov !== rig.fov) { cam.fov = rig.fov; cam.updateProjectionMatrix(); }
-    cam.position.copy(rig.pos); cam.lookAt(rig.at);
-    const sh = shakeOffsets(r.trauma || 0, t);
-    if (sh.roll) cam.rotation.z += sh.roll;
-    boss.face(cam); asst.face(cam);
-    WORLD.update(t, r.world);
-    E.render(WORLD.scene, cam, { ...r.look, focus: cam.position.distanceTo(rig.at), shakeX: sh.x, shakeY: sh.y, t });
-  };
-
-  /** a shot = start time + camera keys (absolute times); overlays(t, rig) optional */
-  const shot = (id, at, note, keys, overlays) => add({ id, at, note, draw(lt, d, t, blit) {
-    const r = act(t);
-    const rig = camAt(keys.map((k) => ({ ...k, t: k.t ?? at })), t);
-    shoot(rig, r, t);
-    blit();
-    if (rig.lines > 0) drawActionLines(t, rig.lines, '#FFFFFF');
-    if (overlays) overlays(t, rig);
-  } });
+  // ── CAMERA: shared storytime grammar (drift + fast in-shot moves + snap punches) from core/director.js ──
+  const { shot } = makeDirector({ E, cam, add, scene: WORLD.scene, people: [boss, asst], act, beforeRender: (t, r) => WORLD.update(t, r.world) });
 
   // setups
   const B = (o) => single(BX, Z0, HB, o), A = (o) => single(AX, Z0, HA, { side: -0.3, ...o });
-  const AI_ECU = { pos: V(0.04, 2.68, -1.15), at: V(0, 2.74, -3.55), fov: 34, drift: 0.11 };
-  const AI_LOW = (side = 0.25) => ({ pos: V(side, 1.75, -1.35), at: V(0, 2.75, -3.55), fov: 40 });
+  const AI_ECU = { pos: V(0.04, 2.66, -0.3), at: V(0, 2.74, -3.55), fov: 34, drift: 0.09 };
+  const AI_LOW = (side = 0.25) => ({ pos: V(side, 1.7, -0.75), at: V(0, 2.85, -3.55), fov: 40, drift: 0.025 });
   const WIDE = { pos: V(0.05, 2.25, 3.4), at: V(0, 1.55, -2.6), fov: 48 };
   const LASER_UP = { pos: V(0.45, 1.05, 1.5), at: V(-0.05, 4.1, -0.8), fov: 48 };
   const SENSOR = { pos: V(0.6, 1.5, 1.4), at: V(0.15, 4.55, -0.7), fov: 40 };
   const MUG = { pos: V(1.6, 1.12, 0.35), at: V(1.35, 0.84, -0.55), fov: 34 };
-  const TWO = { pos: V(-0.03, 1.55, 2.75), at: V(-0.03, 1.12, Z0), fov: 44 };
+  const TWO = { pos: V(-0.03, 1.6, 3.45), at: V(-0.03, 1.2, Z0), fov: 44 };
 
-  // ── SHOT LIST (15 shots, ~22 cuts/min; references 15.7–18.6) ───────────────────────────────────
+  // ── SHOT LIST (11 shots + 5 in-shot moves; references 15.7–18.6 camera events/min incl. their moves) ──
   const tLas = Wd('lasers', 0) - 0.06, tBoss = Wd('Boss', 0) - 0.12;
   shot('S01', 0, 'insert: AI countdown screen, fast push in (first cut at ~1.1 s)', [AI_ECU]);
   cue(0.02, 'whoosh', { gain: 0.5 });
 
-  shot('S02', tLas, 'lasers arm in the ceiling → fast camera drop onto Boss, punch-in on "locked"', [
+  // one long drifting single on Boss across his panic (references hold 7–13 s shots)
+  shot('S02', tLas, 'lasers arm in the ceiling → fast camera drop onto Boss; holds through his yelling, punch on "locked"', [
     LASER_UP,
-    { ...B({ side: 0.32 }), t: tBoss, move: 0.42, punch: [{ t: Wd('locked', 0) + 0.02, amt: 1.3 }] },
+    { ...B({ side: 0.4, dist: 2.9 }), t: tBoss, move: 0.42, drift: 0.035, punch: [{ t: Wd('locked', 0) + 0.02, amt: 1.3 }] },
   ]);
-  cue(tLas, 'slide', { dur: 0.6, gain: 0.5 }); cue(tBoss, 'whoosh', { gain: 0.6 }); cue(Wd('locked', 0), 'slam');
+  cue(tLas, 'slide', { dur: 0.6, gain: 0.5 }); cue(tBoss, 'whoosh', { gain: 0.6 }); cue(Wd('locked', 0), 'slam'); cue(Wd('Break', 1), 'thud');
 
-  shot('S03', cut(1), 'Boss yells at Assistant (dirty single, Assistant at frame edge), punch on "Break"', [
-    { ...B({ side: 0.55, dist: 2.25 }), punch: [{ t: Wd('Break', 1), amt: 1.22 }] },
-  ]);
-  cue(Wd('Break', 1), 'thud');
+  shot('S03', cut(2), 'Vault AI low angle, slow push', [AI_LOW(0.25)]);
+  cue(cut(2), 'whoosh', { gain: 0.5 }); cue(Wd('sealed', 2), 'slam');
 
-  shot('S04', cut(2), 'Vault AI low angle → fast pull out to the wide vault on "Vault", punch on "sealed"', [
-    AI_LOW(0.25),
-    { ...WIDE, t: Wd('Vault', 2) - 0.1, move: 0.42, punch: [{ t: Wd('sealed', 2), amt: 1.15 }] },
-  ]);
-  cue(cut(2), 'whoosh', { gain: 0.5 }); cue(Wd('Vault', 2) - 0.1, 'whoosh', { gain: 0.6 }); cue(Wd('sealed', 2), 'slam');
-
-  shot('S05', cut(3), 'two-shot (Boss pacing) → Assistant single → tilt up to the ceiling sensor → back to Assistant', [
-    TWO,
-    { ...A(), t: Wd('Its', 3) - 0.1 },
-    { ...SENSOR, t: Wd('sensors', 3) - 0.08, move: 0.36 },
-    { ...A({ side: -0.5, dist: 1.95 }), t: Wd('moving', 3) - 0.1 },
+  shot('S04', cut(3), 'Assistant single → tilt up to the ceiling heat sensor on "sensors"', [
+    A(),
+    { ...SENSOR, t: Wd('sensors', 3) - 0.08, move: 0.4, drift: 0.03 },
   ]);
   cue(Wd('sensors', 3) - 0.08, 'whoosh', { gain: 0.45 }); cue(Wd('sensors', 3) + 0.15, 'tock', { gain: 0.6 });
 
-  shot('S06', cut(4), 'Boss freezes (snap zoom) → camera drops low and looks up as the lasers sweep down', [
+  shot('S05', cut(4), 'Boss freezes (snap zoom) → camera drops low and looks up as the lasers sweep down', [
     { ...B({ side: -0.25 }), punch: [{ t: Wd('freeze', 4), amt: 1.3 }] },
     { ...LASER_UP, pos: V(-0.25, 0.95, 1.45), at: V(-0.4, 3.0, -0.7), t: Wd('Wait', 4) - 0.1, move: 0.4 },
   ]);
   cue(Wd('freeze', 4), 'boing', { gain: 0.5 }); cue(Wd('Wait', 4) - 0.1, 'whoosh', { gain: 0.5 }); cue(Wd('lasers', 4), 'slide', { dur: 1.2, gain: 0.5 });
 
-  shot('S07', cut(5), 'Vault AI → fast rise to a high wide over both crouching under the grid, punch on "five"', [
-    AI_LOW(-0.35),
-    { pos: V(0.55, 3.3, 2.5), at: V(0, 0.95, -0.6), fov: 46, t: Wd('Firing', 5) - 0.1, move: 0.42, punch: [{ t: Wd('five', 5), amt: 1.25 }] },
+  shot('S06', cut(5), 'high wide: both crouch under the laser grid while the AI counts down, punch on "five"', [
+    { pos: V(0.55, 3.3, 2.7), at: V(0, 0.95, -0.6), fov: 46, punch: [{ t: Wd('five', 5), amt: 1.25 }] },
   ]);
-  cue(Wd('heartbeats', 5), 'heartbeat', { gain: 0.7 }); cue(Wd('Firing', 5) - 0.1, 'whoosh', { gain: 0.6 }); cue(Wd('five', 5), 'pop');
+  cue(Wd('heartbeats', 5), 'heartbeat', { gain: 0.7 }); cue(Wd('five', 5), 'pop');
 
-  shot('S08', cut(6), 'Assistant calm single → move to a tight two-shot as he asks for the coffee', [
-    A({ side: -0.25 }),
-    { pos: V(0.0, 1.5, 2.25), at: V(0.0, 1.18, Z0), fov: 44, t: Wd('Give', 6) - 0.1 },
-  ]);
+  shot('S07', cut(6), 'Assistant calm single', [A({ side: -0.25 })]);
 
-  shot('S09', Wd('coffee', 6) - 0.06, 'insert: the steaming mug on the rolling cart', [MUG]);
+  shot('S08', Wd('coffee', 6) - 0.06, 'insert: the steaming mug on the rolling cart', [MUG]);
   cue(Wd('coffee', 6), 'pop');
 
-  shot('S10', cut(7), 'ZAP: wide flash, lasers snap toward the cart', [
+  shot('S09', cut(7), 'ZAP: wide flash, lasers snap toward the cart, Assistant raises the mirror', [
     { pos: V(0.1, 2.0, 3.0), at: V(0.25, 1.35, -0.6), fov: 46, punch: [{ t: Wd('Zap', 7) + 0.02, amt: 1.2 }] },
   ], (t) => {
     const z = clamp((t - Wd('Zap', 7)) / 0.5);
     if (z > 0 && z < 1) drawSlashArc(760, 700, 330, 1050, z, '#FFF3C4');
   });
-  cue(Wd('Zap', 7), 'slam');
+  cue(Wd('Zap', 7), 'slam'); cue(Wd('mirror', 7), 'ding');
 
-  shot('S11', Wd('mirror', 7) - 0.14, 'Assistant raises the pocket mirror (punch-in)', [
-    { ...A({ side: -0.35, dist: 2.2 }), at: V(0.66, 1.45, -0.45), pos: V(0.4, 1.55, 1.7), punch: [{ t: Wd('mirror', 7), amt: 1.25 }] },
-  ]);
-  cue(Wd('mirror', 7), 'ding');
-
-  shot('S12', Wd('rolling', 7) - 0.12, 'low tracking shot: the mug rolls, every laser bends after it', [
-    { pos: V(1.4, 0.62, 0.95), at: V(1.0, 0.95, -0.55), fov: 46, drift: 0.02,
-      track: (pos, at, t) => { const x = WORLD.cartGroup.position.x; pos.x = x + 0.55; at.x = x - 0.1; } },
-    { pos: V(0.1, 0.7, 1.6), at: V(-0.3, 2.6, -0.6), fov: 50, t: Wd('fooled', 7) - 0.1 },
+  shot('S10', Wd('rolling', 7) - 0.12, 'tracking shot: the mug rolls, every laser bends after it', [
+    { pos: V(1.9, 1.45, 1.75), at: V(1.0, 0.95, 0.15), fov: 42, drift: 0.02,
+      track: (pos, at, t) => { const x = WORLD.cartGroup.position.x; pos.x = x + 1.1; at.x = x - 0.05; } },
   ]);
   cue(Wd('rolling', 7), 'slide', { dur: 1.2, gain: 0.6 }); cue(Wd('fooled', 7), 'zip', { gain: 0.5 });
 
-  shot('S13', cut(8), 'AI screen glitches (ECU, shake) → pull back as the blast doors open to daylight', [
+  // AI glitch → the camera falls back onto Boss with daylight pouring through the doors behind him; holds through his brag
+  shot('S11', cut(8), 'AI screen glitches (ECU, shake) → move onto Boss as the blast doors open behind him; he brags', [
     { ...AI_ECU, drift: 0.04 },
-    { pos: V(0.25, 1.7, 1.9), at: V(0, 1.9, -4.2), fov: 50, t: Wd('hatch', 8) - 0.1, move: 0.45 },
+    { ...single(-0.6, -0.5, HB, { side: 0.35, dist: 3.1 }), t: Wd('hatch', 8) - 0.1, move: 0.45, drift: 0.035 },
   ]);
-  cue(cut(8), 'zip', { gain: 0.6 }); cue(Wd('hatch', 8) - 0.1, 'whoosh', { gain: 0.6 }); cue(Wd('opening', 8), 'slide', { dur: 1.2 });
+  cue(cut(8), 'zip', { gain: 0.6 }); cue(Wd('hatch', 8) - 0.1, 'whoosh', { gain: 0.6 }); cue(Wd('opening', 8), 'slide', { dur: 1.2 }); cue(Wd('Haha', 9), 'pop');
 
-  shot('S14', cut(9), 'Boss struts and brags; punch on "planned"', [
-    { ...single(-0.48, -0.45, HB, { side: 0.2, dist: 2.15 }), punch: [{ t: Wd('planned', 9), amt: 1.2 }] },
-  ]);
-  cue(Wd('Haha', 9), 'pop');
-
-  shot('S15', cut(10), 'Assistant deadpan to camera → whip to Boss on "fifty", snap zoom on his face', [
-    A({ side: -0.2, dist: 2.0 }),
-    { ...single(-0.48, -0.45, HB, { side: 0.1, dist: 1.9 }), t: Wd('fifty', 10) - 0.12, move: 0.3, punch: [{ t: Wd('fifty', 10) + 0.12, amt: 1.32 }] },
+  shot('S12', cut(10), 'Assistant deadpan to camera → whip to Boss on "fifty", snap zoom on his face', [
+    A({ side: -0.2 }),
+    { ...single(-0.48, -0.45, HB, { side: 0.1, dist: 2.6 }), t: Wd('fifty', 10) - 0.12, move: 0.3, punch: [{ t: Wd('fifty', 10) + 0.12, amt: 1.32 }] },
   ]);
   cue(Wd('fifty', 10) - 0.12, 'whoosh', { gain: 0.7 }); cue(Wd('fifty', 10) + 0.12, 'ding');
 

@@ -16,11 +16,11 @@ Example: `example/` = **THE GIRL WHO WAS MAILED TO GRANDMA** (1914; 52 s, 21 sho
 - **Faces do the acting.** Change the mood on the beat: `smug` when someone's clever, `shock` on the reveal, `laugh` /
   `happy` for the payoff, `worried` + `sweat` for trouble. Blink with `blink(t)`, talk with `talk(t)`.
 - One hat + one neck thing per character; same look all video. Kids: `kid: true` (short legs) and `height: 1.4`.
-- Camera always moving: push-ins, pans, crane-downs, multi-plane foreground peeking (large close characters framing the background), overhead top-down tables, and punch-ins on reveal words. New shot every 1.5-3 s with fast directional/radial whip-blur transitions (`drawWhipBlur` in `core/mg.js`) between distinct setups.
-- Bright midday sun outside, warm bulbs inside, pink sunset for endings or flashbacks; mix in crisp 2D motion-graphic cutaways (`drawCutawayPoster`, `drawRadarCard`, `drawUiMonitor`, `drawThoughtBubble`, `drawPopupStat` from `core/mg.js`) to break up 3D stretches.
-- Captions: energetic 2–3 word chunks (`<= 18` chars), white Inter Black (`66 px`, `lineWidth 12`) with crisp edge and shadow at `y 1415` so custom characters and graphics have room to breathe.
+- **Camera = the storytime grammar (`core/director.js`, default since Dec 2026; see §3).** Every setup drifts in slowly (6 %/s, cap 30 %) with a handheld float; setups change through fast 0.38 s camera moves inside a shot or a hard cut on a word; reaction words get a 1.3x snap zoom with white speed lines. Speaker in a medium close-up (`single()`), eyeline ~1/3 from the top; 0.6–1.3 s object inserts on the noun being said. Budget ~1 camera event per line, **16–20 events/min**, first cut by ~1 s. No whip-blur transitions by default (`drawWhipBlur` / `CAM.*` stay available for one-off moments).
+- **Look:** warm, mid-key, practically lit sets (visible hanging bulbs / lamps, browns + creams + one accent, no neon) graded with `LOOK_PRESETS.story` (`storyAlarm` for red-alert beats, `storySunny` for exteriors). Bright midday sun outside, warm bulbs inside, pink sunset for endings or flashbacks; mix in crisp 2D motion-graphic cutaways (`drawCutawayPoster`, `drawRadarCard`, `drawUiMonitor`, `drawThoughtBubble`, `drawPopupStat` from `core/mg.js`) to break up 3D stretches.
+- **Captions (automatic, `core/captions.js`):** ONE spoken word per caption (a short function word like "a"/"the" rides with the next), white Inter 900 `77 px`, black `#0B0A0A` outline (`lineWidth 11`) + soft shadow, centred at `y 1354` (70.5 %), appearing 0.07 s before the word, hard cut in/out, no pop, no speaker tags or colours. Keep characters' faces and graphics above y ≈ 1250.
 - **Script & Story Psychology (`yt-script/SKILL.md`):** Build every script with **Stakes, The Big Question, The Head Fake, and The Re-Hook** following the 9-step storyteller workflow + `channel/audience_research.md` (concept analysis -> 3 approaches -> 5 verbal/5 text/3 visual hooks -> 4-act structure -> spoken dialogue script with `emotion`/`delivery`/`speaker` -> 10-field scene breakdown mapped to `CAM.*` -> ruthless retention audit -> 5 endings/CTAs -> 13-point quality check). Never use clichés or filler.
-- **Narration + Character Dialogue (`cast` + `speaker`):** Use `tools/build_dual_audio.py`: English uses Kokoro (`am_michael`, `am_puck`, `bm_george`, `am_fenrir`, `af_heart`, `af_bella`), while Hindi uses **Google AI Studio (`gemini-3.8-flash-tts`, `Charon`, `Puck`, `Kore`, `Aoede` via `.env` `GEMINI_API_KEY`)** primary and automatically falls back to **Kokoro (`hm_omega`, `hm_psi`, `hf_alpha`, `hf_beta`)** if API quota/limit expires. **Default Pacing (Clear & Unhurried Dialogue Delivery):** Use `speed: 1.00–1.02` (`~145–150 WPM` EN), `speed_hi: 0.98–1.00`, `gap: 0.22` between dialogue cuts, `lead: 0.25`, `outro: 0.70`, `-14.2 LUFS`, with bilingual slot alignment so Hindi never overlaps or rushes. Keep `lines_hi` concise and length-matched to `lines`! Supports per-line `"emotion"`, `"delivery"`, `"pause"`, and `"speaker"`. Use `isSpeaking(t, '<id>') ? talk(t) : 0` from `core/timing.js` so only the active character moves their mouth, and captions highlight the active speaker tag & color automatically. Music `"bounce"` or `"tension"`. Crisp SFX (`whoosh`, `slide`, `pop`, `plop`, `thud`, `slam`, `ding`) synced to cuts & UI pops.
+- **Narration + Character Dialogue (`cast` + `speaker`):** Use `tools/build_dual_audio.py`: English uses Kokoro (`am_michael`, `am_puck`, `bm_george`, `am_fenrir`, `af_heart`, `af_bella`), while Hindi uses **Google AI Studio (`gemini-3.8-flash-tts`, `Charon`, `Puck`, `Kore`, `Aoede` via `.env` `GEMINI_API_KEY`)** primary and automatically falls back to **Kokoro (`hm_omega`, `hm_psi`, `hf_alpha`, `hf_beta`)** if API quota/limit expires. **Default Pacing (brisk storytime, ~195–200 WPM EN, Dec 2026):** `speed: 1.14` with per-cast speeds 1.17–1.26 (narrator fastest), `speed_hi: 1.05` (cast 1.04–1.08), `gap: 0.10`, `lead: 0.12`, `outro: 0.60`, `hi_pace: "brisk lively storytelling pace with no dragging, crisp and clear"`, pauses ≤ 0.3 s, `-14.2 LUFS`, music bed −22 dB under the voice. Bilingual slot alignment still guarantees Hindi never overlaps. Keep `lines_hi` concise and length-matched to `lines`! Supports per-line `"emotion"`, `"delivery"`, `"pause"`, and `"speaker"`. Use `isSpeaking(t, '<id>') ? talk(t) : 0` from `core/timing.js` so only the active character moves their mouth, (captions are speaker-neutral). Music `"bounce"` or `"tension"`. Crisp SFX (`whoosh`, `slide`, `pop`, `plop`, `thud`, `slam`, `ding`) synced to cuts & UI pops.
 - Characters support `{ thick: true, gloves: true, cel: true, sleeveCol, pantCol, bootCol }` in `Toon` look for cel-shaded bodies, sleeved arms, gloved hands, and trousered legs/boots (falls back to stick limbs if omitted).
 - True stories only, checked against good sources (museums, encyclopaedias, major outlets) and listed in `script.json`
   "sources". If sources disagree on a number, use the one most of them give and keep the wording simple.
@@ -28,11 +28,12 @@ Example: `example/` = **THE GIRL WHO WAS MAILED TO GRANDMA** (1914; 52 s, 21 sho
 ## 2. Engine map (`example/src/`)
 | file | gives you |
 |---|---|
-| `core/engine.js` | `makeEngine` (neutral tone, shadows, bloom, DoF, impact `flash`/`chromatic`/shake shader), `LOOK_PRESETS`, `quint`, `safePortraitDist`, `CAM` (`pan`, `pushIn`, `ots`, `whipPan`, `sideTracking`, `sCurveTracking`, `lowAngle`, `pov`, `pushOut`, `reverseTracking`, `twoShot`, `craneOut`, `crashZoom`, `orbitalSweep`, `diveThrough`), `shootRig`, `shakeOffsets`, `camera(fov)` |
+| `core/engine.js` | `makeEngine` (neutral tone, shadows, bloom, DoF, impact `flash`/`chromatic`/shake shader), `LOOK_PRESETS` (incl. `story`, `storyAlarm`, `storySunny`), `quint`, `safePortraitDist`, `CAM` (`pan`, `pushIn`, `ots`, `whipPan`, `sideTracking`, `sCurveTracking`, `lowAngle`, `pov`, `pushOut`, `reverseTracking`, `twoShot`, `craneOut`, `crashZoom`, `orbitalSweep`, `diveThrough`), `shootRig`, `shakeOffsets`, `camera(fov)` |
 | `core/toon.js` | `drawToon(g, look, st)`, `new Toon(look, { height, res })` (`1024x1024` non-circular pebble-head & 2-bone IK rig), `naturalBlink`, `naturalIdle`, `speechAct`, combat `PROPS` (`sword`, `shield`, `spear`, `boxingGlove`, `torch`), smear arcs, fight poses |
 | `core/world.js` | sets: `mainStreet`, `interior`, `meadow`, `darkAlley`, `arenaYard` (living castle plaza), `forestCamp`, `grandHall`, `rooftopNight`; pieces: `sky, clouds, sunlight, hills, tree, pole, wire, lamp, barrel, crate, car, fence, bunting, signBoard, facade, building, extras`; painted textures `T.*`; `snapshot(E, scene, cam)` |
 | `core/props.js` | `house()` (`.door` opens), `signpost`, `platformScale()` (`.set(lbs)`), `train()` (`.update(t)`), `rails`, `cubbies`, `mailSack`, `parcel`, `desk`, `poster(lines)`, `chickCrate()` |
-| `core/captions.js` | 2–3 word `66 px` captions at `y 1415` with live active-word karaoke highlight, speaker color tags, emotion jitter/scale (`angry`/`whisper`/`funny`), `capY` override |
+| `core/captions.js` | storytime captions: 1 word (+ glued function word), white `77 px` Inter 900 with black outline at `y 1354`, −0.07 s lead, hard cut; `captionText(text, x, y, {size, col})` for one-off text |
+| `core/director.js` | storytime camera: `makeDirector({ E, cam, add, scene, people, act, beforeRender })` → `shot(id, at, note, keys, overlays)`; `single(x, z, headY, {side, dist, fov})`, `twoShot(xA, xB, z)`, `camAt`, `DIRECTOR` constants, `V`, `outCubic` |
 | `core/timing.js` | `L(i)`, `Le(i)`, `Wd(word, line)`, `lineAt(t)`, `speakerAt(t)`, `isSpeaking(t, who)` |
 | `core/mg.js` | `drawWhipBlur`, `drawCutawayPoster`, `drawRadarCard`, `drawUiMonitor`, `drawThoughtBubble`, `drawPopupStat`, `drawHitBurst`, `drawSlashArc`, `drawActionLines`, `drawEmotionFX`, `drawSpeechBubble`, `drawSceneWipe`, `drawGlassCard`, `drawParticles` |
 
@@ -43,7 +44,22 @@ holdL / holdR: PROPS.x, flip }`. A prop made with arguments (`PROPS.book('RULES'
 state that changes when the prop changes, so the cut-out redraws.
 Positions: people stand at y 0 (boardwalks y 0.18, on a counter y 1.26). Interior counter: x 2.2..3.2, clerk at x 3.55.
 
-## 3. 12 Cinematic Camera Rig Techniques (`CAM.*` + `shootRig` in `core/engine.js`)
+## 3. Storytime camera grammar (`core/director.js`): the default
+Measured from 3D storytime Shorts (`teardowns/ref-shorts-style/teardown.md`); worked example: `projects/boss-and-assistant-ep02/src/shots.js`.
+```js
+const { shot } = makeDirector({ E, cam, add, scene: WORLD.scene, people: [boss, asst], act, beforeRender: (t, r) => WORLD.update(t, r.world) });
+shot('S02', L(1) - 0.05, 'lasers → boss', [
+  { pos: V(0, 0.4, 1.2), at: V(0, 1.2, -2), fov: 46 },                                  // opening setup (drifts in)
+  { ...single(BX, Z0, HB), t: Wd('locked', 1) - 0.3, punch: [{ t: Wd('locked', 1) }] },   // 0.38 s camera move, then snap zoom
+]);
+```
+- `act(t)` poses everyone for film time t (one function per dialogue line, so acting never restarts on a cut) and returns `{ look, trauma, world }`.
+- Keys: `{ t, pos, at, fov, drift?, move?, punch?: [{ t, amt?, lines? }], track?(pos, at, t) }`. A key without `t` starts at the shot.
+- One event per line: a cut, an in-shot move or a punch. Don't stack a punch and a move on the same line. Cut on a word start (`Wd()` / `L(i) - 0.05`).
+- `single()` defaults: dist 2.8 m, fov 38, side ±0.3 (alternate sides between speakers), look 0.18 m under the head centre. Head centre ≈ 1.62 for a 1.82 m Toon, 1.55 for 1.74 m.
+- New projects start from `example/src/shots_starter.js` (copied to `src/shots.js` by `tools/new_tall_tale.py`): one `single()` per line on the speaker, `twoShot()` for the narrator, a punch on lines ending in "!". Replace its set, looks and acting, then add inserts and in-shot moves.
+
+### Legacy rigs: `CAM.*` + `shootRig` in `core/engine.js` (one-off moments only)
 1. `CAM.pan(pos, targetFrom, targetTo, k)` — Introduce the world
 2. `CAM.pushIn(from, to, at, k)` — Emphasize emotion
 3. `CAM.ots(shoulderPos, subjectPos, k, drift, side)` — Establish character interaction
@@ -57,7 +73,7 @@ Positions: people stand at y 0 (boardwalks y 0.18, on a counter y 1.26). Interio
 11. `CAM.twoShot(posA, posB, k, dist)` — Balanced emotional/duel framing
 12. `CAM.craneOut(lowPos, highWidePos, atStart, atEnd, k)` — End with cinematic reveal
 
-## 4. Shot anatomy (see `example/src/shots.js`)
+## 4. Shot anatomy (legacy example `example/src/shots.js`; new work uses §3)
 Build every set once at the top, give each set its own cut-outs, then per shot: place people, `set()` their state from
 `t`, `shoot(scene, people, camFrom, camTo, lookFrom, lookTo, k, LOOK)` (moves the camera, turns everyone to face it,
 renders with depth of field), `blit()`, then any 2D overlay (a RETURN TO SENDER stamp). Cues go on the word
