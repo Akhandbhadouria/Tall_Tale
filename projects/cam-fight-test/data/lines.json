@@ -1,0 +1,133 @@
+{
+ "duration": 26.121,
+ "cast": {
+  "narrator": {
+   "voice": "am_michael",
+   "voice_hi": "hm_omega",
+   "gemini_voice_hi": "Charon",
+   "speed": 1.02,
+   "speed_hi": 1.0,
+   "col": "#FFFFFF"
+  },
+  "boss": {
+   "voice": "am_fenrir",
+   "voice_hi": "hm_omega",
+   "gemini_voice_hi": "Fenrir",
+   "speed": 1.0,
+   "speed_hi": 0.99,
+   "col": "#FB7185",
+   "label": "BOSS"
+  },
+  "assistant": {
+   "voice": "bm_george",
+   "voice_hi": "hm_psi",
+   "gemini_voice_hi": "Puck",
+   "speed": 0.98,
+   "speed_hi": 0.98,
+   "col": "#38BDF8",
+   "label": "ASSISTANT"
+  },
+  "competitor": {
+   "voice": "am_onyx",
+   "voice_hi": "hm_omega",
+   "gemini_voice_hi": "Orus",
+   "speed": 1.0,
+   "speed_hi": 0.99,
+   "col": "#FACC15",
+   "label": "RIVAL"
+  }
+ },
+ "lines": [
+  {
+   "i": 0,
+   "speaker": "competitor",
+   "voice": "am_onyx",
+   "text": "Step aside, little nerd! Tonight, this crown belongs to me!",
+   "start": 0.22,
+   "end": 3.117,
+   "emotion": "angry",
+   "delivery": "aggressive",
+   "speed": 1.0712,
+   "pitch": 0.6,
+   "pause": 0.0
+  },
+  {
+   "i": 1,
+   "speaker": "boss",
+   "voice": "am_fenrir",
+   "text": "Assistant! He has a golden blade! Do something right now!",
+   "start": 4.298,
+   "end": 7.114,
+   "emotion": "shocked",
+   "delivery": "surprised",
+   "speed": 1.0608,
+   "pitch": 1.3,
+   "pause": 0.0
+  },
+  {
+   "i": 2,
+   "speaker": "assistant",
+   "voice": "bm_george",
+   "text": "Breathe, Sir. Watch his left boot—he always telegraphs on three.",
+   "start": 8.234,
+   "end": 12.525,
+   "emotion": "neutral",
+   "delivery": "calm_authoritative",
+   "speed": 0.9604,
+   "pitch": -0.2,
+   "pause": 0.0
+  },
+  {
+   "i": 3,
+   "speaker": "competitor",
+   "voice": "am_onyx",
+   "text": "One, two, three—say goodbye!",
+   "start": 12.745,
+   "end": 14.437,
+   "emotion": "angry",
+   "delivery": "aggressive",
+   "speed": 1.0712,
+   "pitch": 0.6,
+   "pause": 0.0
+  },
+  {
+   "i": 4,
+   "speaker": "narrator",
+   "voice": "am_michael",
+   "text": "Clang! One pocket wrench flipped two hundred pounds of fury mid-air!",
+   "start": 15.705,
+   "end": 19.317,
+   "emotion": "shocked",
+   "delivery": "surprised",
+   "speed": 1.082,
+   "pitch": 1.3,
+   "pause": 0.0
+  },
+  {
+   "i": 5,
+   "speaker": "boss",
+   "voice": "am_fenrir",
+   "text": "Haha! Pure brute force! Just like I taught you!",
+   "start": 20.225,
+   "end": 22.211,
+   "emotion": "happy",
+   "delivery": "cheerful",
+   "speed": 1.0712,
+   "pitch": 0.8,
+   "pause": 0.0
+  },
+  {
+   "i": 6,
+   "speaker": "assistant",
+   "voice": "bm_george",
+   "text": "Physics, Sir. Pure physics.",
+   "start": 23.581,
+   "end": 25.421,
+   "emotion": "neutral",
+   "delivery": "calm_authoritative",
+   "speed": 0.9604,
+   "pitch": -0.2,
+   "pause": 0.0
+  }
+ ]
+}

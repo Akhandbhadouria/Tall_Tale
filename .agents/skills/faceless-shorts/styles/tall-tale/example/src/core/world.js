@@ -65,9 +65,10 @@ export const T = {
 };
 
 /** a painted shopfront (front face of a building) */
-export function facade(name, { wall = '#C9603F', kind = 'brick', trim = '#F2E6CF', sign = '#2E4E3F', signText = '#F2D37A', awning = null, w = 5, h = 7, seed = 1 } = {}) {
+export function facade(name, { label = null, wall = '#C9603F', kind = 'brick', trim = '#F2E6CF', sign = '#2E4E3F', signText = '#F2D37A', awning = null, w = 5, h = 7, seed = 1 } = {}) {
+  const title = label || name;
   const px = 110, cw = Math.round(w * px), ch = Math.round(h * px);
-  return canvasTex('fac' + name + wall + w + h + seed, cw, ch, (g) => {
+  return canvasTex('fac' + name + title + wall + w + h + seed, cw, ch, (g) => {
     if (kind === 'brick') { const b = T.brick(wall).image; for (let y = 0; y < ch; y += 512) for (let x = 0; x < cw; x += 512) g.drawImage(b, x, y); }
     else { const b = T.siding(wall).image; for (let y = 0; y < ch; y += 256) for (let x = 0; x < cw; x += 256) g.drawImage(b, x, y); }
     // cornice
@@ -87,8 +88,8 @@ export function facade(name, { wall = '#C9603F', kind = 'brick', trim = '#F2E6CF
     const sy = ch * 0.47, sh = ch * 0.1;
     g.fillStyle = sign; g.fillRect(cw * 0.06, sy, cw * 0.88, sh); g.strokeStyle = signText; g.lineWidth = 5; g.strokeRect(cw * 0.06 + 8, sy + 8, cw * 0.88 - 16, sh - 16);
     g.fillStyle = signText; g.textAlign = 'center'; g.textBaseline = 'middle'; let fs = sh * 0.56; g.font = `700 ${fs}px Caladea, Georgia, serif`;
-    while (g.measureText(name).width > cw * 0.78 && fs > 10) { fs -= 2; g.font = `700 ${fs}px Caladea, Georgia, serif`; }
-    g.fillText(name, cw / 2, sy + sh / 2 + 2);
+    while (g.measureText(title).width > cw * 0.78 && fs > 10) { fs -= 2; g.font = `700 ${fs}px Caladea, Georgia, serif`; }
+    g.fillText(title, cw / 2, sy + sh / 2 + 2);
     // shop window + door
     const by = sy + sh + 16, bh = ch - by;
     g.fillStyle = shade(trim, 0.9); g.fillRect(0, by, cw, bh);
@@ -102,6 +103,18 @@ export function facade(name, { wall = '#C9603F', kind = 'brick', trim = '#F2E6CF
     g.fillStyle = 'rgba(255,255,255,0.3)'; g.beginPath(); g.moveTo(wx + wwid * 0.15, by + 22 + bh * 0.7); g.lineTo(wx + wwid * 0.4, by + 22); g.lineTo(wx + wwid * 0.52, by + 22); g.lineTo(wx + wwid * 0.27, by + 22 + bh * 0.7); g.fill();
     if (awning) { const ay = by - 4; for (let x = 0, i = 0; x < cw; x += 40, i++) { g.fillStyle = i % 2 ? '#F4EFE4' : awning; g.fillRect(x, ay, 40, 46); g.beginPath(); g.arc(x + 20, ay + 46, 20, 0, Math.PI); g.fill(); } }
   });
+}
+
+/** Complete 3D building group (facade storefront + side walls + pitched gable roof) */
+export function building(name, { label = null, wall = '#C9603F', kind = 'brick', sign = '#2E4E3F', awning = '#D93829', roof = '#A63A2B', w = 4.2, h = 6.2, d = 2.8, seed = 1 } = {}) {
+  const g = new THREE.Group();
+  const facM = mat({ map: facade(name, { label, wall, kind, sign, awning, w, h, seed }), roughness: 0.8 });
+  const wallM = mat({ color: wall, roughness: 0.85 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [wallM, wallM, wallM, wallM, facM, wallM]);
+  body.position.y = h / 2; body.castShadow = body.receiveShadow = true; g.add(body);
+  const gable = new THREE.Mesh(new THREE.CylinderGeometry(0.12, w * 0.74, 2.1, 4), mat({ color: roof, roughness: 0.78 }));
+  gable.rotation.y = Math.PI * 0.25; gable.position.y = h + 1.0; gable.scale.set(1, 1, d / w); gable.castShadow = true; g.add(gable);
+  return g;
 }
 
 /** a flat painted sign (plank board with text) as a plane mesh */
@@ -362,24 +375,48 @@ export function darkAlley(E, { len = 28 } = {}) {
   return { scene, sun };
 }
 
-/** 5. Combat courtyard / training arena (ring posts, sand floor, bunting, crowd) */
+/** 5. Living Combat Courtyard / Town Arena (cobble yard, surrounding town facades, lamps, bunting, crowd) */
 export function arenaYard(E, { spectators = true, sunset = false } = {}) {
   const scene = new THREE.Scene();
-  sky(scene, sunset ? { top: '#472B59', horizon: '#E8734A' } : { top: '#3176C2', horizon: '#CFE6F8' });
-  const sun = sunlight(scene, E, { pos: [7, 11, 5], box: 12, col: sunset ? '#FFB074' : '#FFF1D4', i: 3.1 });
+  sky(scene, sunset ? { top: '#2A224F', horizon: '#F08A5D', ground: '#F08A5D' } : { top: '#3176C2', horizon: '#CFE6F8' });
+  scene.fog = new THREE.Fog(sunset ? '#D97E58' : '#C6DFEE', 18, 52);
+  const sun = sunlight(scene, E, { pos: [-8, 12, 6], box: 16, col: sunset ? '#FFD59E' : '#FFF1D4', i: 2.9, sky: '#FFEAD2', ground: '#6A4E3B', hemi: 1.25 });
   clouds(scene, [[-25, 22, -80, 14], [22, 26, -90, 16]], '#FFFFFF');
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(28, 48), mat({ map: T.dirt('#D19A60', [12, 12], false) }));
-  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
-  const ringMat = mat({ color: '#9C4234' });
-  [[-3.6, -3.6], [3.6, -3.6], [-3.6, 3.6], [3.6, 3.6]].forEach(([x, z]) => {
-    cyl(0.14, 0.16, 2.2, ringMat, x, 1.1, z, scene, 10);
+  const grass = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), mat({ map: T.grass('#487D3E', [28, 28]) }));
+  grass.rotation.x = -Math.PI / 2; grass.receiveShadow = true; scene.add(grass);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(11, 46), mat({ map: T.brick('#9E8B76', [6, 22]) }));
+  floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0.015, -6); floor.receiveShadow = true; scene.add(floor);
+  const houseCols = [['#C95D48', '#2E4E3F', 'INN'], ['#3D648E', '#9E322E', 'ARMORY'], ['#D69E4E', '#3A5873', 'SMITH'], ['#6B507A', '#C85242', 'TAVERN']];
+  const flags = [], lanterns = [];
+  for (let row = 0; row < 5; row++) {
+    const z = 2.5 - row * 4.4;
+    [-1, 1].forEach((side, si) => {
+      const [wall, sign, label] = houseCols[(row + si) % houseCols.length];
+      const b = building(`arena_${row}_${si}`, { label, wall, sign, roof: (row + si) % 2 ? '#A63A2B' : '#3C4E6E', h: 6.2 + (row % 2) * 1.4, seed: row * 3 + si });
+      b.rotation.y = side * -Math.PI * 0.5; b.position.set(side * 7.8, 0, z); scene.add(b);
+      const l = lamp(); l.position.set(side * 4.2, 0, z + 0.8); scene.add(l); lanterns.push({ m: l, baseX: side * 4.2, phase: row + si });
+      const tr = tree(1.05 + (row % 2) * 0.25, row % 2 ? '#3C7E3B' : '#52943E', row % 2 ? 'cypress' : 'round');
+      tr.position.set(side * 5.1, 0, z - 2.1); scene.add(tr);
+    });
+  }
+  const keepM = mat({ map: T.brick('#736B7C', [8, 6]) });
+  box(16, 8.5, 2.2, keepM, 0, 4.25, -17, scene);
+  [-5.2, -1.9, 1.9, 5.2].forEach((tx, idx) => {
+    const h = Math.abs(tx) < 3 ? 11.5 : 9.5;
+    cyl(1.15, 1.25, h, keepM, tx, h / 2, -16.6, scene, 14);
+    const rf = new THREE.Mesh(new THREE.ConeGeometry(1.45, 2.8, 14), mat({ color: '#394366' })); rf.position.set(tx, h + 1.4, -16.6); scene.add(rf);
+    const fl = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.65, 0.06), mat({ color: idx % 2 ? '#D93829' : '#FACC15' }));
+    fl.position.set(tx + 0.6, h + 2.6, -16.6); scene.add(fl); flags.push({ m: fl, phase: idx * 1.2 });
   });
-  scene.add(bunting(new THREE.Vector3(-3.6, 1.9, -3.6), new THREE.Vector3(3.6, 1.9, -3.6)));
-  scene.add(wire(new THREE.Vector3(-3.6, 1.2, -3.6), new THREE.Vector3(3.6, 1.2, -3.6), 0.1, '#D8343F'));
-  scene.add(wire(new THREE.Vector3(-3.6, 1.2, -3.6), new THREE.Vector3(-3.6, 1.2, 3.6), 0.1, '#D8343F'));
-  scene.add(wire(new THREE.Vector3(3.6, 1.2, -3.6), new THREE.Vector3(3.6, 1.2, 3.6), 0.1, '#D8343F'));
-  const crowd = spectators ? extras(scene, [[-4.4, -2.5, 0, 'shock'], [4.5, -2.2, 1, 'happy'], [-4.3, 0.6, 3, 'angry'], [4.4, 0.8, 5, 'shock'], [-2.0, -4.5, 2, 'laugh'], [2.1, -4.6, 4, 'happy']]) : [];
-  return { scene, sun, people: crowd, faceAll(cam) { crowd.forEach((p) => p.face(cam)); } };
+  const crowd = spectators ? extras(scene, [[-3.7, -3.2, 0, 'shock'], [3.7, -2.8, 1, 'happy'], [-3.8, -6.2, 2, 'angry'], [3.6, -6.5, 4, 'laugh'], [-3.2, -9.8, 3, 'happy'], [3.1, -9.4, 5, 'shock']]) : [];
+  return {
+    scene, sun, people: crowd,
+    faceAll(cam) { crowd.forEach((p) => p.face(cam)); },
+    update(t, cam) {
+      flags.forEach((f) => { f.m.rotation.y = Math.sin(t * 4.5 + f.phase) * 0.35; });
+      crowd.forEach((p, idx) => { p.group.position.y = Math.abs(Math.sin(t * 2.6 + idx * 1.3)) * 0.04; p.face(cam); });
+    },
+  };
 }
 
 /** 6. Forest camp clearing (trees enclosing a clearing + campfire glow) */

@@ -1,0 +1,61 @@
+{
+ "duration": 26.121,
+ "cues": [
+  {
+   "t": 0.03,
+   "type": "whoosh"
+  },
+  {
+   "t": 2,
+   "type": "slam"
+  },
+  {
+   "t": 4.248,
+   "type": "whoosh"
+  },
+  {
+   "t": 5.4,
+   "type": "thud"
+  },
+  {
+   "t": 8.184,
+   "type": "slide"
+  },
+  {
+   "t": 11.96,
+   "type": "tock"
+  },
+  {
+   "t": 12.695,
+   "type": "whoosh"
+  },
+  {
+   "t": 13.82,
+   "type": "slam"
+  },
+  {
+   "t": 15.88,
+   "type": "slam"
+  },
+  {
+   "t": 16,
+   "type": "ding"
+  },
+  {
+   "t": 20.175,
+   "type": "whoosh"
+  },
+  {
+   "t": 20.66,
+   "type": "pop"
+  },
+  {
+   "t": 23.531,
+   "type": "whoosh"
+  },
+  {
+   "t": 23.66,
+   "type": "ding"
+  }
+ ]
+}

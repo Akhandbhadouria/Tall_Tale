@@ -1,0 +1,36 @@
+{
+ "title": "Dummy Fight & Camera Test — The Golden Crown Showdown",
+ "music": "tension",
+ "speed": 1.00,
+ "speed_hi": 0.99,
+ "gap": 0.22,
+ "lead": 0.22,
+ "outro": 0.70,
+ "sources": [
+  "Isolated Visual & 2.5D Camera Choreography Test (Non-circular variable-outline characters + fight VFX)"
+ ],
+ "cast": {
+  "narrator":   { "voice": "am_michael", "voice_hi": "hm_omega", "gemini_voice_hi": "Charon", "speed": 1.02, "speed_hi": 1.00, "col": "#FFFFFF" },
+  "boss":       { "voice": "am_fenrir",  "voice_hi": "hm_omega", "gemini_voice_hi": "Fenrir", "speed": 1.00, "speed_hi": 0.99, "col": "#FB7185", "label": "BOSS" },
+  "assistant":  { "voice": "bm_george",  "voice_hi": "hm_psi",   "gemini_voice_hi": "Puck",   "speed": 0.98, "speed_hi": 0.98, "col": "#38BDF8", "label": "ASSISTANT" },
+  "competitor": { "voice": "am_onyx",    "voice_hi": "hm_omega", "gemini_voice_hi": "Orus",   "speed": 1.00, "speed_hi": 0.99, "col": "#FACC15", "label": "RIVAL" }
+ },
+ "lines": [
+  { "speaker": "competitor", "emotion": "angry",    "delivery": "aggressive",          "text": "Step aside, little nerd! Tonight, this crown belongs to me!" },
+  { "speaker": "boss",       "emotion": "shocked",  "delivery": "surprised",           "text": "Assistant! He has a golden blade! Do something right now!" },
+  { "speaker": "assistant",  "emotion": "neutral",  "delivery": "calm_authoritative",  "text": "Breathe, Sir. Watch his left boot—he always telegraphs on three." },
+  { "speaker": "competitor", "emotion": "angry",    "delivery": "aggressive",          "text": "One, two, three—say goodbye!" },
+  { "speaker": "narrator",   "emotion": "shocked",  "delivery": "surprised",           "text": "Clang! One pocket wrench flipped two hundred pounds of fury mid-air!" },
+  { "speaker": "boss",       "emotion": "happy",    "delivery": "cheerful",            "text": "Haha! Pure brute force! Just like I taught you!" },
+  { "speaker": "assistant",  "emotion": "neutral",  "delivery": "calm_authoritative",  "text": "Physics, Sir. Pure physics." }
+ ],
+ "lines_hi": [
+  { "speaker": "competitor", "text": "हट जाओ रास्ते से! आज रात ये सुनहरा ताज सिर्फ़ मेरा होगा!" },
+  { "speaker": "boss",       "text": "असिस्टेंट! उसके हाथ में तलवार है! अभी कुछ करो वरना हम गए!" },
+  { "speaker": "assistant",  "text": "शांत रहिए, सर। बस उसका बायाँ पैर देखिए—वो तीन गिनते ही हमला करेगा।" },
+  { "speaker": "competitor", "text": "एक, दो, तीन—अब बच कर दिखाओ!" },
+  { "speaker": "narrator",   "text": "खचाक! एक छोटे से रिंच ने दो सौ पाउंड की ताकत को हवा में उछाल दिया!" },
+  { "speaker": "boss",       "text": "हाहा! देखा मेरी ताक़त का कमाल! बिल्कुल मेरे हिसाब से!" },
+  { "speaker": "assistant",  "text": "शुद्ध फ़िज़िक्स, सर। बस फ़िज़िक्स।" }
+ ]
+}

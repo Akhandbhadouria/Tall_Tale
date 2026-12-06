@@ -1,0 +1,197 @@
+{
+ "title": "Trapped Inside the Billion-Dollar AI Vault",
+ "music": "tension",
+ "speed": 1.14,
+ "speed_hi": 1.05,
+ "gap": 0.1,
+ "lead": 0.12,
+ "outro": 0.6,
+ "sources": [
+  "Original Tall Tale Series (Boss & Assistant Episode 2: Thermal Decoy & Optical Sensor Spoofing Physics)"
+ ],
+ "cast": {
+  "narrator": {
+   "voice": "am_michael",
+   "voice_hi": "hm_omega",
+   "gemini_voice_hi": "Charon",
+   "speed": 1.18,
+   "speed_hi": 1.08,
+   "col": "#FFFFFF"
+  },
+  "boss": {
+   "voice": "am_fenrir",
+   "voice_hi": "hm_omega",
+   "gemini_voice_hi": "Fenrir",
+   "speed": 1.15,
+   "speed_hi": 1.06,
+   "col": "#FB7185",
+   "label": "BOSS"
+  },
+  "assistant": {
+   "voice": "bm_george",
+   "voice_hi": "hm_psi",
+   "gemini_voice_hi": "Puck",
+   "speed": 1.11,
+   "speed_hi": 1.04,
+   "col": "#38BDF8",
+   "label": "ASSISTANT"
+  },
+  "ai": {
+   "voice": "am_onyx",
+   "voice_hi": "hm_omega",
+   "gemini_voice_hi": "Orus",
+   "speed": 1.12,
+   "speed_hi": 1.04,
+   "col": "#FACC15",
+   "label": "VAULT AI"
+  }
+ },
+ "lines": [
+  {
+   "speaker": "narrator",
+   "emotion": "shocked",
+   "delivery": "urgent",
+   "pause": 0.06,
+   "text": "Thirty seconds before the lasers fire—and Boss locked himself inside his own smart vault!"
+  },
+  {
+   "speaker": "boss",
+   "emotion": "panic",
+   "delivery": "panicked",
+   "pause": 0.04,
+   "text": "Assistant! Forget the code! Break the titanium door right now!"
+  },
+  {
+   "speaker": "ai",
+   "emotion": "angry",
+   "delivery": "cold",
+   "pause": 0.06,
+   "text": "Unauthorized panic detected. Vault lockdown sealed."
+  },
+  {
+   "speaker": "assistant",
+   "emotion": "neutral",
+   "delivery": "calm_authoritative",
+   "pause": 0.06,
+   "text": "Stop pacing, Sir. Its thermal sensors only track moving heat."
+  },
+  {
+   "speaker": "boss",
+   "emotion": "shocked",
+   "delivery": "surprised",
+   "pause": 0.04,
+   "text": "Then freeze! Wait—why are red lasers sweeping down?"
+  },
+  {
+   "speaker": "ai",
+   "emotion": "angry",
+   "delivery": "threatening",
+   "pause": 0.06,
+   "text": "Target heartbeats rising. Firing defense grid in five seconds!"
+  },
+  {
+   "speaker": "assistant",
+   "emotion": "neutral",
+   "delivery": "calm_tactical",
+   "pause": 0.16,
+   "text": "Hold your breath, Sir. Give me your piping hot coffee."
+  },
+  {
+   "speaker": "narrator",
+   "emotion": "shocked",
+   "delivery": "intense",
+   "pause": 0.06,
+   "text": "Zap! One pocket mirror plus a rolling hot mug fooled every laser on the ceiling!"
+  },
+  {
+   "speaker": "ai",
+   "emotion": "neutral",
+   "delivery": "glitched",
+   "pause": 0.06,
+   "text": "Error—thermal overload—override hatch opening!"
+  },
+  {
+   "speaker": "boss",
+   "emotion": "happy",
+   "delivery": "cheerful",
+   "pause": 0.12,
+   "text": "Haha! Pure survival genius! Just how I planned it!"
+  },
+  {
+   "speaker": "assistant",
+   "emotion": "neutral",
+   "delivery": "deadpan",
+   "pause": 0.0,
+   "text": "Sure, Sir. Though that security blast just cost fifty grand."
+  }
+ ],
+ "lines_hi": [
+  {
+   "speaker": "narrator",
+   "emotion": "shocked",
+   "pause": 0.06,
+   "text": "तीस सेकंड में लेज़र चलेंगे—और बॉस खुद के ही स्मार्ट वॉल्ट में फंस गए!"
+  },
+  {
+   "speaker": "boss",
+   "emotion": "panic",
+   "pause": 0.04,
+   "text": "असिस्टेंट! कोड छोड़ो, अभी ये टाइटेनियम दरवाज़ा तोड़ो!"
+  },
+  {
+   "speaker": "ai",
+   "emotion": "angry",
+   "pause": 0.06,
+   "text": "घबराहट पकड़ी गई। वॉल्ट हमेशा के लिए लॉक!"
+  },
+  {
+   "speaker": "assistant",
+   "emotion": "neutral",
+   "pause": 0.06,
+   "text": "टहलना रोकें सर। इसके थर्मल सेंसर सिर्फ चलती गर्मी पकड़ते हैं।"
+  },
+  {
+   "speaker": "boss",
+   "emotion": "shocked",
+   "pause": 0.04,
+   "text": "रुको! ये लाल लेज़र नीचे क्यों आ रहे?"
+  },
+  {
+   "speaker": "ai",
+   "emotion": "angry",
+   "pause": 0.06,
+   "text": "धड़कन बढ़ रही है। पाँच सेकंड में लेज़र ग्रिड चालू!"
+  },
+  {
+   "speaker": "assistant",
+   "emotion": "neutral",
+   "pause": 0.16,
+   "text": "सांस रोकें सर। अपनी गरमागरम कॉफी मुझे दें।"
+  },
+  {
+   "speaker": "narrator",
+   "emotion": "shocked",
+   "pause": 0.06,
+   "text": "ज़ैप! एक आईने और गरम कॉफी ने छत के सारे लेज़र को चकमा दे दिया!"
+  },
+  {
+   "speaker": "ai",
+   "emotion": "sad",
+   "pause": 0.06,
+   "text": "सिस्टम एरर! ओवरलोड—दरवाज़ा खुल रहा है!"
+  },
+  {
+   "speaker": "boss",
+   "emotion": "happy",
+   "pause": 0.12,
+   "text": "हाहा! गजब का दिमाग! बिल्कुल मेरे प्लान जैसा!"
+  },
+  {
+   "speaker": "assistant",
+   "emotion": "neutral",
+   "pause": 0.0,
+   "text": "जी सर। बस इस धमाके का बिल पचास हज़ार डॉलर आया है।"
+  }
+ ],
+ "hi_pace": "brisk lively storytelling pace with no dragging, crisp and clear"
+}

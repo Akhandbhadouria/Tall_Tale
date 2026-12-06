@@ -111,7 +111,15 @@ export function camera(fov = 38) { return new THREE.PerspectiveCamera(fov, W / H
 const v3 = (p) => (p instanceof THREE.Vector3 ? p.clone() : new THREE.Vector3(p[0], p[1], p[2]));
 const mixV = (a, b, k) => v3(a).lerp(v3(b), k);
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
-const smoothK = (x) => { const t = clamp01(x); return t * t * (3 - 2 * t); };
+export const quint = (x) => { const t = clamp01(x); return t * t * t * (t * (t * 6 - 15) + 10); };
+const smoothK = quint;
+
+/** Minimum camera distance in 9:16 portrait so characters spanning `spreadWidth` stay unclipped */
+export function safePortraitDist(spreadWidth = 1.6, fovDeg = 46, margin = 0.72) {
+  const halfNeed = spreadWidth * 0.5 + margin;
+  const tanHalfH = Math.tan((fovDeg * 0.5 * Math.PI) / 180) * (W / H);
+  return halfNeed / Math.max(0.05, tanHalfH);
+}
 
 /** Deterministic handheld / combat trauma shake (trauma 0..1) */
 export function shakeOffsets(trauma = 0, t = 0) {
@@ -124,7 +132,7 @@ export function shakeOffsets(trauma = 0, t = 0) {
   };
 }
 
-/** 12 Cinematic Camera Rig Techniques returning { pos, at, fov, roll } */
+/** Cinematic Camera Rig Techniques returning { pos, at, fov, roll } */
 export const CAM = {
   /** 1. Pan — Introduce the world */
   pan: (pos, targetFrom, targetTo, k, fov = 42) => ({
@@ -143,22 +151,22 @@ export const CAM = {
     const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
     const camPos = sp.clone().sub(dir.clone().multiplyScalar(0.85)).add(right.multiplyScalar(side * (0.48 + s * drift)));
     camPos.y += 0.35;
-    return { pos: camPos, at: tg.clone().add(new THREE.Vector3(0, 0.12, 0)), fov: 36, roll: 0 };
+    return { pos: camPos, at: tg.clone().add(new THREE.Vector3(0, 0.12, 0)), fov: 38, roll: 0 };
   },
   /** 4. WhipPan — Create energy and surprise */
-  whipPan: (pos, targetFrom, targetTo, k, rollAmp = 0.08) => {
+  whipPan: (pos, targetFrom, targetTo, k, rollAmp = 0.08, fov = 45) => {
     const u = clamp01(k);
-    const w = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
-    return { pos: v3(pos), at: mixV(targetFrom, targetTo, w), fov: 44, roll: Math.sin(u * Math.PI) * rollAmp };
+    const w = quint(u);
+    return { pos: v3(pos), at: mixV(targetFrom, targetTo, w), fov, roll: Math.sin(u * Math.PI) * rollAmp };
   },
   /** 5. SideTracking — Follow lateral action */
-  sideTracking: (from, to, offset = [0, 1.5, 4.2], k, fov = 40) => {
-    const s = clamp01(k);
+  sideTracking: (from, to, offset = [0, 1.5, 4.2], k, fov = 42) => {
+    const s = smoothK(k);
     const sub = mixV(from, to, s);
     return { pos: sub.clone().add(v3(offset)), at: sub.clone().add(new THREE.Vector3(0, 1.05, 0)), fov, roll: 0 };
   },
   /** 6. SCurveTracking — Dynamic Bezier S-curve sweep */
-  sCurveTracking: (p0, p1, p2, p3, atFrom, atTo, k, fov = 40) => {
+  sCurveTracking: (p0, p1, p2, p3, atFrom, atTo, k, fov = 42) => {
     const u = smoothK(k), inv = 1 - u;
     const pos = v3(p0).multiplyScalar(inv * inv * inv)
       .add(v3(p1).multiplyScalar(3 * inv * inv * u))
@@ -172,24 +180,24 @@ export const CAM = {
     const bp = v3(basePos), tg = v3(targetPos);
     const dir = tg.clone().sub(bp).normalize();
     const pos = bp.clone().add(dir.multiplyScalar(push * s));
-    pos.y = Math.min(pos.y, 0.55);
+    pos.y = Math.min(pos.y, 0.65);
     return { pos, at: tg.clone().add(new THREE.Vector3(0, 0.35 + s * 0.2, 0)), fov, roll: -0.02 };
   },
   /** 8. POV — First-person camera immersion */
-  pov: (eyeFrom, eyeTo, lookTarget, k, t = 0, bobAmp = 0.035) => {
-    const s = clamp01(k);
+  pov: (eyeFrom, eyeTo, lookTarget, k, t = 0, bobAmp = 0.02) => {
+    const s = smoothK(k);
     const pos = mixV(eyeFrom, eyeTo, s);
-    pos.y += Math.sin(t * 9.5) * bobAmp;
-    return { pos, at: v3(lookTarget).add(new THREE.Vector3(Math.sin(t * 4.5) * 0.04, Math.cos(t * 9.5) * bobAmp * 0.6, 0)), fov: 50, roll: Math.sin(t * 4.75) * 0.015 };
+    pos.y += Math.sin(t * 7.5) * bobAmp;
+    return { pos, at: v3(lookTarget).add(new THREE.Vector3(Math.sin(t * 3.5) * 0.03, Math.cos(t * 7.5) * bobAmp * 0.5, 0)), fov: 50, roll: Math.sin(t * 3.5) * 0.01 };
   },
   /** 9. PushOut — Reveal the bigger picture */
-  pushOut: (closePos, widePos, at, k, fovStart = 33, fovEnd = 46) => {
+  pushOut: (closePos, widePos, at, k, fovStart = 36, fovEnd = 48) => {
     const s = smoothK(k);
     return { pos: mixV(closePos, widePos, s), at: v3(at), fov: fovStart + (fovEnd - fovStart) * s, roll: 0 };
   },
   /** 10. ReverseTracking — Back away ahead of forward motion */
-  reverseTracking: (charStart, charEnd, aheadDist = 3.1, height = 1.45, k, fov = 42) => {
-    const s = clamp01(k);
+  reverseTracking: (charStart, charEnd, aheadDist = 3.4, height = 1.45, k, fov = 44) => {
+    const s = smoothK(k);
     const cStart = v3(charStart), cEnd = v3(charEnd);
     const cur = mixV(cStart, cEnd, s);
     const fwd = cEnd.clone().sub(cStart);
@@ -198,25 +206,51 @@ export const CAM = {
     pos.y = height;
     return { pos, at: cur.clone().add(new THREE.Vector3(0, 1.15, 0)), fov, roll: 0 };
   },
-  /** 11. TwoShot — Balanced framing for duel or emotional connection */
-  twoShot: (posA, posB, k, dist = 3.8, shift = 0.4) => {
+  /** 11. TwoShot — Portrait-safe framing keeping both subjects unclipped */
+  twoShot: (posA, posB, k, dist = 3.8, shift = 0.35, fov = 46) => {
     const s = smoothK(k);
     const a = v3(posA), b = v3(posB);
     const mid = a.clone().add(b).multiplyScalar(0.5);
     const between = b.clone().sub(a); between.y = 0;
-    if (between.lengthSq() < 1e-4) between.set(1, 0, 0);
+    const spread = between.length();
+    const safeD = Math.max(dist, safePortraitDist(spread, fov, 0.72));
+    if (spread < 1e-4) between.set(1, 0, 0);
     const normal = new THREE.Vector3(-between.z, 0, between.x).normalize();
-    const pos = mid.clone().add(normal.multiplyScalar(dist - s * 0.35)).add(between.normalize().multiplyScalar((s - 0.5) * shift));
+    const pos = mid.clone().add(normal.multiplyScalar(safeD - s * 0.25)).add(between.normalize().multiplyScalar((s - 0.5) * shift));
     pos.y = 1.48;
-    return { pos, at: mid.clone().add(new THREE.Vector3(0, 1.12, 0)), fov: 38, roll: 0 };
+    return { pos, at: mid.clone().add(new THREE.Vector3(0, 1.15, 0)), fov, roll: 0 };
   },
   /** 12. CraneOut — High rising sweep ending on a cinematic reveal */
-  craneOut: (lowPos, highWidePos, atStart, atEnd, k, fov = 44) => {
+  craneOut: (lowPos, highWidePos, atStart, atEnd, k, fov = 46) => {
     const s = smoothK(k);
     const p0 = v3(lowPos), p1 = v3(highWidePos);
     const pos = mixV(p0, p1, s);
-    pos.y = p0.y + (p1.y - p0.y) * Math.pow(s, 0.72);
+    pos.y = p0.y + (p1.y - p0.y) * Math.pow(s, 0.76);
     return { pos, at: mixV(atStart, atEnd || atStart, s), fov, roll: 0 };
+  },
+  /** 13. CrashZoom — Fast eased dive from wide establishing into dramatic low-angle close-up */
+  crashZoom: (from, to, at, k, fovStart = 52, fovEnd = 38, roll = -0.04) => {
+    const u = clamp01(k);
+    const cz = (1 - Math.pow(1 - clamp01(u / 0.52), 3)) * 0.88 + u * 0.12;
+    return { pos: mixV(from, to, cz), at: v3(at), fov: fovStart + (fovEnd - fovStart) * cz, roll: roll * cz };
+  },
+  /** 14. OrbitalSweep — Smooth 130°+ orbital rotation around action without occluding subjects */
+  orbitalSweep: (center, radStart = 4.05, radEnd = 3.85, angStart = -Math.PI * 0.36, angEnd = Math.PI * 0.36, height = 1.54, k = 0, fov = 52) => {
+    const u = smoothK(k);
+    const ang = angStart + (angEnd - angStart) * u;
+    const rad = radStart + (radEnd - radStart) * Math.sin(clamp01(k) * Math.PI);
+    const c = v3(center);
+    return {
+      pos: new THREE.Vector3(c.x + Math.sin(ang) * rad, height + Math.sin(clamp01(k) * Math.PI) * 0.28, c.z + Math.cos(ang) * rad),
+      at: new THREE.Vector3(c.x, 1.16, c.z),
+      fov,
+      roll: Math.sin(clamp01(k) * Math.PI) * 0.04,
+    };
+  },
+  /** 15. DiveThrough — Smooth forward push passing through a foreground archway/frame */
+  diveThrough: (posStart, posEnd, at, k, fovStart = 50, fovEnd = 46) => {
+    const s = smoothK(k);
+    return { pos: mixV(posStart, posEnd, s), at: v3(at), fov: fovStart + (fovEnd - fovStart) * s, roll: 0 };
   },
 };
 

@@ -12,15 +12,15 @@ export const talk = (t, on = 1) => (on ? 0.25 + 0.75 * Math.abs(Math.sin(t * 13)
 export const blink = (t, off = 0) => (((t + off) % 3.2) < 0.12 ? 1 : 0);
 
 export const LOOK = {
-  briggs:    { body: '#253C59', pattern: 'vest', patCol: '#17283D', hat: 'mailcap', hatCol: '#1A2738', band: '#E2B33C', neck: 'scarf', neckCol: '#D8D0C0', extra: ['mustache'] },
-  sarah:     { body: '#7D3442', pattern: 'plain', hat: 'bun', hatCol: '#4A2E20', neck: 'collar', neckCol: '#F2E6CF', extra: ['blush'] },
-  sophia:    { body: '#EAE0D0', pattern: 'plain', hat: 'bow', hatCol: '#E2574C', neck: 'collar', neckCol: '#F6EFE4', kid: true, extra: ['blush', 'freckles'] },
-  deveau:    { body: '#2B4D4B', pattern: 'vest', patCol: '#1D3332', hat: 'beanie', hatCol: '#3B5E5A', neck: 'scarf', neckCol: '#C86A3B', extra: ['mustache'] },
-  morehouse: { body: '#384A5E', pattern: 'vest', patCol: '#243242', hat: 'mailcap', hatCol: '#24303E', band: '#C9A13B', neck: 'tie', neckCol: '#2B3E52', extra: ['mustache'] },
-  solly:     { body: '#252734', pattern: 'vest', patCol: '#9E2E3A', hat: 'tophat', hatCol: '#1B1C24', band: '#9E2E3A', neck: 'bowtie', neckCol: '#B8343E', extra: ['monocle', 'mustache'] },
-  doyle:     { body: '#6E543A', pattern: 'vest', patCol: '#4B3725', hat: 'bowler', hatCol: '#3A2C22', neck: 'bowtie', neckCol: '#3A5873', extra: ['mustache', 'pencil'] },
-  sella:     { body: '#E8EDF2', pattern: 'plain', hat: 'none', neck: 'tie', neckCol: '#2F5C85', extra: ['glasses'] },
-  sailor:    { body: '#2F4C6E', pattern: 'stripes', patCol: '#EAE5DA', hat: 'beanie', hatCol: '#243548', neck: 'collar', neckCol: '#EAE5DA', extra: [] },
+  briggs:    { body: '#253C59', sleeveCol: '#253C59', pantCol: '#182436', bootCol: '#1A1822', pattern: 'vest', patCol: '#17283D', hat: 'mailcap', hatCol: '#1A2738', band: '#E2B33C', neck: 'scarf', neckCol: '#D8D0C0', thick: true, gloves: true, cel: true, extra: ['mustache'] },
+  sarah:     { body: '#7D3442', sleeveCol: '#7D3442', pantCol: '#4B2230', bootCol: '#241B22', pattern: 'plain', hat: 'bun', hatCol: '#4A2E20', neck: 'collar', neckCol: '#F2E6CF', thick: true, gloves: true, cel: true, extra: ['blush'] },
+  sophia:    { body: '#EAE0D0', sleeveCol: '#EAE0D0', pantCol: '#B5A898', bootCol: '#382B24', pattern: 'plain', hat: 'bow', hatCol: '#E2574C', neck: 'collar', neckCol: '#F6EFE4', kid: true, thick: true, gloves: true, cel: true, extra: ['blush', 'freckles'] },
+  deveau:    { body: '#2B4D4B', sleeveCol: '#2B4D4B', pantCol: '#1E2D36', bootCol: '#1B1A20', pattern: 'vest', patCol: '#1D3332', hat: 'beanie', hatCol: '#3B5E5A', neck: 'scarf', neckCol: '#C86A3B', thick: true, gloves: true, cel: true, extra: ['mustache'] },
+  morehouse: { body: '#384A5E', sleeveCol: '#384A5E', pantCol: '#202B3A', bootCol: '#1A1B24', pattern: 'vest', patCol: '#243242', hat: 'mailcap', hatCol: '#24303E', band: '#C9A13B', neck: 'tie', neckCol: '#2B3E52', thick: true, gloves: true, cel: true, extra: ['mustache'] },
+  solly:     { body: '#252734', sleeveCol: '#252734', pantCol: '#181A24', bootCol: '#14151C', pattern: 'vest', patCol: '#9E2E3A', hat: 'tophat', hatCol: '#1B1C24', band: '#9E2E3A', neck: 'bowtie', neckCol: '#B8343E', thick: true, gloves: true, cel: true, extra: ['monocle', 'mustache'] },
+  doyle:     { body: '#6E543A', sleeveCol: '#6E543A', pantCol: '#3B2D20', bootCol: '#241C16', pattern: 'vest', patCol: '#4B3725', hat: 'bowler', hatCol: '#3A2C22', neck: 'bowtie', neckCol: '#3A5873', thick: true, gloves: true, cel: true, extra: ['mustache', 'pencil'] },
+  sella:     { body: '#E8EDF2', sleeveCol: '#E8EDF2', pantCol: '#2C3748', bootCol: '#1D202B', pattern: 'plain', hat: 'none', neck: 'tie', neckCol: '#2F5C85', thick: true, gloves: true, cel: true, extra: ['glasses'] },
+  sailor:    { body: '#2F4C6E', sleeveCol: '#2F4C6E', pantCol: '#1C293B', bootCol: '#1A1C24', pattern: 'stripes', patCol: '#EAE5DA', hat: 'beanie', hatCol: '#243548', neck: 'collar', neckCol: '#EAE5DA', thick: true, gloves: true, cel: true, extra: [] },
 };
 
 export const person = (k, opts) => new Toon({ ...LOOK[k], extra: [...(LOOK[k].extra || [])] }, opts);
@@ -37,12 +37,15 @@ export const NPROPS = {
     g.restore();
   },
   sword: (g, x, y, a, rusty = true) => {
-    g.save(); g.translate(x, y); g.rotate(a - 0.5);
-    g.strokeStyle = '#1F1C33'; g.lineWidth = 5;
-    g.fillStyle = '#D0D6DE'; g.beginPath(); g.moveTo(-4, 0); g.lineTo(-4, -85); g.lineTo(0, -96); g.lineTo(4, -85); g.lineTo(4, 0); g.closePath(); g.fill(); g.stroke();
-    if (rusty) { g.fillStyle = '#8F3224'; g.fillRect(-3, -64, 6, 22); g.fillRect(-2, -32, 5, 14); }
-    g.fillStyle = '#C9A13B'; g.fillRect(-16, 0, 32, 7); g.strokeRect(-16, 0, 32, 7);
-    g.fillStyle = '#4B2E1E'; g.fillRect(-4, 7, 8, 16); g.strokeRect(-4, 7, 8, 16);
+    g.save(); g.translate(x, y); g.rotate(a * 0.25 - 0.35);
+    g.strokeStyle = '#1F1C33'; g.lineWidth = 6;
+    g.fillStyle = '#E2E8F0'; g.beginPath(); g.moveTo(-7, 0); g.lineTo(-7, -125); g.lineTo(0, -142); g.lineTo(7, -125); g.lineTo(7, 0); g.closePath(); g.fill(); g.stroke();
+    if (rusty) {
+      g.fillStyle = '#991B1B';
+      g.fillRect(-5, -108, 10, 34); g.fillRect(-4, -58, 9, 26); g.fillRect(-5, -24, 8, 16);
+    }
+    g.fillStyle = '#D97706'; g.fillRect(-24, 0, 48, 10); g.strokeRect(-24, 0, 48, 10);
+    g.fillStyle = '#4B2E1E'; g.fillRect(-6, 10, 12, 24); g.strokeRect(-6, 10, 12, 24);
     g.restore();
   },
   sextant: (g, x, y, a) => {

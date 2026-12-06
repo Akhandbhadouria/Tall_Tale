@@ -1,0 +1,34 @@
+{
+  "name": "ricksclips-style",
+  "sources": [
+    {"url": "https://www.youtube.com/shorts/PL-Yro2meY4", "views": 16916402, "duration_s": 39.1},
+    {"url": "https://www.youtube.com/shorts/Mz72MuPgnGY", "views": 17471219, "duration_s": 64.6},
+    {"url": "https://www.youtube.com/shorts/VS1Z_Q-Klt8", "views": 36100298, "duration_s": 64.9}
+  ],
+  "format": {"aspect": "9:16", "resolution": "1080x1920", "fps": 30, "duration_s": [39, 65]},
+  "script": {
+    "archetype": "tall tale hiding a true fact",
+    "beats": [
+      {"name": "strange act", "share": [0, 0.08], "purpose": "hook acted out in the first second"},
+      {"name": "doubt", "share": [0.08, 0.2], "purpose": "the foil laughs"},
+      {"name": "escalation", "share": [0.2, 0.55], "purpose": "stakes rise, the act looks foolish"},
+      {"name": "crisis", "share": [0.55, 0.66], "purpose": "the turn"},
+      {"name": "explainer", "share": [0.66, 0.9], "purpose": "you see: the real fact, shown simply"},
+      {"name": "payoff", "share": [0.9, 1.0], "purpose": "the hook paid off, the doubters get the consequence"}
+    ],
+    "hook": {"first_word_s": 0.0, "words_first_3s": [11, 13], "visual": "medium shot of the main character with the strange object"},
+    "language": {"wpm_talking": [218, 229], "talking_pct": [99.0, 99.8], "words_per_sentence": [10.7, 16.1], "i_per_100": 0, "questions": [0, 3]},
+    "template": ["[Someone] did [a strange, specific act].", "[The people around them] laughed.", "[Stakes rise.]", "[Crisis.]", "You see, [the real fact].", "So when [the crisis hits], [the act pays off]."]
+  },
+  "pacing": {"cuts_per_min": [12.3, 18.6], "shot_s": {"mean": [3.08, 4.35], "median": [1.3, 4.0]}, "short_shots_under_1s_pct": [0, 38], "first_cut_s": [0.83, 4.0], "cuts_vs_speech": {"word_start_pct": [76.5, 90]}},
+  "shots": {"camera": {"moves": {"handheld push/pull": [76.5, 93.4], "push in": [0, 10.6], "pull out": [0, 9.1], "snap zoom": [0, 8.2]}}},
+  "type": {"captions": {"font_match": "Archivo Black (match, not confirmed)", "case": "sentence", "height_pct": [4.22, 4.37], "y_centre_pct": 70.5, "words": 1, "hold_s": [0.33, 0.37], "sync_vs_voice_s": [-0.141, -0.127], "fill": "#FCFDFC", "stroke": "near-black", "shadow": "soft drop"}},
+  "colour": {"brightness": [0.256, 0.431], "saturation": [0.388, 0.587], "black": [0.04, 0.149], "warmth": [-0.004, 0.126]},
+  "sound": {"bed": {"present_pct": 100, "under_voice_db": [-21.9, -19.9], "style": "tense suspense", "mood": "tense"}, "voice": "male narrator", "lufs": [-15.6, -14.0], "effects_named": [0, 4]},
+  "confidence": {
+    "measured": ["format", "pacing", "shots.camera", "type.captions", "colour", "sound.bed.present_pct", "sound.bed.under_voice_db", "sound.lufs", "script.language", "script.hook.words_first_3s"],
+    "heard": ["sound.bed.style", "sound.bed.mood", "sound.voice", "sound.effects_named"],
+    "seen": ["script.hook.visual", "type.captions.font_match"],
+    "inferred": ["script.archetype", "script.beats", "script.template"]
+  }
+}

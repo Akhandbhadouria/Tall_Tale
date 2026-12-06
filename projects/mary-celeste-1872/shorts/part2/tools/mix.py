@@ -176,7 +176,7 @@ vf = P / os.environ.get('MIX_VOICE', 'data/narration.wav')
 voice = None
 if vf.exists():
     v = load_audio(vf)[:N]; voice = np.zeros((N, 2)); voice[:len(v)] = v
-    rms = np.sqrt(np.mean(voice ** 2) + 1e-12); voice *= db(-19) / rms
+    rms = np.sqrt(np.mean(voice ** 2) + 1e-12); voice *= db(-16.8) / rms
     mix += voice
 # music
 mus = script.get('music', 'bed')
@@ -184,10 +184,10 @@ if mus and mus != 'none':
     m = music_bed() if mus == 'bed' else music_tension() if mus == 'tension' else music_bounce() if mus == 'bounce' else None
     if m is None:
         a = load_audio(P / mus)[:N]; m = np.zeros(N); m[:len(a)] = a.mean(1); m /= np.abs(m).max() + 1e-9
-    m = np.stack([m, m], 1) * db(-24 if voice is not None else -20)
+    m = np.stack([m, m], 1) * db(-25 if voice is not None else -20)
     if voice is not None:                                                        # duck under the voice
         lev = np.abs(voice.mean(1)); lev = signal.lfilter([1 - 0.9995], [1, -0.9995], lev); lev /= lev.max() + 1e-9
-        m *= (1 - 0.55 * np.clip(lev * 3, 0, 1))[:, None]
+        m *= (1 - 0.60 * np.clip(lev * 3.2, 0, 1))[:, None]
     mix += m
 # effects
 for c in cj['cues']:
@@ -197,9 +197,10 @@ for c in cj['cues']:
     x = lp(x, 5000) * db(LEVEL[c['type']]) * c.get('gain', 1.0) / (np.abs(x).max() + 1e-9) * 0.9
     i = int(c['t'] * SR); n = min(len(x), N - i)
     if n > 0 and i >= 0: pan = c.get('pan', 0.0); mix[i:i + n, 0] += x[:n] * (1 - max(0, pan)); mix[i:i + n, 1] += x[:n] * (1 + min(0, pan))
-# master: gentle soft-clip, peak -1 dBFS
-mix = np.tanh(mix * 1.2) / 1.2
-mix *= db(-1) / (np.abs(mix).max() + 1e-9)
+# master: gentle soft-limit only if peak > -1 dBFS (~ -14.2 LUFS)
+mix = np.tanh(mix * 1.05) / 1.05
+pk = np.abs(mix).max() + 1e-9
+if pk > db(-1.0): mix *= db(-1.0) / pk
 out_rel = os.environ.get('MIX_OUT', 'data/mix.wav')
 wavfile.write(P / out_rel, SR, (mix * 32767).astype(np.int16))
-print(f"data/mix.wav: {DUR:.2f} s · voice: {'yes' if voice is not None else 'NO (captions-only)'} · music: {mus} · {len(cj['cues'])} cues")
+print(f"{out_rel}: {DUR:.2f} s · voice: {'yes' if voice is not None else 'NO (captions-only)'} · music: {mus} · {len(cj['cues'])} cues")

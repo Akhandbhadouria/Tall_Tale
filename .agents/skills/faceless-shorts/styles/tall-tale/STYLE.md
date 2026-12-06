@@ -6,7 +6,11 @@ in every shot, faces react on every beat, captions come one word at a time.
 Example: `example/` = **THE GIRL WHO WAS MAILED TO GRANDMA** (1914; 52 s, 21 shots). Sheet: `style-sheet.png`.
 
 ## 1. Rules
-- **2026 Modern & Rich Visual Standard (Never Simple):** Every single shot must look high-craft, modern (2026 benchmark: crisp cel-shaded lighting, rich multi-plane 3D depth, atmospheric particles, glassmorphic Bento cards, dynamic camera rigs), and visually engaging—never flat, bare, or empty. Reject and enrich any simple/plain frame during QA.
+- **2026 Modern & Rich Visual Standard (Never Simple):** Every single shot must look high-craft, modern (2026 benchmark: organic non-circular pebble-head silhouettes, pear-bean torsos, variable-width brush ink outlines, cel-shaded lighting, rich multi-plane 3D depth with animated flags/lanterns/clouds/crowd, dynamic quintic camera rigs), and visually engaging—never flat, bare, or empty. Reject and enrich any simple/plain frame during QA.
+- **9:16 Zero Face-Crop Rule:** Use `safePortraitDist(spread, fov, margin)` (horizontal half-width `dist * tan(fov/2) * 9/16`) and check every frame of the QA sheet so no character face, hat, or knocked-out head (`legs: 'fallen'`) is ever sliced at screen edges or hidden behind another character.
+- **Action-Driven Character Animation (No Stiff Poses & No Constant Bouncing):**
+  - Characters stand on clean straight grounded legs (`legs: 'stand', bob: 0`) when speaking/listening in one spot — knees bend ONLY when walking/moving between positions (`legs: 'walk'`), stepping (`footLiftL/R`), stomping, crouching (`crouch`), lunging (`lunge`), or jumping (`jump`).
+  - Use `naturalBlink(t, seed)`, `naturalIdle(t, seed)`, and `speechAct(T.words, lines, t, isSpeaking)` from `core/toon.js` for crisp 2-bone elbow gestures (`handL`/`handR`: `'open'|'point'|'calm'|'fist'|'grip'`), 2.5D `headTurn`, `torsoTwist`, `shoulderTilt`, `breath` (chest/shoulder lift only), vowel mouth shapes, and chin nods synced to real story/dialogue beats — never nonstop idle arm flapping.
 - **People are 2D, the world is 3D.** Every person is a `Toon` cut-out that turns to face the camera and casts a real
   shadow. Never build people in 3D; never draw sets flat.
 - **Faces do the acting.** Change the mood on the beat: `smug` when someone's clever, `shock` on the reveal, `laugh` /
@@ -24,17 +28,17 @@ Example: `example/` = **THE GIRL WHO WAS MAILED TO GRANDMA** (1914; 52 s, 21 sho
 ## 2. Engine map (`example/src/`)
 | file | gives you |
 |---|---|
-| `core/engine.js` | `makeEngine` (neutral tone, shadows, bloom, DoF, impact `flash`/`chromatic`/shake shader), `LOOK_PRESETS`, `CAM` (12 cinematic moves: `pan`, `pushIn`, `ots`, `whipPan`, `sideTracking`, `sCurveTracking`, `lowAngle`, `pov`, `pushOut`, `reverseTracking`, `twoShot`, `craneOut`), `shootRig`, `shakeOffsets`, `camera(fov)` |
-| `core/toon.js` | `drawToon(g, look, st)`, `new Toon(look, { height, res })`, combat `PROPS` (`sword`, `shield`, `spear`, `boxingGlove`, `torch`), smear arcs, fight poses |
-| `core/world.js` | sets: `mainStreet`, `interior`, `meadow`, `darkAlley`, `arenaYard`, `forestCamp`, `grandHall`, `rooftopNight`; pieces: `sky, clouds, sunlight, hills, tree, pole, wire, lamp, barrel, crate, car, fence, bunting, signBoard, facade, extras`; painted textures `T.*`; `snapshot(E, scene, cam)` |
+| `core/engine.js` | `makeEngine` (neutral tone, shadows, bloom, DoF, impact `flash`/`chromatic`/shake shader), `LOOK_PRESETS`, `quint`, `safePortraitDist`, `CAM` (`pan`, `pushIn`, `ots`, `whipPan`, `sideTracking`, `sCurveTracking`, `lowAngle`, `pov`, `pushOut`, `reverseTracking`, `twoShot`, `craneOut`, `crashZoom`, `orbitalSweep`, `diveThrough`), `shootRig`, `shakeOffsets`, `camera(fov)` |
+| `core/toon.js` | `drawToon(g, look, st)`, `new Toon(look, { height, res })` (`1024x1024` non-circular pebble-head & 2-bone IK rig), `naturalBlink`, `naturalIdle`, `speechAct`, combat `PROPS` (`sword`, `shield`, `spear`, `boxingGlove`, `torch`), smear arcs, fight poses |
+| `core/world.js` | sets: `mainStreet`, `interior`, `meadow`, `darkAlley`, `arenaYard` (living castle plaza), `forestCamp`, `grandHall`, `rooftopNight`; pieces: `sky, clouds, sunlight, hills, tree, pole, wire, lamp, barrel, crate, car, fence, bunting, signBoard, facade, building, extras`; painted textures `T.*`; `snapshot(E, scene, cam)` |
 | `core/props.js` | `house()` (`.door` opens), `signpost`, `platformScale()` (`.set(lbs)`), `train()` (`.update(t)`), `rails`, `cubbies`, `mailSack`, `parcel`, `desk`, `poster(lines)`, `chickCrate()` |
 | `core/captions.js` | 2–3 word `66 px` captions at `y 1415` with live active-word karaoke highlight, speaker color tags, emotion jitter/scale (`angry`/`whisper`/`funny`), `capY` override |
 | `core/timing.js` | `L(i)`, `Le(i)`, `Wd(word, line)`, `lineAt(t)`, `speakerAt(t)`, `isSpeaking(t, who)` |
 | `core/mg.js` | `drawWhipBlur`, `drawCutawayPoster`, `drawRadarCard`, `drawUiMonitor`, `drawThoughtBubble`, `drawPopupStat`, `drawHitBurst`, `drawSlashArc`, `drawActionLines`, `drawEmotionFX`, `drawSpeechBubble`, `drawSceneWipe`, `drawGlassCard`, `drawParticles` |
 
 **Toon look**: `{ body, pattern: plain│check│stripes│overalls│vest│apron│stamps, patCol, hat: none│cap│bowler│boater│beanie│visor│tophat│bun│flower│bow│mailcap, hatCol, band, neck: none│bowtie│tie│scarf│collar, neckCol, dots, thick, gloves, cel, sleeveCol, pantCol, bootCol, extra: [mustache, glasses, freckles, blush, pencil, monocle, bandaid, scar, headband], kid, stamps }`.
-**Toon state**: `{ mood: neutral│smug│happy│laugh│shock│worried│angry│rage│panic│sad│cry│evil│ko│sly│proud│tired│dizzy, look: [dx, dy], blink, talk, headTilt,
-sweat, tears, armL / armR: [shoulder°, elbow°] (0 = down, 150 = up), punchL / punchR, smearL / smearR, legs: stand│walk│run│sit│jump│crouch│lunge│kick│knockback, phase, lean, bob,
+**Toon state**: `{ mood: neutral│deadpan│smug│happy│laugh│shock│worried│angry│rage│furious│evil│villain│panic│sad│cry│ko│sly│proud│tired│dizzy, look: [dx, dy], blink, talk, mouthShape: auto│o│wide│eh, headTilt, headTurn, torsoTwist, shoulderTilt, breath, weight, strideL/R, footLiftL/R, toeTapL/R, browL/R, chestPush,
+sweat, tears, armL / armR: [shoulder°, elbow°] (0 = down, 150 = up), handL / handR: open│point│calm│fist│grip, wristL/R, punchL/R, smearL/R, legs: stand│walk│run│sit│jump│crouch│lunge│kick│knockback│fallen, phase, lean, bob,
 holdL / holdR: PROPS.x, flip }`. A prop made with arguments (`PROPS.book('RULES', 1)`) needs a `v: 'something'` in the
 state that changes when the prop changes, so the cut-out redraws.
 Positions: people stand at y 0 (boardwalks y 0.18, on a counter y 1.26). Interior counter: x 2.2..3.2, clerk at x 3.55.

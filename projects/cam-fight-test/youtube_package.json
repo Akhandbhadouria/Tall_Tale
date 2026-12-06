@@ -1,0 +1,17 @@
+{
+ "category_id": "27",
+ "genre": "comedy-adventure",
+ "privacy": "public",
+ "made_for_kids": false,
+ "thumbnail": "review/thumb_cam-fight-test.jpg",
+ "target_queries": [],
+ "tags": [],
+ "en": {
+  "title": "Dummy Fight & Camera Prompt Test",
+  "description": ""
+ },
+ "hi": {
+  "title": "Dummy Fight & Camera Prompt Test",
+  "description": ""
+ }
+}

@@ -8,11 +8,26 @@
    "title": "The Pharaoh's 45-Second Sand Trap",
    "world": "Ancient Egypt (Giza Tomb Vault & Desert Pyramid Plateau)",
    "genre": "Adventure + Twist + Deadpan Comedy",
-   "supporting_cast": ["competitor"],
+   "supporting_cast": [
+    "competitor"
+   ],
    "absurd_science_joke": true,
    "resolution_type": "Architectural physics twist (counterweight sand elevator)",
    "project": "projects/boss-and-assistant-ep01",
    "duration_s": 54.55
+  },
+  {
+   "id": "ep02",
+   "title": "Trapped Inside the Billion-Dollar AI Vault",
+   "world": "Underground High-Tech AI Smart Vault & Sunset Plaza",
+   "genre": "Sci-Fi Comedy + Action Physics",
+   "supporting_cast": [
+    "ai"
+   ],
+   "absurd_science_joke": false,
+   "resolution_type": "Real sensor physics (thermal decoy coffee cart + mirror beam reflection)",
+   "project": "projects/boss-and-assistant-ep02",
+   "duration_s": 45.89
   }
  ]
 }

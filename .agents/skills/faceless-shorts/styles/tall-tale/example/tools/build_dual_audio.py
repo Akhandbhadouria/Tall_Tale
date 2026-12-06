@@ -260,47 +260,50 @@ def synth_gemini_hi(
         tone = f"{tone}, {delivery.replace('_', ' ')}"
     style = f"clear natural conversational Hindi narration at comfortable steady speed, {tone}"
 
-    # 1. Try modern Gemini 3.8 Flash TTS Interactions API (uses speech_metadata annotation)
+    # 1. Try modern Gemini 3.8 TTS Interactions API (3.8-flash-tts -> 3.8-flash-lite-tts)
     url_inter = "https://generativelanguage.googleapis.com/v1beta/interactions"
-    payload_inter = json.dumps({
-        "model": GEMINI_TTS_MODEL,
-        "input": [{
-            "type": "user_input",
-            "content": [{
-                "type": "text",
-                "text": txt,
-                "annotations": [{"type": "speech_metadata", "style": style}],
+    inter_models = [GEMINI_TTS_MODEL]
+    if GEMINI_TTS_MODEL != "gemini-3.8-flash-lite-tts":
+        inter_models.append("gemini-3.8-flash-lite-tts")
+    for mdl in inter_models:
+        payload_inter = json.dumps({
+            "model": mdl,
+            "input": [{
+                "type": "user_input",
+                "content": [{
+                    "type": "text",
+                    "text": txt,
+                    "annotations": [{"type": "speech_metadata", "style": style}],
+                }],
             }],
-        }],
-        "response_format": {"type": "audio"},
-        "generation_config": {"speech_config": [{"voice": gemini_voice}]},
-    }).encode("utf-8")
-    req1 = urllib.request.Request(
-        url_inter, data=payload_inter,
-        headers={"Content-Type": "application/json", "x-goog-api-key": api_key}, method="POST",
-    )
-    try:
-        with urllib.request.urlopen(req1, timeout=45) as resp:
-            body = json.loads(resp.read().decode("utf-8"))
-        audio_blocks = [
-            item
-            for step in body.get("steps", [])
-            if step.get("type") == "model_output"
-            for item in step.get("content", [])
-            if item.get("type") == "audio" and item.get("data")
-        ]
-        if audio_blocks:
-            part = audio_blocks[-1]
-            _write_decoded_audio(base64.b64decode(part["data"]), str(part.get("mime_type") or "audio/wav"), raw, clean)
-            return True, False
-    except urllib.error.HTTPError as err:
-        err_body = err.read().decode("utf-8", errors="ignore")
-        if err.code in (403, 429) or "RESOURCE_EXHAUSTED" in err_body or "quota" in err_body.lower():
-            print(f"  [Hindi Gemini HTTP {err.code}] quota/limit reached -> falling back to Kokoro", flush=True)
-            return False, True
-        # Fall through to 2.5 generateContent endpoint if 3.8 interactions endpoint isn't enabled
-    except Exception:
-        pass
+            "response_format": {"type": "audio"},
+            "generation_config": {"speech_config": [{"voice": gemini_voice}]},
+        }).encode("utf-8")
+        req1 = urllib.request.Request(
+            url_inter, data=payload_inter,
+            headers={"Content-Type": "application/json", "x-goog-api-key": api_key}, method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req1, timeout=45) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
+            audio_blocks = [
+                item
+                for step in body.get("steps", [])
+                if step.get("type") == "model_output"
+                for item in step.get("content", [])
+                if item.get("type") == "audio" and item.get("data")
+            ]
+            if audio_blocks:
+                part = audio_blocks[-1]
+                _write_decoded_audio(base64.b64decode(part["data"]), str(part.get("mime_type") or "audio/wav"), raw, clean)
+                return True, False
+        except urllib.error.HTTPError as err:
+            err_body = err.read().decode("utf-8", errors="ignore")
+            if err.code in (403, 429) or "RESOURCE_EXHAUSTED" in err_body or "quota" in err_body.lower():
+                print(f"  [Hindi Gemini {mdl} HTTP {err.code}] quota reached -> trying fallback", flush=True)
+                continue
+        except Exception:
+            continue
 
     # 2. Fallback REST endpoint (gemini-2.5-flash-preview-tts generateContent)
     url_gc = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent"

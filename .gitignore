@@ -34,3 +34,6 @@ projects/**/renders/
 projects/**/assets/
 projects/**/review/
 !projects/**/.gitkeep
+
+# Reverse-video teardown work (third-party footage)
+teardowns/*/work/

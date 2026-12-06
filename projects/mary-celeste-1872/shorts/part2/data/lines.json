@@ -1,71 +1,171 @@
 {
- "duration": 62.664,
+ "duration": 73.156,
+ "cast": {
+  "narrator": {
+   "voice": "am_michael",
+   "voice_hi": "hm_omega",
+   "gemini_voice_hi": "Charon",
+   "speed": 1.01,
+   "speed_hi": 0.99,
+   "col": "#FFFFFF"
+  }
+ },
  "lines": [
   {
    "i": 0,
-   "text": "You rescued a drifting ghost ship and towed it seven hundred miles, then prosecutors accused you of murder.",
-   "start": 0.3,
-   "end": 6.781
+   "speaker": "narrator",
+   "voice": "am_michael",
+   "text": "You rescued an empty ghost ship and towed it seven hundred miles, then prosecutors put you on trial for murder.",
+   "emotion": "suspense",
+   "delivery": "slow_dramatic",
+   "speed": 0.863954,
+   "pitch": -1.0,
+   "pause": 0.0,
+   "start": 0.25,
+   "end": 8.014
   },
   {
    "i": 1,
-   "text": "When Captain David Morehouse brought the Mary Celeste into Gibraltar, he expected salvage gold.",
-   "start": 6.941,
-   "end": 12.602
+   "speaker": "narrator",
+   "voice": "am_michael",
+   "text": "December 1872. Captain David Morehouse brought the Mary Celeste into Gibraltar expecting salvage gold.",
+   "emotion": "confident",
+   "delivery": "",
+   "speed": 1.01,
+   "pitch": -0.2,
+   "pause": 0.0,
+   "start": 8.234,
+   "end": 16.109
   },
   {
    "i": 2,
-   "text": "Instead, Attorney General Frederick Solly-Flood put Morehouse on trial in everything but name.",
-   "start": 12.762,
-   "end": 18.285
+   "speaker": "narrator",
+   "voice": "am_michael",
+   "text": "Instead, Attorney General Frederick Solly-Flood put the rescuers under suspicion for murder.",
+   "emotion": "angry",
+   "delivery": "aggressive",
+   "speed": 1.081912,
+   "pitch": 0.6000000000000001,
+   "pause": 0.0,
+   "start": 16.329,
+   "end": 21.498
   },
   {
    "i": 3,
-   "text": "Morehouse actually knew missing Captain Briggs. To prosecutors, every clue screamed foul play.",
-   "start": 18.445,
-   "end": 24.277
+   "speaker": "narrator",
+   "voice": "am_michael",
+   "text": "Morehouse actually knew missing Captain Briggs—and three eerie clues screamed foul play.",
+   "emotion": "mysterious",
+   "delivery": "slow_dramatic",
+   "speed": 0.8924359999999999,
+   "pitch": -0.8999999999999999,
+   "pause": 0.0,
+   "start": 21.718,
+   "end": 27.337
   },
   {
    "i": 4,
-   "text": "First, the logbook stopped on November twenty-fifth\u2014nine silent days before rescuers arrived.",
-   "start": 24.437,
-   "end": 30.422
+   "speaker": "narrator",
+   "voice": "am_michael",
+   "text": "First, the ship's logbook stopped on November twenty-fifth—nine silent days before rescue.",
+   "emotion": "suspicious",
+   "delivery": "",
+   "speed": 0.9696,
+   "pitch": -0.3,
+   "pause": 0.0,
+   "start": 29.96,
+   "end": 35.731
   },
   {
    "i": 5,
+   "speaker": "narrator",
+   "voice": "am_michael",
    "text": "Second, inspectors found deep axe-like cuts along the bow rail and soaked cabin floors.",
-   "start": 30.582,
-   "end": 35.928
+   "emotion": "shocked",
+   "delivery": "",
+   "speed": 1.0504,
+   "pitch": 1.0,
+   "pause": 0.0,
+   "start": 35.951,
+   "end": 41.262
   },
   {
    "i": 6,
-   "text": "And third, dark red-brown stains streaked straight down Captain Briggs's own sword.",
-   "start": 36.088,
-   "end": 40.54
+   "speaker": "narrator",
+   "voice": "am_michael",
+   "text": "Third, dark red-brown stains streaked straight down Captain Briggs's own sword.",
+   "emotion": "suspicious",
+   "delivery": "slow_dramatic",
+   "speed": 0.911424,
+   "pitch": -0.5,
+   "pause": 0.0,
+   "start": 41.482,
+   "end": 45.824
   },
   {
    "i": 7,
-   "text": "Had Morehouse's crew slaughtered ten friends to claim the salvage fortune?",
-   "start": 40.7,
-   "end": 44.736
+   "speaker": "narrator",
+   "voice": "am_michael",
+   "text": "Had Morehouse's crew slaughtered ten friends just to claim a salvage fortune?",
+   "emotion": "shocked",
+   "delivery": "surprised",
+   "speed": 1.071408,
+   "pitch": 1.3,
+   "pause": 0.0,
+   "start": 47.194,
+   "end": 51.463
   },
   {
    "i": 8,
-   "text": "For months, innocent sailors' freedom hung on a chemical lab test in Gibraltar.",
-   "start": 44.896,
-   "end": 49.532
+   "speaker": "narrator",
+   "voice": "am_michael",
+   "text": "For months, innocent sailors' freedom hung on one secret chemical test in Gibraltar.",
+   "emotion": "suspense",
+   "delivery": "",
+   "speed": 0.9191,
+   "pitch": -0.8,
+   "pause": 0.14,
+   "start": 51.683,
+   "end": 57.197
   },
   {
    "i": 9,
-   "text": "When the report came back, the case collapsed: every stain on that sword was plain rust, not blood.",
-   "start": 49.692,
-   "end": 55.519
+   "speaker": "narrator",
+   "voice": "am_michael",
+   "text": "When the lab report came back, the murder case collapsed overnight!",
+   "emotion": "surprised",
+   "delivery": "confident",
+   "speed": 1.0504,
+   "pitch": 0.8,
+   "pause": 0.0,
+   "start": 57.557,
+   "end": 61.065
   },
   {
    "i": 10,
-   "text": "No pirates. No mutiny. Part Three exposes the famous ghost story that lied to the world.",
-   "start": 55.679,
-   "end": 61.764
+   "speaker": "narrator",
+   "voice": "am_michael",
+   "text": "Not a drop of blood—every terrifying stain on that sword was plain rust.",
+   "emotion": "happy",
+   "delivery": "cheerful",
+   "speed": 1.081912,
+   "pitch": 0.8,
+   "pause": 0.12,
+   "start": 61.285,
+   "end": 65.601
+  },
+  {
+   "i": 11,
+   "speaker": "narrator",
+   "voice": "am_michael",
+   "text": "No pirates. No mutiny. Part Three exposes the famous warm-tea myth that fooled the world.",
+   "emotion": "mysterious",
+   "delivery": "",
+   "speed": 0.9493999999999999,
+   "pitch": -0.7,
+   "pause": 0.0,
+   "start": 65.941,
+   "end": 72.456
   }
  ]
 }

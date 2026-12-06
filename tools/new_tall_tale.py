@@ -59,8 +59,11 @@ def main():
     for d in ("audio", "data", "renders", "review", "src"):
         (proj / d).mkdir(parents=True, exist_ok=True)
 
-    # Copy upgraded Tall Tale 3D core, vendor, fonts, tools, and HTML harnesses
+    # Copy upgraded Tall Tale 3D core, entrypoints, vendor, fonts, tools, and HTML harnesses
     copy_tree(TEMPLATE / "src" / "core", proj / "src" / "core")
+    for sname in ("main.js", "sheet.js"):
+        if (TEMPLATE / "src" / sname).exists():
+            shutil.copy2(TEMPLATE / "src" / sname, proj / "src" / sname)
     copy_tree(TEMPLATE / "vendor", proj / "vendor")
     copy_tree(TEMPLATE / "fonts", proj / "fonts")
     copy_tree(TEMPLATE / "tools", proj / "tools")

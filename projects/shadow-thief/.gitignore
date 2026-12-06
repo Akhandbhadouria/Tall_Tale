@@ -1,0 +1,9 @@
+node_modules/
+out/
+work/
+__pycache__/
+.env
+teardown/*/work/
+teardown/**/work/
+public/**/*.mp3
+out/
