@@ -5,6 +5,10 @@
 import * as THREE from 'three';
 import { boxUVs, canvasTexture, paint, planeUVs } from '../../engine/paint';
 import { rng } from '../../engine/util';
+// toon-sets (.agents/skills/toon-sets/SKILL.md, RECIPES.md): build sets from its parts: surface() painters, rbox
+// bevelled boxes, scatter, props (crate, barrel, sign, decal, wire, poleLine), Screen, Skyline far layers,
+// SmokeColumn, Sparkles, terrain. Worked example: projects/the-bridge-trap-v3/src/films/main/world.ts.
+import { Skyline } from '../../engine/sets';
 
 const R = rng(41); // every random choice comes from a seed: each Remotion worker builds the same set
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -66,6 +70,9 @@ export interface World {
   /** the lamp's glass and the window's: their glow follows Look.lamp */
   lampGlass: THREE.MeshStandardMaterial;
   windowGlass: THREE.MeshStandardMaterial;
+  /** toon-sets: the far silhouettes (retinted per Look.far) and everything that moves in the set */
+  far: Skyline[];
+  update(t: number): void;
 }
 
 export function buildWorld(scene: THREE.Scene): World {
@@ -86,7 +93,7 @@ export function buildWorld(scene: THREE.Scene): World {
   for (const [x, z] of [[5.2, 0.1], [5.2, -2.6], [-0.6, -2.6], [-0.9, -16], [-3.1, -16], [-2.9, -2.6], [-5.2, -2.6]] as [number, number][]) yard.lineTo(x, z);
   const yardG = new THREE.ShapeGeometry(yard);
   yardG.rotateX(-Math.PI / 2); // lie it flat, face up: shape y -> world -z (the shape's -16 is 16 m out in front)
-  mesh(yardG, paint('cobbles', { seed: 5, grime: 0, bump: 1.2 }), root, 0, 0.012, 0, false); // 12 mm up: no flicker
+  mesh(yardG, paint('cobbles', { seed: 5, grime: 0, bump: 1.2, scale: 1.5 }), root, 0, 0.012, 0, false); // 12 mm up: no flicker
 
   // ---------------- the cottage: plaster walls on a brick plinth, two gables, a tiled roof, a chimney
   const house = new THREE.Group();
@@ -94,7 +101,7 @@ export function buildWorld(scene: THREE.Scene): World {
   const { w, d, h, rise } = HOUSE;
   const plaster = paint('plaster', { base: '#ead8b6', seed: 7, grime: 0.35 });
   const brick = paint('brick', { base: '#9a5040', seed: 8, grime: 0.2 });
-  const tiles = paint('tiles', { base: '#8a4a3a', seed: 9, grime: 0, rotate: true });
+  const tiles = paint('tiles', { base: '#8a4a3a', seed: 9, grime: 0, rotate: true, scale: 1.3 });
   const wood = paint('wood', { base: '#5a3a26', seed: 10, grime: 0 });
   const trim = new THREE.MeshStandardMaterial({ color: '#2f4f62', roughness: 0.6 }); // painted window frames
   box(w, h, d, plaster, house, 0, h / 2, -d / 2);
@@ -165,5 +172,8 @@ export function buildWorld(scene: THREE.Scene): World {
     const hill = mesh(new THREE.SphereGeometry(1, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), hillM, root, x, -0.5, z, false);
     hill.scale.set(sx, sy, sx * 0.6);
   }
-  return { lampLight, lampGlass, windowGlass };
+  // ---------------- the far layer (toon-sets rule 4): a silhouette band in the haze behind the hills
+  const town = new Skyline({ kind: 'forest', radius: 70, height: 9, seed: 7, base: -1 });
+  root.add(town.mesh);
+  return { lampLight, lampGlass, windowGlass, far: [town], update: () => {} };
 }

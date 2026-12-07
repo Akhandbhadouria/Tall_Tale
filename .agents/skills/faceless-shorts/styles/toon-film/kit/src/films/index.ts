@@ -6,5 +6,7 @@ import { starterDay, starterNight } from './starter';
 import { shadow } from './shadow';
 import { main } from './main';
 import { outro } from './outro';
+import { setlab } from './setlab';
+import { movelab } from './movelab';
 
-export const FILMS: FilmDef[] = [main, shadow, mill, starterDay, starterNight, outro];
+export const FILMS: FilmDef[] = [main, shadow, mill, starterDay, starterNight, outro, setlab, movelab];

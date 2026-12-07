@@ -59,15 +59,23 @@ Check the log for `[WARN]` lines and that every line was aligned. `words` copies
 ---
 
 ## Step 5 — Build the Toon Film (sets, light, cast, shots)
-Read `.agents/skills/faceless-shorts/styles/toon-film/STYLE.md` in full, then the worked example
-`projects/shadow-thief/src/films/shadow/` (`film.ts`, `world.ts`, `looks.ts`, `shade.ts`). In `projects/<slug>/src/films/main/`:
-- `world.ts`: the story's sets, painted and dressed, with in-world signs for the key nouns (`sign()`).
-- `looks.ts`: one look per story time (day → sunset → night for the crisis); `TRIM` gamma ~1.14.
+Read `.agents/skills/faceless-shorts/styles/toon-film/STYLE.md` in full, then **`.agents/skills/toon-sets/SKILL.md`
+and `RECIPES.md`** (the background standard), then the worked examples: `projects/the-bridge-trap-v3/src/films/main/`
+for the sets, looks, movement (`motion.ts` in every `act`) and framing (`fit`/`subjects` per shot), `projects/shadow-thief/src/films/shadow/` for the cast and shots. In `projects/<slug>/src/films/main/`:
+- `world.ts`: the story's sets built from the toon-sets parts (its section 3 picks a recipe, rig and far layer from the
+  script's place and mood): `surface()` materials, `rbox` bevels, 6–15 story props with in-world signs for the key
+  nouns, a `Skyline` far layer, something moving in `update(t)`. Fill the template's `far` and `update`.
+- `looks.ts`: one look per story time (day → sunset → night for the crisis), each with its `paint` sky, `hfog` and
+  `far` tint; grades in the reference bands (lift 0.015–0.03, sat ~0.95, `sharpen` 0.3–0.5); `TRIM` stays empty.
 - `film.ts`: the W table (word times from `words.json`), the cast (`Actor` specs; drawn in the user's toon style; give
   each a full `toon` look for patterns/hats/extras), and the shot list.
   **Dress every character for the story** (STYLE.md, "Wardrobe"): a real garment `pattern`, `sleeve`s, a collar or
   tie, a role hat, and one story detail (paint splats, epaulettes, sash, badge), true to the place and era. Replace the template's one-shot-per-line list.
   Join most line changes into camera moves (`joinAt`) for 12–19 cuts a minute; every shot moves.
+  **Animate every body part** (STYLE.md, "Movement"): poses come from `engine/motion.ts`: `travel` for walks and runs,
+  `jump`, `sit`, `gestureTrack` arm keys, `faceTrack` expression keys, `listen` nods; never slide or snap a still figure.
+  **Frame for 9:16** (STYLE.md, "Framing"): give each shot `fit` ('full' for movement and two-shots, 'medium', 'close' for
+  reactions); the guard dollies back so no head, hat, hand or foot is cut off.
 - The subscribe outro is appended automatically at render (`tools/build_outro.py`, cached); don't write it into the story.
 - Effects on words in `sfx.json` (`{"word": "...", "n": 0, "type": "whoosh"}`), sparse.
 - Boss & Assistant: draw the series cast with `toon` looks matching `series/boss-and-assistant/cast.js`.
@@ -80,7 +88,13 @@ Read `.agents/skills/faceless-shorts/styles/toon-film/STYLE.md` in full, then th
 .venv/bin/python tools/render_toon_film.py projects/<slug> --stage mix
 .venv/bin/python tools/render_toon_film.py projects/<slug> --stage sheet --step 2
 ```
-`check` must print `CHECK OK`. Read `review/<slug>_sheet.jpg` and fix any cut-off head or feet, anything between the lens
+`check` must print `CHECK OK`. Run the background gate on stills (from the project folder):
+`node scripts/stills.mjs <frames every ~2.5 s> --id Main --nocaps --out out/qc` then
+`../../.venv/bin/python ../../.agents/skills/toon-sets/tools/qc_sets.py out/qc`. Fix any failing set frame (the
+gate names the fix; full-screen graphics and dissolve frames are exempt) and log it in `REVISIONS.md`.
+Run the framing gate: `node scripts/stills.mjs <same frames> --id Main --nocaps --out out/qc --log out/qc/framing.log`, then
+`grep -E "margin=-|OCCLUDED|FORCED" out/qc/framing.log` must print nothing (fix the camera or the prop).
+Read `review/<slug>_sheet.jpg` and fix any cut-off head or feet, anything between the lens
 and the subject, a figure seen edge-on, an empty or flat frame, or a caption over a face, before the full render.
 
 ---

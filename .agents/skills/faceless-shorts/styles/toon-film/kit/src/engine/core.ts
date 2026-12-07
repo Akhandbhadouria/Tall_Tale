@@ -20,6 +20,9 @@ export interface Grade {
   liftTint?: [number, number, number];
   /** midtone power after contrast: under 1 brightens the mids without moving black or white */
   gamma?: number;
+  /** toon-sets: unsharp mask before the tone curve (0 = off, the default; 0.3-0.6 matches the references' crisp
+   *  texture edges, measured as acutance by toon-sets/tools/qc_sets.py) */
+  sharpen?: number;
 }
 
 export const DEFAULT_GRADE: Grade = { exposure: 1, lift: 0.06, gain: 1, sat: 1, warm: 0, flash: 0, contrast: 1 };
@@ -187,11 +190,12 @@ export class Core {
         uGamma: { value: 1 },
         uLiftTint: { value: new THREE.Vector3(1, 1, 1) },
         uMix: { value: 1 },
+        uSharpen: { value: 0 },
       },
       vertexShader: quadVert,
       fragmentShader: /* glsl */ `
         uniform sampler2D tAcc; uniform vec2 uOut;
-        uniform float uExposure; uniform float uLift; uniform float uGain; uniform float uSat; uniform float uWarm; uniform float uFlash; uniform float uContrast; uniform vec3 uLiftTint; uniform float uGamma; uniform float uMix;
+        uniform float uExposure; uniform float uLift; uniform float uGain; uniform float uSat; uniform float uWarm; uniform float uFlash; uniform float uContrast; uniform vec3 uLiftTint; uniform float uGamma; uniform float uMix; uniform float uSharpen;
         varying vec2 vUv;
         vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
         vec3 toSRGB(vec3 c) { return mix(c * 12.92, 1.055 * pow(max(c, vec3(0.0001)), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
@@ -200,6 +204,12 @@ export class Core {
           vec2 o = uOut * 0.25;
           vec3 c = 0.25 * (texture2D(tAcc, vUv + vec2(-o.x, -o.y)).rgb + texture2D(tAcc, vUv + vec2(o.x, -o.y)).rgb
                          + texture2D(tAcc, vUv + vec2(-o.x, o.y)).rgb + texture2D(tAcc, vUv + vec2(o.x, o.y)).rgb);
+          if (uSharpen > 0.0) {
+            vec2 q = uOut * 1.5;
+            vec3 bl = 0.25 * (texture2D(tAcc, vUv + vec2(-q.x, -q.y)).rgb + texture2D(tAcc, vUv + vec2(q.x, -q.y)).rgb
+                            + texture2D(tAcc, vUv + vec2(-q.x, q.y)).rgb + texture2D(tAcc, vUv + vec2(q.x, q.y)).rgb);
+            c = max(c + (c - bl) * uSharpen, vec3(0.0));
+          }
           c = aces(max(c, vec3(0.0)) * uExposure);
           c = toSRGB(c);
           c = clamp((c - 0.5) * uContrast + 0.5, 0.0, 1.0);
@@ -345,6 +355,7 @@ export class Core {
       fm.uFlash.value = gg.flash;
       fm.uContrast.value = gg.contrast;
       fm.uGamma.value = gg.gamma ?? 1;
+      fm.uSharpen.value = gg.sharpen ?? 0;
       const lt = gg.liftTint ?? [1, 1, 1];
       fm.uLiftTint.value.set(lt[0], lt[1], lt[2]);
       this.finalQuad.render(r);

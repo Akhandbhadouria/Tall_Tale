@@ -52,6 +52,52 @@ on purpose (the user's choice: voice unchanged). The picture targets above don't
 | `films/shadow/shade.ts` | a character's ground shadow drawn from its own canvas: lie, rise (`rise`), slide (`at`), shrink (`scale`), face the camera as it stands (`cam`) |
 | `films/shadow/world.ts` | two full sets (a lab, a town square), `sign()` for in-world text, props that animate (lever, bulbs, jars, pigeons) |
 | `films/shadow/looks.ts` | `SQUARE`, `LAB`, `LAB_RUN`, `SQUARE_DUSK`, `LAB_NIGHT`, film-wide `TRIM` |
+| `engine/sets/` | **toon-sets** (the background standard, Dec 2026 default; `.agents/skills/toon-sets/SKILL.md`): `surface()` painters (metal, checker, mud, strata, cliff, carpet, quilt, perforated, concrete, asphalt, canvas, bark, wicker + paint.ts's), `PaintedSky`, `Planet`, props (`rbox`, `scatter`, `sandbagWall`, `crate`, `barrel`, `sign`, `decal`, `wire`, `poleLine`, `barbedWire`, `pipe`), `Screen`, `Skyline` (city, ruins, industrial, forest, hills, mesa), `SmokeColumn`, `Sparkles`, rigs (`HARD_DAY` … `SPACE`), height fog, `terrain`, four recipes (trench, station, street, orbit) |
+| `films/setlab/` | the toon-sets test bench: every recipe, camera and rig; render its stills and run `qc_sets.py` |
+| `engine/motion.ts` | **body mechanics** (Dec 2026 default): `travel` (walk/run with leg phase from distance, bounce, lean, counter-swinging arms, eased start and settle), `jump` (anticipation, stretch, air, landing squash, recovery), `sit`, `gestureTrack` (spring-eased arm keys, the hand trailing the elbow; `wave`, `beat`, `clap`, `thumbs`, `facepalm` + every `Arms`), `faceTrack` (expression keys behind a blink, head pop, emanata ramp), `speak`/`syllables` (mouth and nods from syllables), `listen`, `idle` (breathing, weight shift, head drift, seeded blinks), `compose` |
+| `engine/framing.ts` | **the Shorts safe-area guard**: `fit(cam, actors, 'full'\|'medium'\|'close')` dollies back along the aim until feet/hips/chest-to-hat sit inside SAFE (6 % left, 13 % right, 8 % top, 15 % bottom); `occluded()` names anything between the lens and a face; `report()` logs `[framing]` lines (`stills.mjs`/`render.mjs --log`) |
+| `films/movelab/` | the movement test bench (20 s): idle, walk, run, jump, sit/stand, gestures, expressions, talk, wave, with the guard on |
+
+## Sets: reference-grade backgrounds (default, Dec 2026)
+Every film's world follows `.agents/skills/toon-sets/SKILL.md`. The template `films/main` is wired for it: `PaintedSky`
+in place of `Sky`, height fog, each `Look` carrying `paint`, `hfog`/`hfogTop` and a `far` tint, `World` returning
+`far` (Skyline silhouettes) and `update(t)`, grades absolute in the reference bands (no `TRIM`). In short: painted
+and bevelled everything, one hard key with near-black shadows, glowing practicals, three depth layers with the far
+one in the haze, a painted sky per story beat, 6–15 story props with signs for the key nouns, one wet or glossy
+surface, something moving. Gate: `qc_sets.py` on stills before the full render. Worked example:
+`projects/the-bridge-trap-v3` (a red-rock canyon with two building sites; QC 10/15 → 14/15 against V2's sets).
+
+## Movement: every body part moves on its own (default, Dec 2026)
+A character is never moved as one still picture. In `act()`, build each actor's pose with `engine/motion.ts` and pass
+it to `put()`; `alive()` adds `idle()` underneath (breathing, weight shift, head drift, blinks) to every pose.
+- **Getting somewhere:** `travel(t, {from, to, t0, t1, gait}, camRight)` gives the position and the pose (walk 1.15 m
+  or run 2.0 m a stride, so feet don't skate). Never slide a standing figure.
+- **Jumps, falls, sits:** `jump()` (lift its `y` onto the feet), `sit(k)` with the feet just in front of the seat.
+- **Arms:** `gestureTrack(t, [[time, gesture], ...])` springs between gestures; a talker gets `beat` on the stresses.
+- **Faces:** `faceTrack(t, [[time, face], ...])` changes behind a blink with a head pop; a reaction close-up after a
+  shock gets `shock` → `worried`/`cry` keys, not one held face.
+- **Speech:** the narrator is the only voice, but a character a line is about reacts: `listen()` nods at phrase ends;
+  `speak(t, syllables(...))` only in a scene written as dialogue.
+- Merge with `compose(base, idle, travel.pose, gestures, face, ...)`: dip/lean/tilt/turn add, the rest last-wins.
+Test bench: `films/movelab` (render: `node scripts/render.mjs --id MoveLab --name dummy --log out/movelab/framing.log`).
+The template (`films/main`) already shows each one: a gesture and a nod (wide), a face change (close-up), a `travel`
+walk with a pointing arrival (low angle) and a `jump` (pull back). Worked example on a full story:
+`projects/the-bridge-trap-v3` (REVISIONS.md, "movement + framing"): walks in, hops, a head shake, nods, a fright jump,
+knees giving way, a jump for joy.
+
+## Framing: zoomed out for 9:16, nobody cut off (default, Dec 2026)
+Every template shot runs the guard (`engine/framing.ts`) after `act()`: the camera dollies straight back along its aim
+until each subject's required points are inside the Shorts safe area, smoothed over ±0.3 s so it eases out ahead of
+a jump or a raised arm. Per shot: `fit: 'full'` (feet to hat: walks, runs, jumps, two-shots), `'medium'` (hips to
+hat: the default), `'close'` (chest to hat: reactions; never tighter), or `false` for an insert or a deliberate crop;
+`subjects: (t) => [...]` when only some of the cast must stay in (an entrance may cross the edge). Start shots wider
+than before: a close-up is fov 40–44 at 1.6–1.9 m from the face, not 1.3 m; a pull over ~1.6 in the log means the
+shot is set too tight. Gate before the full render: stills with `--log out/framing.log`, then
+`grep -E "margin=-|OCCLUDED|FORCED" out/framing.log` must print nothing (a face behind a cable, a post or a wall is
+fixed by moving the camera or the prop, never by accepting it). The guard never dollies a camera under the ground: a
+low camera pulls back level at 0.25 m. A shot that pushes into an object (a screen, a map) on purpose drops its
+subjects for the push (`subjects: (t) => t < X ? ['maya'] : []`); an entrance from the edge is not held until the
+character arrives.
 
 ## The subscribe outro (every film, automatic)
 `render` / `mux` append the channel's outro (kit `src/films/outro/`: the schoolboy and the chief on a starry stage,

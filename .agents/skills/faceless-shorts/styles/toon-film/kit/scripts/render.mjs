@@ -4,6 +4,7 @@
 // folder under out/ (default: the id in lower case, the film's folder under src/films/ by convention).
 // quality 1 renders each shot's motion blur (slower); 0 is one subframe a frame. Measure at scale 1: half-size
 // drafts look brighter and sharper than the real thing. --from/--to render a frame range (30 fps) for a quick look.
+// --log <file>: write the page's [framing] lines (engine/framing.ts) to a file, one per frame, for checking clipping.
 // The first render downloads Remotion's headless browser (about 130 MB) once.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -32,6 +33,8 @@ try {
   const to = opt('--to', null);
   const t0 = Date.now();
   let last = -1;
+  const logFile = opt('--log', null);
+  if (logFile) fs.writeFileSync(logFile, '');
   await renderMedia({
     serveUrl,
     composition,
@@ -42,6 +45,7 @@ try {
     chromiumOptions,
     concurrency: Number(opt('--concurrency', 2)),
     timeoutInMilliseconds: 180000,
+    onBrowserLog: logFile ? (l) => { if (String(l.text).startsWith('[framing]')) fs.appendFileSync(logFile, l.text + '\n'); } : undefined,
     frameRange: from !== null ? [Number(from), Number(to ?? composition.durationInFrames - 1)] : null,
     onProgress: ({ progress }) => {
       const p = Math.floor(progress * 20);

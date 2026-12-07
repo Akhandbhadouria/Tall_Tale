@@ -74,8 +74,15 @@ export interface Pose {
   armsFrom?: Arms;
   armsK?: number;
   walk?: number; // walk cycle phase in cycles; undefined = standing
-  /** toon only: a leg pose other than standing or walking (sit, jump, crouch, wide) */
-  legs?: 'sit' | 'jump' | 'crouch' | 'wide';
+  /** toon only: a leg pose other than standing or walking (sit, jump, crouch, wide); 'walk'/'run' use `walk` as phase */
+  legs?: 'sit' | 'jump' | 'crouch' | 'wide' | 'walk' | 'run' | 'lunge';
+  /** toon only (motion.ts): raw arm points [elbow x, elbow y, hand x, hand y] in the toon's coordinates (x from the
+   *  torso's centre line, side-signed: the left arm's x are negative), overriding `arms` for that side */
+  armL?: number[];
+  armR?: number[];
+  /** toon only (motion.ts): the body sinks this many toon px over planted feet (breathing, the walk's bounce, a jump's
+   *  anticipation, a landing); the knees bend to take it */
+  dip?: number;
   blink?: boolean;
   emanata?: number; // 0..1
   soot?: number; // 0..1: blackened by the blast
@@ -103,6 +110,32 @@ const HEAD_R = 150;
 const HEAD_Y = 318;
 const T_TOP = 452;
 const T_BOT = 690;
+
+/** The toon arm poses as [elbow x, elbow y, hand x, hand y] (toon coordinates, side-signed; shoulders at y ~382, the
+ *  head's centre 186). motion.ts eases between these and its own (wave, swing, pump). */
+export function armPoints(side: number, a: Arms, ph = 0): number[] {
+  const down = [86, 494, 119, 597];
+  const sd = (q: number[]) => [side * q[0], q[1], side * q[2], q[3]];
+  switch (a) {
+    case 'hips': return sd([165, 470, 100, 575]);
+    case 'point': return side > 0 ? [150, 365, 238, 335] : sd(down);
+    case 'up': return sd([150, 280, 178, 150]);
+    case 'flail': {
+      const w = Math.sin(ph * Math.PI * 2 * 3 + side) * 0.6;
+      return sd([155, 330, 178 + 30 * w, 205 + 80 * w]);
+    }
+    case 'raise': return side < 0 ? [-182, 330, -205, 192] : sd(down);
+    case 'hammer': {
+      const w = Math.sin(ph * Math.PI * 2);
+      return side > 0 ? [150, 400, 150 + 40 * w, 320 - 80 * w] : sd(down);
+    }
+    case 'coin': return side > 0 ? [150, 450, 120, 365] : [-110, 460, -55, 520];
+    case 'cross': return sd([80, 480, -40, 470]);
+    case 'shrug': return sd([150, 450, 170, 380]);
+    case 'belly': return sd([125, 480, 50, 540]);
+    default: return sd(down);
+  }
+}
 
 const vert = /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 
@@ -200,6 +233,31 @@ export class Actor {
     this.mesh.scale.x = flip ? -1 : 1;
     this.mesh.visible = true;
     this.blob.visible = true;
+  }
+
+  /** Turn to face a camera position again (after the framing guard moves the camera). */
+  faceCamera(camPos: THREE.Vector3) {
+    const p = this.mesh.position;
+    this.mesh.rotation.set(0, Math.atan2(camPos.x - p.x, camPos.z - p.z), 0);
+  }
+
+  /** World points that must stay in frame (framing.ts): feet, hips, chest, head, hat top, eyes. The drawing reaches
+   *  up to ~0.3 of its plane width either side of centre; a hat adds ~0.12 of the plane height over the crown. */
+  bounds() {
+    const h = this.height, w = h * (W / H);
+    const crown = h * ((FEET - (HEAD_Y - HEAD_R)) / H);
+    const hat = (this.spec.toon as { hat?: string } | undefined)?.hat;
+    const hatTop = hat && hat !== 'none' ? Math.min(h * 0.97, crown + h * 0.12) : crown + h * 0.02;
+    this.mesh.updateMatrixWorld();
+    const P = (x: number, y: number) => new THREE.Vector3(x, y, 0).applyMatrix4(this.mesh.matrixWorld);
+    return {
+      feet: [P(-w * 0.2, 0), P(w * 0.2, 0)],
+      hips: [P(-w * 0.3, h * 0.38), P(w * 0.3, h * 0.38)],
+      chest: [P(-w * 0.3, h * 0.55), P(w * 0.3, h * 0.55)],
+      head: [P(-w * 0.3, crown - h * 0.12), P(w * 0.3, crown - h * 0.12), P(0, crown - h * 0.25)],
+      top: [P(0, hatTop)],
+      eyes: P(0, crown - h * 0.14),
+    };
   }
 
   hide() {
@@ -1141,32 +1199,12 @@ export class Actor {
     const arms = p.arms ?? 'down';
     const ph = p.phase ?? 0;
     // elbow x, y then hand x, y, relative to the torso's centre line (toon coordinates: shoulders at y 382, head centre 186)
-    const pts = (side: number, a: Arms): number[] => {
-      const down = [86, 494, 119, 597];
-      const sd = (q: number[]) => [side * q[0], q[1], side * q[2], q[3]];
-      switch (a) {
-        case 'hips': return sd([165, 470, 100, 575]);
-        case 'point': return side > 0 ? [150, 365, 238, 335] : sd(down);
-        case 'up': return sd([150, 280, 178, 150]);
-        case 'flail': {
-          const w = Math.sin(ph * Math.PI * 2 * 3 + side) * 0.6;
-          return sd([155, 330, 178 + 30 * w, 205 + 80 * w]);
-        }
-        case 'raise': return side < 0 ? [-182, 330, -205, 192] : sd(down);
-        case 'hammer': {
-          const w = Math.sin(ph * Math.PI * 2);
-          return side > 0 ? [150, 400, 150 + 40 * w, 320 - 80 * w] : sd(down);
-        }
-        case 'coin': return side > 0 ? [150, 450, 120, 365] : [-110, 460, -55, 520];
-        case 'cross': return sd([80, 480, -40, 470]);
-        case 'shrug': return sd([150, 450, 170, 380]);
-        case 'belly': return sd([125, 480, 50, 540]);
-        default: return sd(down);
-      }
-    };
+    const pts = (side: number, a: Arms): number[] => armPoints(side, a, ph);
     const k = p.armsFrom !== undefined ? clamp01(p.armsK ?? 1) : 1;
     const e = k * k * (3 - 2 * k);
     const arm = (side: number) => {
+      const raw = side < 0 ? p.armL : p.armR;
+      if (raw) return raw;
       const b = pts(side, arms);
       if (e >= 1) return b;
       const a0 = pts(side, p.armsFrom!);
@@ -1183,6 +1221,7 @@ export class Actor {
       armR: arm(1),
       coin: arms === 'coin',
       legs: p.legs ?? (p.walk !== undefined ? 'walk' : 'stand'),
+      bob: p.dip ?? 0,
       phase: (p.walk ?? 0) * Math.PI * 2,
       headTilt: ((p.tilt ?? 0) * 180) / Math.PI,
       emanata: p.emanata ?? 0,

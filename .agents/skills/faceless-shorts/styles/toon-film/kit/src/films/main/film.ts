@@ -7,7 +7,9 @@
 import * as THREE from 'three';
 import { Core, DEFAULT_GRADE, Grade } from '../../engine/core';
 import { Actor, Pose } from '../../engine/cast';
-import { Sky } from '../../engine/sky';
+import { compose, faceTrack, gestureTrack, idle, jump, listen, travel } from '../../engine/motion'; // body mechanics: travel, jump, sit, gestureTrack, faceTrack, speak (STYLE.md, "Movement")
+import { check, dolly, fit, FitKind, occluded, report } from '../../engine/framing'; // the safe-area guard (STYLE.md, "Framing")
+import { adoptHeightFog, HFOG, installHeightFog, PaintedSky } from '../../engine/sets'; // toon-sets: .agents/skills/toon-sets/SKILL.md
 import { easeInOutCubic, easeInOutSine, easeOutCubic, lerp, noise1, remap, smoothstep } from '../../engine/util';
 import { Word } from '../../types';
 import { buildWorld, LAMP, MARK, MOON_SKY, World } from './world';
@@ -38,6 +40,12 @@ export interface Shot {
   focus?: (t: number) => number; // a focus distance override, metres
   part?: (t: number) => Shot; // set by join(): the part on screen at t, for its look, action, lens and handheld
   mix?: (t: number) => { A: Shot; B: Shot; k: number } | null; // set by join(): inside the move, both parts and how far along
+  /** the framing guard (engine/framing.ts): what of each subject must stay inside the Shorts safe area. 'full' feet
+   *  to hat, 'medium' hips to hat, 'close' chest to hat (the default: 'medium'); false turns it off (an insert, a
+   *  deliberate crop). The camera dollies straight back along its aim until it fits. */
+  fit?: FitKind | false;
+  /** who the guard holds in frame (default: everyone placed); anyone else may cross the edge as an entrance */
+  subjects?: (t: number) => string[];
 }
 
 // ---------------------------------------------------------------- joins: two shots as one camera move
@@ -186,26 +194,35 @@ function shots(L: Look): Shot[] {
         const k = easeInOutSine(remap(t, a, b));
         return { pos: drift(V(5.6, 3.1, 8.6).lerp(V(2.6, 1.55, 6.3), k), t), tgt: V(1.0, 2.6, 0).lerp(V(0.3, 1.25, 1.3), k), fov: lerp(54, 44, k) };
       },
-      act: (t, f) => f.put('host', MARK, { face: FACES[i % FACES.length], arms: ARMS[i % ARMS.length], armsFrom: 'down', armsK: smoothstep(a, a + 0.4, t), turn: 0.3, look: 0.4 }),
+      // motion.ts: a gesture that springs in, a nod at the line's end
+      act: (t, f) => f.put('host', MARK, compose({ face: FACES[i % FACES.length], turn: 0.3, look: 0.4 }, gestureTrack(t, [[a - 1, 'down'], [a + 0.1, ARMS[i % ARMS.length]!]]), listen(t, [b - 0.7], i))),
     }),
     (a, b, i) => ({
-      id: `close-up ${i}`, a, b, look: L, aperture: 4, shutterMax: 0.25,
+      id: `close-up ${i}`, a, b, look: L, aperture: 4, shutterMax: 0.25, fit: 'close', // a reaction: chest to hat, never tighter
       cam: (t) => ({ pos: move(t, a, b, HEAD.clone().add(V(1.55, 0.05, 1.55)), HEAD.clone().add(V(1.32, 0.02, 1.32)), easeInOutSine), tgt: HEAD.clone().add(V(0, -0.14, 0)), fov: 40 }),
-      act: (t, f) => f.put('host', MARK, { face: FACES[i % FACES.length], arms: ARMS[i % ARMS.length], armsFrom: 'hips', armsK: smoothstep(a, a + 0.4, t), turn: -0.2, talk: mouth(t) }),
+      // motion.ts: the expression changes behind a blink half way through (a reaction, not one held face)
+      act: (t, f) => f.put('host', MARK, compose({ face: FACES[i % FACES.length], turn: -0.2, talk: mouth(t) }, faceTrack(t, [[a, FACES[i % FACES.length]], [(a + b) / 2, FACES[(i + 2) % FACES.length]]], i), gestureTrack(t, [[a - 1, 'hips'], [a + 0.1, ARMS[i % ARMS.length]!]]))),
     }),
     (a, b, i) => ({
-      id: `low angle ${i}`, a, b, look: L, hand: 1.4,
+      id: `low angle ${i}`, a, b, look: L, hand: 1.4, fit: 'full', // movement: feet to hat
       cam: (t) => ({ pos: move(t, a, b, V(-1.9, 0.45, 5.0), V(-1.4, 0.5, 4.7)), tgt: move(t, a, b, MARK.clone().lerp(LAMP, 0.4).setY(1.7), LAMP.clone().lerp(WALK_TO, 0.35).setY(2.2)), fov: 54 }),
+      // motion.ts travel(): legs stepping at the speed the body moves (no sliding), arms swinging, a bounce on each
+      // step, a lean into the walk, a settle on arrival; then a pointing gesture springs in
       act: (t, f) => {
-        const k = easeInOutSine(remap(t, a + 0.2, b - 0.2));
-        const walking = k > 0 && k < 1;
-        f.put('host', MARK.clone().lerp(WALK_TO, k), { face: FACES[i % FACES.length], arms: 'point', armsFrom: 'down', armsK: smoothstep(b - 0.5, b - 0.1, t), walk: walking ? t * 1.7 : undefined, turn: 0.5 });
+        const right = V(1, 0, 0).applyQuaternion(f.core.camera.quaternion);
+        const m = travel(t, { from: MARK, to: WALK_TO, t0: a + 0.2, t1: b - 0.6 }, right, 1.5);
+        const face = { face: FACES[i % FACES.length], turn: 0.5 } as Pose;
+        f.put('host', m.pos, m.moving ? compose(face, m.pose) : compose(face, m.pose, gestureTrack(t, [[a, 'down'], [b - 0.55, 'point']])));
       },
     }),
     (a, b, i) => ({
       id: `pull back ${i}`, a, b, look: L, hand: 0.5,
       cam: (t) => ({ pos: move(t, a, b + 0.4, V(4.2, 1.6, 7.0), V(5.2, 3.4, 12.0), easeOutCubic), tgt: move(t, a, b + 0.4, V(2.1, 1.7, 1.8), V(1.2, 2.9, -1.0), easeOutCubic), fov: 50 }),
-      act: (t, f) => f.put('host', WALK_TO, { face: FACES[i % FACES.length], arms: 'up', armsFrom: 'point', armsK: smoothstep(a, a + 0.35, t), turn: 0.2 }),
+      // motion.ts jump(): anticipation, take-off, air, landing squash, recovery (lift its y onto the feet)
+      act: (t, f) => {
+        const j = jump(t, a + 0.3, { height: 0.35, air: 0.4 });
+        f.put('host', WALK_TO.clone().setY(j?.y ?? 0), compose({ face: FACES[i % FACES.length], turn: 0.2 }, gestureTrack(t, [[a - 1, 'point'], [a + 0.1, 'up']]), j?.pose));
+      },
     }),
   ];
   const S: Shot[] = LINES.map((ln, i) => setups[i % setups.length](i === 0 ? W.open : ln.s - 0.05, i + 1 < LINES.length ? LINES[i + 1].s - 0.05 : W.end, i));
@@ -239,7 +256,7 @@ export class Film {
   core: Core;
   scene = new THREE.Scene();
   world: World;
-  sky = new Sky();
+  sky = new PaintedSky(); // toon-sets: the painterly sky (Sky's uniforms + .paint(look.paint))
   cast: Record<Who, Actor>;
   hemi = new THREE.HemisphereLight();
   key = new THREE.DirectionalLight('#ffffff', 1);
@@ -258,6 +275,7 @@ export class Film {
 
   private constructor(canvas: HTMLCanvasElement, o: { width: number; height: number; scale: number }, mode: Mode) {
     this.core = new Core(canvas, o);
+    installHeightFog(); // toon-sets: fog thicker near the ground (Look.hfog)
     this.shots = shots(LOOKS[mode]);
     this.trim = TRIM[mode];
     this.env = skyLight(this.core.renderer);
@@ -282,6 +300,7 @@ export class Film {
       s.add(a.mesh, a.blob);
       a.hide();
     }
+    adoptHeightFog(s);
     this.core.collect(s); // last: every mesh built so far gets its normal material for the ink pass
   }
 
@@ -293,18 +312,16 @@ export class Film {
     this.placed.add(who);
   }
 
-  /** Nobody is ever still: a slow sway, breathing and a blink every 3.2 s, each actor on his own phase. */
+  /** Nobody is ever still: breathing, a weight shift, a drifting head and blinks (motion.ts idle), each on its own seed. */
   private alive(who: Who, pose: Pose): Pose {
-    const T = this.curT;
-    const ph = 1.7 * (Object.keys(this.cast).indexOf(who) + 1);
+    // engine/motion.ts idle(): breathing over planted feet, a weight shift, a drifting head and seeded blinks, each
+    // actor on its own seed. Walking, running, jumping, sitting, gestures and faces over time: build them in act()
+    // with motion.ts (travel, jump, sit, gestureTrack, faceTrack, speak) and pass the composed pose to put()
+    const seed = 1 + Object.keys(this.cast).indexOf(who) * 3;
     const closed = pose.face === 'laugh' || pose.face === 'sleepy' || pose.face === 'blow';
-    return {
-      ...pose,
-      tilt: (pose.tilt ?? 0) + 0.05 * Math.sin(T * 1.6 + ph) + 0.02 * Math.sin(T * 3.3 + 2 * ph),
-      lean: (pose.lean ?? 0) + 0.02 * Math.sin(T * 1.05 + 3 * ph),
-      bob: (pose.bob ?? 0) + 2.5 * Math.sin(T * 2.3 + ph),
-      blink: pose.blink || (!closed && (T + ph * 0.61) % 3.2 < 0.09),
-    };
+    const life = idle(this.curT, seed, pose.walk !== undefined || pose.legs ? 0.4 : 1);
+    if (closed) life.blink = false;
+    return compose(pose, life);
   }
 
   /** The shots on screen at t and their weights (two during a dissolve). */
@@ -353,6 +370,10 @@ export class Film {
     u.uCloudCol.value.set(k.cloudCol);
     [u.uClouds.value, u.uStars.value, u.uMoon.value, u.uBands.value, u.uRanges.value] = [k.clouds, k.stars, k.moon, k.bands, 0];
     this.sky.mesh.position.copy(cam.pos); // the dome follows the camera: it's at infinity
+    this.sky.paint(look.paint); // toon-sets: clouds, sun glow, horizon haze, stars per look
+    HFOG.k.value = look.hfog;
+    HFOG.top.value = look.hfogTop;
+    for (const f of this.world.far) f.setTint(look.far.sil, look.fog, look.far.k, look.far.windows); // the far layer sits in the haze
     // the set's practicals (YOURS: whatever your set lights up)
     const w = this.world;
     w.lampLight.intensity = 10 * look.lamp; // decay 2 (world.ts): it pools on the wall and the cobbles, the rest stays blue
@@ -409,7 +430,23 @@ export class Film {
     this.curT = t;
     p.act?.(t, this);
     for (const k of Object.keys(this.cast) as Who[]) if (!this.placed.has(k)) this.cast[k].hide();
+    // the framing guard: dolly back until the subjects sit inside the Shorts safe area, smoothed over +-0.3 s so the
+    // camera eases out ahead of a jump or a raised arm, then turn the cast to the moved lens
+    if (!tc && p.fit !== false) {
+      const pull = this.pullAt(shot, t);
+      if (pull > 1.0005) {
+        cam.pos = dolly(cam, pull).pos; // never under the ground
+        this.aim(this.core.camera, cam);
+        for (const k of this.placed) this.cast[k].faceCamera(cam.pos);
+      }
+      if (this.redraw) {
+        const subj = this.subjectsOf(p, t);
+        const r = check(cam, subj.map((k) => this.cast[k]), p.fit ?? 'medium', this.core.W / this.core.H);
+        report(t, p.id, { pull, forced: pull >= 2.55, m: r.m, edge: r.edge }, occluded(cam, this.scene, subj.map((k) => this.cast[k])), subj);
+      }
+    }
     this.sky.mat.uniforms.uTime.value = t; // the clouds drift
+    this.world.update(t); // toon-sets: everything that moves in the set (smoke, water, screens, dust)
     this.setLook(p.look, cam);
     this.scene.updateMatrixWorld();
     this.core.view(this.scene, weight, {
@@ -421,6 +458,42 @@ export class Film {
       focus: p.focus ? p.focus(t) : cam.pos.distanceTo(cam.tgt),
       aperture: p.aperture ?? 0,
     });
+  }
+
+  private subjectsOf(p: Shot, t: number): Who[] {
+    const all = [...this.placed];
+    return p.subjects ? (p.subjects(t) as Who[]).filter((k) => this.placed.has(k)) : all;
+  }
+  /** How far the guard pulls the camera back at t: the widest pull needed within +-0.3 s (inside the same part),
+   *  tapering, so the move starts early and never jerks. Runs the shot's act without drawing. */
+  private pullAt(shot: Shot, t: number) {
+    const keepRedraw = this.redraw;
+    const keepT = this.curT;
+    this.redraw = false;
+    let best = 1;
+    for (let d = -0.3; d <= 0.301; d += 0.1) {
+      const tt = Math.max(shot.a, Math.min(shot.b - 1e-3, t + d));
+      const p = shot.part ? shot.part(tt) : shot;
+      if (p.fit === false) continue;
+      const c = handheld(shot.cam(tt), tt, p.hand ?? 1);
+      this.aim(this.core.camera, c);
+      this.placed.clear();
+      this.curT = tt;
+      p.act?.(tt, this);
+      const subj = this.subjectsOf(p, tt);
+      const r = fit(c, subj.map((k) => this.cast[k]), p.fit ?? 'medium', this.core.W / this.core.H);
+      const w = Math.abs(d) / 0.3;
+      best = Math.max(best, r.pull * (1 - 0.3 * w) + 0.3 * w);
+    }
+    // put the frame's own state back
+    this.redraw = keepRedraw;
+    this.curT = keepT;
+    const c = handheld(shot.cam(t), t, (shot.part ? shot.part(t) : shot).hand ?? 1);
+    this.aim(this.core.camera, c);
+    this.placed.clear();
+    const p = shot.part ? shot.part(t) : shot;
+    p.act?.(t, this);
+    return best;
   }
 
   /** The look at t: a plain shot's own; inside a join's move, the two parts' looks blended (numbers, colours,
