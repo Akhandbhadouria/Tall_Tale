@@ -5,5 +5,6 @@ import { mill } from './mill';
 import { starterDay, starterNight } from './starter';
 import { shadow } from './shadow';
 import { main } from './main';
+import { outro } from './outro';
 
-export const FILMS: FilmDef[] = [main, shadow, mill, starterDay, starterNight];
+export const FILMS: FilmDef[] = [main, shadow, mill, starterDay, starterNight, outro];

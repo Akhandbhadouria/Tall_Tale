@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { clamp01, rng } from './util';
 import { drawTestToon } from './toon';
 
-export type Face = 'neutral' | 'smug' | 'determined' | 'angry' | 'laugh' | 'shock' | 'worried' | 'blow' | 'smirk' | 'sleepy';
+export type Face = 'neutral' | 'smug' | 'determined' | 'angry' | 'laugh' | 'shock' | 'worried' | 'blow' | 'smirk' | 'sleepy' | 'happy' | 'cry' | 'sad' | 'panic' | 'proud';
 export type Hat = 'flatcap' | 'tophat' | 'cap' | 'beanie' | 'none';
 export type Arms = 'down' | 'hips' | 'point' | 'up' | 'lantern' | 'cross' | 'hammer' | 'blow' | 'belly' | 'flail' | 'coin' | 'shrug' | 'grope' | 'fan' | 'cough' | 'raise' | 'hang' | 'match' | 'knock';
 
@@ -74,6 +74,8 @@ export interface Pose {
   armsFrom?: Arms;
   armsK?: number;
   walk?: number; // walk cycle phase in cycles; undefined = standing
+  /** toon only: a leg pose other than standing or walking (sit, jump, crouch, wide) */
+  legs?: 'sit' | 'jump' | 'crouch' | 'wide';
   blink?: boolean;
   emanata?: number; // 0..1
   soot?: number; // 0..1: blackened by the blast
@@ -1180,7 +1182,7 @@ export class Actor {
       armL: arm(-1),
       armR: arm(1),
       coin: arms === 'coin',
-      legs: p.walk !== undefined ? 'walk' : 'stand',
+      legs: p.legs ?? (p.walk !== undefined ? 'walk' : 'stand'),
       phase: (p.walk ?? 0) * Math.PI * 2,
       headTilt: ((p.tilt ?? 0) * 180) / Math.PI,
       emanata: p.emanata ?? 0,

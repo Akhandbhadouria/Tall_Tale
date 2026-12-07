@@ -68,6 +68,7 @@ Read `.agents/skills/faceless-shorts/styles/toon-film/STYLE.md` in full, then th
   **Dress every character for the story** (STYLE.md, "Wardrobe"): a real garment `pattern`, `sleeve`s, a collar or
   tie, a role hat, and one story detail (paint splats, epaulettes, sash, badge), true to the place and era. Replace the template's one-shot-per-line list.
   Join most line changes into camera moves (`joinAt`) for 12–19 cuts a minute; every shot moves.
+- The subscribe outro is appended automatically at render (`tools/build_outro.py`, cached); don't write it into the story.
 - Effects on words in `sfx.json` (`{"word": "...", "n": 0, "type": "whoosh"}`), sparse.
 - Boss & Assistant: draw the series cast with `toon` looks matching `series/boss-and-assistant/cast.js`.
 

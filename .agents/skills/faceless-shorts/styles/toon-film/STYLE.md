@@ -53,6 +53,13 @@ on purpose (the user's choice: voice unchanged). The picture targets above don't
 | `films/shadow/world.ts` | two full sets (a lab, a town square), `sign()` for in-world text, props that animate (lever, bulbs, jars, pigeons) |
 | `films/shadow/looks.ts` | `SQUARE`, `LAB`, `LAB_RUN`, `SQUARE_DUSK`, `LAB_NIGHT`, film-wide `TRIM` |
 
+## The subscribe outro (every film, automatic)
+`render` / `mux` append the channel's outro (kit `src/films/outro/`: the schoolboy and the chief on a starry stage,
+a giant SUBSCRIBE button, the smack, the click, confetti) after the story. `tools/build_outro.py` records its three
+lines, times them, renders it once and caches `kit/out/outro/outro_final.mp4`; it rebuilds itself when the scene's
+files change (`--force` to rebuild anyway). Skip for one film with `--no-outro` or script.json `"outro": false`.
+Measure stage numbers include the outro's 11.7 s.
+
 ## Wardrobe: every character is dressed for the story (default, Dec 2026)
 No plain blobs. Every cast member gets a full `toon` look built from real clothes, chosen for who they are in this
 story and where it happens (worked example: `projects/cow-eyes`, a Botswana village):

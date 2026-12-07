@@ -10,7 +10,8 @@ Stages:
   sheet   - Contact sheet of stills every --step s -> review/<slug>_sheet.jpg (read it before the full render)
   mix     - data/mix.wav (+ data/mix_hi.wav) at -14.2 LUFS, as Tall Tale (script.json "music": bed|tension|bounce|none|file)
   render  - Full render (motion blur, 1080x1920) -> renders/video_only.mp4, then mux -> renders/<slug>.mp4 (or _dual)
-  mux     - Mux an existing renders/video_only.mp4 with the mixes
+            and the channel's subscribe outro appended (tools/build_outro.py; --no-outro or script.json "outro": false)
+  mux     - Mux an existing renders/video_only.mp4 with the mixes (+ the outro, as render)
   measure - reverse-video measure of the final MP4 vs the reference channel (review/measure_NN/compare.md)
   compact - As Tall Tale: keep the MP4 + 192k .m4a mixes, drop WAV/cache intermediates (only with the user's OK)
   all     - audio -> words -> check -> mix -> sheet -> render
@@ -105,6 +106,36 @@ def do_render(proj: pathlib.Path, comp: str, crf: int):
     tt.do_mux(proj, crf)
 
 
+def append_outro(proj: pathlib.Path, crf: int):
+    """Put the channel's subscribe outro (Kid 1 and the chief, tools/build_outro.py) after the story, in the same MP4.
+    Built once and cached; a project opts out with script.json "outro": false."""
+    try:
+        if json.loads((proj / "script.json").read_text(encoding="utf-8")).get("outro", True) is False:
+            print("OUTRO: off for this project (script.json \"outro\": false)")
+            return
+    except FileNotFoundError:
+        pass
+    final = tt.final_mp4(proj)
+    streams = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", str(final)],
+                             capture_output=True, text=True, check=True).stdout.split()
+    if len(streams) != 1:
+        print(f"OUTRO: skipped ({len(streams)} audio tracks: the outro is English only)")
+        return
+    tt.run([sys.executable, ROOT / "tools" / "build_outro.py"], ROOT)  # a no-op when the cached outro is current
+    outro = ROOT / ".agents/skills/faceless-shorts/styles/toon-film/kit/out/outro/outro_final.mp4"
+    tmp = final.with_name(final.stem + ".with_outro.mp4")
+    norm = "fps=30,scale=1080:1920,setsar=1,format=yuv420p"
+    aud = "aresample=48000,aformat=channel_layouts=stereo"
+    tt.run(["ffmpeg", "-y", "-v", "error", "-i", final, "-i", outro, "-filter_complex",
+            f"[0:v]{norm}[v0];[1:v]{norm}[v1];[0:a]{aud}[a0];[1:a]{aud}[a1];[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]",
+            "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "medium", "-crf", str(crf), "-pix_fmt", "yuv420p",
+            "-c:a", "aac", "-b:a", "192k", "-metadata:s:a:0", "language=eng", "-metadata:s:a:0", "title=English",
+            "-movflags", "+faststart", tmp], proj)
+    tmp.replace(final)
+    d = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(final)], capture_output=True, text=True).stdout)
+    print(f"OUTRO: appended -> {final} ({d:.2f} s)")
+
+
 def do_measure(proj: pathlib.Path):
     py = RV / ".venv" / "bin" / "python"
     if not py.exists():
@@ -131,6 +162,7 @@ def main():
     ap.add_argument("--step", type=float, default=3.4, help="Contact sheet frame interval (seconds)")
     ap.add_argument("--cols", type=int, default=5)
     ap.add_argument("--compact", action="store_true", help="After render: keep the MP4 + .m4a mixes, drop intermediates")
+    ap.add_argument("--no-outro", action="store_true", help="Don't append the subscribe outro after render/mux")
     a = ap.parse_args()
 
     proj = pathlib.Path(a.project).resolve()
@@ -151,6 +183,8 @@ def main():
         do_render(proj, a.comp, a.crf)
     if st == "mux":
         tt.do_mux(proj, a.crf)
+    if st in ("render", "mux", "all") and not a.no_outro:
+        append_outro(proj, a.crf)
     if st == "measure":
         do_measure(proj)
     if st == "compact" or (a.compact and st in ("render", "mux", "all")):
