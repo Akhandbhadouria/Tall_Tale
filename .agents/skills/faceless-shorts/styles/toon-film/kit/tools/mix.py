@@ -8,7 +8,10 @@ and script.json "music": "bed" (the procedural score, default) · "none" · "aud
 track, any format ffmpeg reads). The music ducks under the voice.
 
 Sound rules (STYLE.md): every effect is soft and rounded, nothing above ~5 kHz, no ticks / hats / glitches / beeps.
-Cue types: whoosh slide pop plop gulp boing bubbles sizzle sparkle thud slam tock zip alarm  (+ gain, dur)
+Cue types: whoosh slide pop plop gulp boing bubbles sizzle sparkle thud slam tock zip alarm ding chirp chug stamp inhale
+heartbeat hum groan crack rewind shutter wind  (+ gain, dur)
+"silence" (+ dur) is not a sound: the music drops out for dur s (Lemo-Opuscar's near-silence before a turn; voice and
+effects stay), fading out/in over 0.12 s.
 """
 import json, os, subprocess, sys
 from pathlib import Path
@@ -107,9 +110,36 @@ def chug(d=2.0, **_):
 def stampit(**_):
     t = tt(0.18); x = np.sin(2 * np.pi * 95 * t) * env(len(t), 0.001, 10) + bp(noise(0.18), 1500, 5000) * env(len(t), 0.001, 14) * 0.6; return x * 0.9
 
-FX = dict(ding=ding, chirp=chirp, chug=chug, stamp=stampit, inhale=inhale, heartbeat=heartbeat, whoosh=whoosh, slide=slide, pop=pop, plop=plop, gulp=gulp, boing=boing, bubbles=bubbles, sizzle=sizzle,
+
+# Lemo-Opuscar additions: a resonance hum, a metal groan, a structural crack, a tape rewind, a camera shutter, wind
+def hum(d=2.0, **_):
+    t = tt(d); f = 55 + 8 * t / d
+    x = sum(np.sin(2 * np.pi * f * k * t) * g for k, g in [(1, 1), (2, 0.5), (3, 0.25)])
+    x *= (0.6 + 0.4 * np.sin(2 * np.pi * 2.0 * t)) * np.minimum(1, t / (0.5 * d)); return lp(x, 900) * 0.8
+def groan(d=1.2, **_):
+    t = tt(d); f = 95 + 25 * np.sin(2 * np.pi * 0.9 * t) + 15 * np.sin(2 * np.pi * 3.1 * t)
+    saw = 2 * ((np.cumsum(f) / SR) % 1) - 1; x = bp(saw, 120, 900) * np.sin(np.pi * np.linspace(0, 1, len(t))) ** 0.7
+    return x / (np.abs(x).max() + 1e-9) * 0.6
+def crack(**_):
+    d = 0.7; t = tt(d); n = noise(d)
+    snap_ = bp(n, 700, 4500) * env(len(t), 0.0005, 18) * 1.2
+    boom = np.sin(2 * np.pi * (45 + 70 * np.exp(-t * 14)) * t) * env(len(t), 0.002, 4)
+    return np.tanh(2 * (snap_ + boom * 0.9)) * 0.9
+def rewind(d=0.8, **_):
+    n = len(tt(d)); k = np.linspace(0, 1, n); f = 300 + 1800 * k ** 1.6
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * np.cumsum(14 + 40 * k) / SR)))
+    return lp(x * np.sin(np.pi * k) ** 0.6, 3500) * 0.4 + bp(noise(d), 800, 3000) * np.sin(np.pi * k) * 0.15
+def shutter(**_):
+    a = tock(); b = tock() * 0.7; x = np.concatenate([a, np.zeros(int(0.05 * SR)), b])
+    return x + np.concatenate([bp(noise(0.05), 1500, 4500) * env(int(0.05 * SR), 0.001, 10), np.zeros(len(x) - int(0.05 * SR))]) * 0.4
+def wind(d=4.0, **_):
+    n = noise(d); g = lp(n, 500); k = np.linspace(0, 1, len(n))
+    sw = 0.6 + 0.4 * np.sin(2 * np.pi * (0.13 * k * d) + 1.0); fade = np.minimum(1, np.minimum(k * d, (1 - k) * d) / 0.6)
+    return g / (np.abs(g).max() + 1e-9) * sw * fade * 0.6
+
+FX = dict(hum=hum, groan=groan, crack=crack, rewind=rewind, shutter=shutter, wind=wind, ding=ding, chirp=chirp, chug=chug, stamp=stampit, inhale=inhale, heartbeat=heartbeat, whoosh=whoosh, slide=slide, pop=pop, plop=plop, gulp=gulp, boing=boing, bubbles=bubbles, sizzle=sizzle,
           sparkle=sparkle, thud=thud, slam=slam, tock=tock, zip=zip_, alarm=alarm)
-LEVEL = dict(ding=-17, chirp=-19, chug=-20, stamp=-12, inhale=-15, heartbeat=-8, whoosh=-17, slide=-19, pop=-14, plop=-15, gulp=-11, boing=-15, bubbles=-21, sizzle=-18, sparkle=-17,
+LEVEL = dict(hum=-14, groan=-15, crack=-8, rewind=-16, shutter=-15, wind=-27, ding=-17, chirp=-19, chug=-20, stamp=-12, inhale=-15, heartbeat=-8, whoosh=-17, slide=-19, pop=-14, plop=-15, gulp=-11, boing=-15, bubbles=-21, sizzle=-18, sparkle=-17,
              thud=-11, slam=-9, tock=-18, zip=-14, alarm=-17)
 
 
@@ -188,9 +218,15 @@ if mus and mus != 'none':
     if voice is not None:                                                        # duck under the voice
         lev = np.abs(voice.mean(1)); lev = signal.lfilter([1 - 0.9995], [1, -0.9995], lev); lev /= lev.max() + 1e-9
         m *= (1 - 0.60 * np.clip(lev * 3.2, 0, 1))[:, None]
+    for c in cj['cues']:                                                         # near-silences: the music drops out
+        if c.get('type') == 'silence':
+            i0, i1 = int(c['t'] * SR), int((c['t'] + c.get('dur', 1.0)) * SR); f = int(0.12 * SR)
+            g = np.ones(N); g[max(0, i0):min(N, i1)] = 0
+            g = np.convolve(g, np.ones(f) / f, mode='same'); m *= g[:, None]
     mix += m
 # effects
 for c in cj['cues']:
+    if c['type'] == 'silence': continue
     fn = FX.get(c['type'])
     if not fn: print('unknown cue type, skipped:', c['type']); continue
     x = fn(**({'d': c['dur']} if c.get('dur') else {}))

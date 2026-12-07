@@ -46,3 +46,6 @@ review/
 projects/**/data/*.wav
 projects/**/backup_v*/
 !.env.example
+
+# lemo-opuscar docs (CC BY-NC 4.0: usable for our films, not for redistribution) - fetch with tools/get_lemo_opuscar.sh
+.agents/skills/lemo-opuscar/library/
