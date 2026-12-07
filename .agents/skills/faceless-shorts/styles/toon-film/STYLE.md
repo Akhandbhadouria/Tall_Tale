@@ -46,12 +46,26 @@ on purpose (the user's choice: voice unchanged). The picture targets above don't
 | file | gives you |
 |---|---|
 | `engine/cast.ts` | `Actor(spec)`: a canvas cut-out that faces the camera; `Pose` (face, arms, armsFrom/armsK easing, turn, look, walk, talk, emanata, lean, tilt, bob, shake). Draws in the user's toon style by default (`toonLook(spec)` from the spec's colours, or `spec.toon` for a full look); `classic: true` for the kit's old round-head drawing |
-| `engine/toon.ts` | the toon drawing (ported from `review/char_style_test/test_toon.js`): look `{ body, pattern: plain│apron│vest│royal│cowboy│labcoat, patCol, hat: none│tophat│cowboy│crown│helmet│skullcap│bun, hatCol, band, hair: sideTufts│parted, hairCol, neck: bowtie│tie│collar, neckCol, extra: [mustache, glasses, monocle, straw, bruise], beard: goatee│longWhite, belt: holster, blush }` |
+| `engine/toon.ts` | the toon drawing (ported from `review/char_style_test/test_toon.js`): look `{ body, pattern: plain│apron│vest│royal│cowboy│labcoat│shirt│tunic│greatcoat│stripes│print│overalls, patCol, collarCol, btnCol, sleeve: none│short│rolled│long, sleeveCol, cuffCol, hem (coat length px), epaulettes, epCol, aiguillette, sash: leopard, splat (paint), hat: none│tophat│cowboy│crown│helmet│skullcap│bun│peaked│bushhat│headwrap│pillbox│schoolcap, hatCol, band, badge, hair: sideTufts│parted, hairCol, neck: bowtie│tie│collar, neckCol, extra: [mustache, glasses, monocle, straw, bruise], beard: goatee│longWhite, belt: holster│leather, blush }` |
 | `engine/core.ts` | renderer, ink pass, bloom, depth of field, grade |
 | `films/main/film.ts` | the machinery: `Shot` (a, b from W, look, cam, act, dissolve, aperture, hand, shutterMax, grade), `move`, `drift`, `snap`, `join`/`joinAt` (a cut → a camera move), motion blur, dissolves (9 frames), `put()` |
 | `films/shadow/shade.ts` | a character's ground shadow drawn from its own canvas: lie, rise (`rise`), slide (`at`), shrink (`scale`), face the camera as it stands (`cam`) |
 | `films/shadow/world.ts` | two full sets (a lab, a town square), `sign()` for in-world text, props that animate (lever, bulbs, jars, pigeons) |
 | `films/shadow/looks.ts` | `SQUARE`, `LAB`, `LAB_RUN`, `SQUARE_DUSK`, `LAB_NIGHT`, film-wide `TRIM` |
+
+## Wardrobe: every character is dressed for the story (default, Dec 2026)
+No plain blobs. Every cast member gets a full `toon` look built from real clothes, chosen for who they are in this
+story and where it happens (worked example: `projects/cow-eyes`, a Botswana village):
+- **A garment** (`pattern`): shirt, tunic, greatcoat, overalls, stripes, print, labcoat, apron, vest... not `plain`.
+- **Sleeves** (`sleeve`): `rolled` for workers, `long` + `cuffCol` for officials/formal, `short` for kids and heat.
+- **A collar or neck piece** (comes with shirt/tunic/greatcoat; add `neck: tie│bowtie` where it fits).
+- **A hat or hair** that names the role: peaked (officer, guard), bushhat (farmer, ranger), pillbox (chief, ruler),
+  schoolcap (kid), headwrap (village woman), helmet, tophat, crown.
+- **One story detail**: paint splats on the painter, epaulettes + braid + `hem` on the boss, a leopard sash on a chief,
+  a badge, a belt. Status shows in the clothes: the more powerful, the more gold and the longer the coat.
+- **Colours**: each character a different main colour, readable against the set; costume true to the place and era
+  (local prints, uniforms of the time). Never copy a reference image's outfit: use it to learn *how* clothes are drawn.
+- Check the cast in a lineup or on the sheet: sleeves must sit on the arms in every pose the film uses.
 
 ## 4. Rules learned in the Shadow Thief rounds (`reference/shadow-thief_REVISIONS.md`)
 - **Every time from W** (word starts in `words.json`), never raw seconds: a new take moves the whole film.

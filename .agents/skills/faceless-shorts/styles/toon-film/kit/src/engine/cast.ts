@@ -43,7 +43,9 @@ export function toonLook(s: CastSpec): Record<string, unknown> {
   const hat = s.hat === 'tophat' ? 'tophat' : s.hat === 'none' ? 'none' : 'skullcap';
   return {
     body: s.body,
-    pattern: s.apron ? 'apron' : s.waistcoat ? 'vest' : 'plain',
+    // dressed by default (Dec 2026): a collared shirt with rolled sleeves unless the spec says apron / waistcoat
+    pattern: s.apron ? 'apron' : s.waistcoat ? 'vest' : 'shirt',
+    sleeve: 'rolled',
     patCol: s.apron ?? undefined,
     hat,
     hatCol: s.hatColor,

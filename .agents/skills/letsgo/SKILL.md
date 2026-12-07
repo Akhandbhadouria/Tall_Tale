@@ -64,7 +64,9 @@ Read `.agents/skills/faceless-shorts/styles/toon-film/STYLE.md` in full, then th
 - `world.ts`: the story's sets, painted and dressed, with in-world signs for the key nouns (`sign()`).
 - `looks.ts`: one look per story time (day → sunset → night for the crisis); `TRIM` gamma ~1.14.
 - `film.ts`: the W table (word times from `words.json`), the cast (`Actor` specs; drawn in the user's toon style; give
-  each a full `toon` look for patterns/hats/extras), and the shot list. Replace the template's one-shot-per-line list.
+  each a full `toon` look for patterns/hats/extras), and the shot list.
+  **Dress every character for the story** (STYLE.md, "Wardrobe"): a real garment `pattern`, `sleeve`s, a collar or
+  tie, a role hat, and one story detail (paint splats, epaulettes, sash, badge), true to the place and era. Replace the template's one-shot-per-line list.
   Join most line changes into camera moves (`joinAt`) for 12–19 cuts a minute; every shot moves.
 - Effects on words in `sfx.json` (`{"word": "...", "n": 0, "type": "whoosh"}`), sparse.
 - Boss & Assistant: draw the series cast with `toon` looks matching `series/boss-and-assistant/cast.js`.

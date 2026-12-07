@@ -272,9 +272,11 @@ export class Film {
     this.key.shadow.camera.far = 140;
     this.sky.mat.uniforms.uMoonDir.value.copy(MOON_SKY);
     this.world = buildWorld(s);
-    // YOURS: the cast. Design your own (engine.md, "The cast"): colours, hat, hair, height, extras and a seed
+    // YOURS: the cast. Dress every character for the story (STYLE.md, "Wardrobe"): a full `toon` look with a
+    // garment pattern, sleeves, a collar or neck piece, a hat and one detail that tells their job or role
     this.cast = {
-      host: new Actor({ body: '#3f8a6a', shirt: '#f3efe6', hat: 'flatcap', hatColor: '#6a3e5e', hair: '#c9844a', scarf: '#f2b33c', scarfDots: '#fff4d8', blush: true, height: 1.5, seed: 31 }),
+      host: new Actor({ body: '#3f8a6a', shirt: '#f3efe6', hat: 'flatcap', hatColor: '#6a3e5e', hair: '#c9844a', scarf: '#f2b33c', scarfDots: '#fff4d8', blush: true, height: 1.5, seed: 31,
+        toon: { body: '#3F8A6A', pattern: 'shirt', collarCol: '#F3EFE6', sleeve: 'rolled', neck: 'tie', neckCol: '#F2B33C', hat: 'schoolcap', hatCol: '#6A3E5E', band: '#F2B33C', hair: 'sideTufts', hairCol: '#C9844A', blush: true } }),
     };
     for (const a of Object.values(this.cast)) {
       s.add(a.mesh, a.blob);
