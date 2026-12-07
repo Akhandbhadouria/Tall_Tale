@@ -58,6 +58,25 @@ def next_4pm_ist() -> str:
     return target.isoformat()
 
 
+def next_daily_slot(yt, hour: int = 19) -> str:
+    """The next 7 PM IST on a day that has no other video going public (one Short a day, same time: channel audit, Dec 2026)."""
+    ist = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
+    up = yt.channels().list(part="contentDetails", mine=True).execute()["items"][0]["contentDetails"]["relatedPlaylists"]["uploads"]
+    ids = [i["contentDetails"]["videoId"] for i in yt.playlistItems().list(part="contentDetails", playlistId=up, maxResults=50).execute()["items"]]
+    taken = set()
+    for v in yt.videos().list(part="snippet,status", id=",".join(ids)).execute()["items"] if ids else []:
+        st = v["status"]
+        when = st.get("publishAt") if st.get("privacyStatus") == "private" else (v["snippet"]["publishedAt"] if st.get("privacyStatus") == "public" else None)
+        if when:
+            taken.add(datetime.datetime.fromisoformat(when.replace("Z", "+00:00")).astimezone(ist).date())
+    t = datetime.datetime.now(ist).replace(hour=hour, minute=0, second=0, microsecond=0)
+    if t <= datetime.datetime.now(ist) + datetime.timedelta(minutes=10):
+        t += datetime.timedelta(days=1)
+    while t.date() in taken:
+        t += datetime.timedelta(days=1)
+    return t.isoformat()
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--project", required=True)
@@ -66,6 +85,7 @@ def main():
     ap.add_argument("--secrets", default=None)
     ap.add_argument("--privacy", default="public", choices=["private", "unlisted", "public"])
     ap.add_argument("--at-4pm", action="store_true", help="schedule publishAt for next 4:00 PM IST")
+    ap.add_argument("--daily-slot", action="store_true", help="schedule for the next 7:00 PM IST on a day with no other video going live (channel default)")
     ap.add_argument("--publish-at", default=None, help="RFC 3339 timestamp e.g. 2026-12-03T16:00:00+05:30")
     ap.add_argument("--thumb", default=None)
     a = ap.parse_args()
@@ -84,7 +104,7 @@ def main():
         s = ch[0]["snippet"]
         print(f"Authenticated channel: {s.get('title')} ({s.get('customUrl', ch[0]['id'])})")
 
-    publish_at = next_4pm_ist() if a.at_4pm else a.publish_at
+    publish_at = next_4pm_ist() if a.at_4pm else (next_daily_slot(yt) if a.daily_slot else a.publish_at)
     status = {
         "privacyStatus": "private" if publish_at else a.privacy,
         "selfDeclaredMadeForKids": False,

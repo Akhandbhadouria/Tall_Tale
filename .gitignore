@@ -8,7 +8,7 @@ node_modules
 # Secrets & Auth Tokens (NEVER COMMIT)
 client_secret.json
 *client_secret*.json
-.youtube_token.json
+.youtube_token*.json
 *.pem
 .env
 .env.*

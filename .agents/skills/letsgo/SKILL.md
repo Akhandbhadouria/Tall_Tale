@@ -16,7 +16,7 @@ Trigger when the user types **`letsgo`**, **`lets go`**, or provides a topic rig
 If the user only typed `letsgo` without a topic, reply in **one concise message** asking ONLY:
 1. **Topic / Story Idea** (or `"pick 3"` if they want 3 hooked options).
 2. **Format / Series** (default: standalone **Toon Film** short, 9:16; or a **Boss & Assistant** episode; Tall Tale 3D only if asked).
-3. **Upload on finish?** (`Local only` vs `Upload Public / Private / Schedule 4 PM IST` — default `Local + SEO ready` unless stated).
+3. **Upload on finish?** (`Local only` vs `Upload` — scheduled for the next free 7 PM IST slot, one Short a day — default `Local + SEO ready` unless stated).
 
 Wait for their topic reply, then run **Steps 2–8 end-to-end automatically** without unnecessary pauses.
 
@@ -90,7 +90,8 @@ and the subject, a figure seen edge-on, an empty or flat frame, or a caption ove
    Optional quality loop: `--stage measure` → `review/measure_NN/compare.md` against the reference channel; fix one
    gap per round, log it in `REVISIONS.md`, re-render.
 2. **Bespoke AI Thumbnail (Character-Matched via Reference Stills):** Extract **1–2 character reference stills** from the rendered video (e.g. `out/stills/` or `review/ref*.jpg`), read `script.json`, and pass both the reference stills + story hook to `image-generator` so the generated custom scene keeps the **exact same character proportions, faces, hats, and outfits** as the video (NO generic character redesigns, NO baked AI text). Composite a crisp 2–3 word `#FACC15` / white `Inter-Black` headline via PIL onto `projects/<slug>/renders/thumb_<slug>.jpg` and visually inspect it (`read_file`) before finalizing.
-3. Generate full EN/HI SEO metadata (`yt-package`, `yt-seo`, `yt-chapters`) saved in `projects/<slug>/youtube_package.json`: keep primary English title/thumbnail crisp global US English (no region lock-in) and combine topic-specific queries with `channel/config.json` -> `seo.us_seed_tags` (`<= 15` tags total) for USA + Global + India discovery.
+3. **Title (channel lane, `channel/config.json` → `lane`):** 4–7 words, one curiosity gap ("Why ___", "How ___ Stopped ___", "The ___ Who ___"), English, no year / emoji / `|` / Part / Ep / #Shorts (put `#shorts` in the description); 5–8 topic-specific tags only; a one-line question for the pinned comment in `youtube_package.json` → `pinned_comment`. Every Short is one complete story (never a series part).
+4. Generate full EN/HI SEO metadata (`yt-package`, `yt-seo`, `yt-chapters`) saved in `projects/<slug>/youtube_package.json`: keep primary English title/thumbnail crisp global US English (no region lock-in) and combine topic-specific queries with `channel/config.json` -> `seo.us_seed_tags` (`<= 15` tags total) for USA + Global + India discovery.
 4. Update `series/boss-and-assistant/episodes.json` if part of the series.
 
 ---
@@ -98,7 +99,7 @@ and the subject, a figure seen edge-on, an empty or flat frame, or a caption ove
 ## Step 8 — Optional YouTube Upload & Safe Backup
 - **Only if user requested upload** (or asks after preview) — always upload as **`public`** with the latest bespoke character-matched AI thumbnail (`renders/thumb_<slug>.jpg`):
   ```bash
-  .venv/bin/python tools/upload_youtube.py --project projects/<slug> --video renders/<slug>.mp4 --privacy public --thumb renders/thumb_<slug>.jpg
+  .venv/bin/python tools/upload_youtube.py --project projects/<slug> --video renders/<slug>.mp4 --daily-slot --thumb renders/thumb_<slug>.jpg
   ```
   Note: YouTube API uploads Track 1 (English) cleanly; remind the user (or use browser subagent on confirmation) to attach `projects/<slug>/data/mix_hi.wav` in Studio -> Languages if multi-audio dubs are enabled.
 - **Safety Rule:** NEVER delete any existing project files, audio caches, or renders without explicit user permission.
