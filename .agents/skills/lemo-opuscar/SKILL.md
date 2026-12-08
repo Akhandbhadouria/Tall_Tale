@@ -11,7 +11,7 @@ own films, commercial ones included. The films we make are ours and need no cred
 be redistributed, so they live in `library/` (gitignored). Fetch them with `bash tools/get_lemo_opuscar.sh`.
 This file is our own summary of how we use them, and it changes nothing in the originals.
 
-The repo has ~99 styles. Our lane is fixed (English 3D toon storytime Shorts, AGENTS.md), so we take only:
+The repo has ~99 styles. Our lane is fixed (English 3D toon storytime Shorts, AGENTS.md), so we take only these (Brick Toy only when the user asks for brick sets):
 
 | From | Path | What we use it for |
 |---|---|---|
@@ -21,6 +21,7 @@ The repo has ~99 styles. Our lane is fixed (English 3D toon storytime Shorts, AG
 | Blueprint | `library/styles/blueprint/STYLE.md` | **explainers**: a blueprint sheet in the set that draws itself, *live annotations*, a *title block as verdict* |
 | Oscilloscope Math | `library/styles/oscilloscope-math/STYLE.md` | **science beats**: a green phosphor scope in the set, *live readouts*, a *cursor measurement*, *power-off* |
 | Sci-Fi Toon | `library/styles/scifi-toon/STYLE.md` | **comedy grammar**: a reaction close-up after every absurd image, a shake on the key word, a dead-air reversal, a callback ending |
+| Brick Toy | `library/styles/brick-toy/STYLE.md` | **brick sets** (on request): the world built from glossy studded plastic bricks on a real desk, translucent bricks for water and fire, a pull-back *scale reveal* to the desk. Kit: `src/engine/bricks.ts` (geometry adapted from the style's MIT demo code) |
 
 The other styles stay out: they are flat-2D, live-action, maps, or news, all outside the lane. These four are not
 used as whole looks. Each one becomes a **device inside the toon world** (a prop, a lens, a screen) while the

@@ -181,10 +181,29 @@ export function drawTestToon(g, look = {}, st = {}) {
     strokeVariableOpen(g, [[fx, fy - 5], [fx + side * 18, fy - 4], [fx + side * 36, fy - 2]], (u) => 15 - u * 5);
   };
 
+  // limbs 'full' (Dec 2026 option): trouser tubes and shoes instead of ink sticks, skin arms and mitten hands
+  const full = L.limbs === 'full';
+  const skin = L.skin || L.head;
+  const fullLeg = (pts, fx, fy, side) => {
+    const col = L.trouserCol || '#3B4A5E';
+    const lit = side * (L.rimDir || -1) > 0;
+    strokeVariableOpen(g, pts, (u) => 50 - u * 8);
+    strokeVariableOpen(g, pts, (u) => 37 - u * 8, lit ? tintOf(col, 0.14) : shadeOf(col, 0.86));
+    const sc = L.shoeCol || '#2A1E18';
+    g.save(); g.strokeStyle = INK; g.lineWidth = 6; g.fillStyle = sc;
+    g.beginPath(); g.moveTo(fx - side * 20, fy - 4);
+    g.quadraticCurveTo(fx - side * 20, fy - 30, fx + side * 6, fy - 30);
+    g.quadraticCurveTo(fx + side * 46, fy - 26, fx + side * 50, fy - 6);
+    g.lineTo(fx + side * 50, fy + 2); g.lineTo(fx - side * 20, fy + 2); g.closePath();
+    g.fill(); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,0.28)'; g.beginPath(); g.ellipse(fx + side * 20, fy - 20, 10, 4, 0, 0, Math.PI * 2); g.fill();
+    g.restore();
+  };
   const leg = (sx, side) => {
     let kx, ky, fx, fy;
     if (sit) {
       kx = sx + side * 48; ky = hipY + 34; fx = sx + side * 42; fy = 1000;
+      if (full) { fullLeg(sampleQuad([sx, hipY], [kx, ky], [fx, fy - 5]), fx, fy, side); return; }
       strokeVariableOpen(g, [[sx, hipY], [kx, ky], [fx, fy - 5]], (u) => 16 - Math.sin(u * Math.PI) * 3);
       drawFoot(fx, fy, side);
       return;
@@ -204,6 +223,7 @@ export function drawTestToon(g, look = {}, st = {}) {
       kx = sx + side * 10; ky = hipY + 195; fx = sx + side * 12; fy = 1000;
     }
     const pts = sampleQuad([sx, hipY], [kx, ky], [fx, fy - 5]);
+    if (full) { fullLeg(pts, fx, fy, side); return; }
     strokeVariableOpen(g, pts, (u) => 16.5 - u * 3.5);
     drawFoot(fx, fy, side);
   };
@@ -275,10 +295,20 @@ export function drawTestToon(g, look = {}, st = {}) {
     // shadow-thief: elbow and hand come from our own poses (cast.ts), in this drawing's coordinates
     const [ex, ey, hx, hy] = pts;
     const P = sampleQuad([sx, sy], [bx + ex, ey + by], [bx + hx, hy + by]);
-    strokeVariableOpen(g, P, (t) => 15.5 - t * 4.0);
+    if (full) {
+      strokeVariableOpen(g, P, (t) => 34 - t * 6);
+      strokeVariableOpen(g, P, (t) => 22 - t * 5, skin);
+    } else strokeVariableOpen(g, P, (t) => 15.5 - t * 4.0);
     drawSleeve(g, L, side, [sx, sy], [bx + ex, ey + by], [bx + hx, hy + by]);
-    g.fillStyle = INK;
-    g.beginPath(); g.arc(bx + hx, hy + by, 12.5, 0, Math.PI * 2); g.fill();
+    if (full) {
+      g.save(); g.fillStyle = skin; g.strokeStyle = INK; g.lineWidth = 5.5;
+      g.beginPath(); g.arc(bx + hx, hy + by, 19, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.beginPath(); g.arc(bx + hx - side * 13, hy + by - 9, 8, 0, Math.PI * 2); g.fill(); g.stroke(); // the thumb
+      g.restore();
+    } else {
+      g.fillStyle = INK;
+      g.beginPath(); g.arc(bx + hx, hy + by, 12.5, 0, Math.PI * 2); g.fill();
+    }
     hands[side < 0 ? 'L' : 'R'] = [bx + hx, hy + by];
   };
   arm(-1, S.armL);

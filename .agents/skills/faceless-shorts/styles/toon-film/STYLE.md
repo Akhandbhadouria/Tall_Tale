@@ -119,6 +119,9 @@ story and where it happens (worked example: `projects/cow-eyes`, a Botswana vill
 - **Colours**: each character a different main colour, readable against the set; costume true to the place and era
   (local prints, uniforms of the time). Never copy a reference image's outfit: use it to learn *how* clothes are drawn.
 - Check the cast in a lineup or on the sheet: sleeves must sit on the arms in every pose the film uses.
+- **Fuller body (option, Dec 2026):** `limbs: 'full'` swaps the ink-stick legs and arms for trouser tubes
+  (`trouserCol`), shoes (`shoeCol`), skin arms and mitten hands (`skin`, default the head colour). Head, torso and ink stay
+  the channel's. Worked example: `projects/the-bridge-trap-dummy`.
 
 ## 4. Rules learned in the Shadow Thief rounds (`reference/shadow-thief_REVISIONS.md`)
 - **Every time from W** (word starts in `words.json`), never raw seconds: a new take moves the whole film.
