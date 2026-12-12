@@ -1,0 +1,107 @@
+[
+ {
+  "word": "market",
+  "n": 0,
+  "type": "pop",
+  "gain": 0.7
+ },
+ {
+  "word": "weighed",
+  "n": 0,
+  "type": "tock",
+  "gain": 0.8
+ },
+ {
+  "word": "balanced",
+  "n": 0,
+  "type": "ding",
+  "gain": 0.8
+ },
+ {
+  "word": "odd",
+  "n": 0,
+  "type": "sparkle",
+  "gain": 0.7
+ },
+ {
+  "word": "shouted",
+  "n": 0,
+  "type": "pop",
+  "gain": 0.8
+ },
+ {
+  "word": "laughed",
+  "n": 0,
+  "type": "boing",
+  "gain": 0.7
+ },
+ {
+  "word": "swapped",
+  "n": 0,
+  "type": "whoosh",
+  "gain": 0.8
+ },
+ {
+  "word": "crashed",
+  "n": 0,
+  "type": "silence",
+  "dur": 0.6,
+  "offset": -0.6
+ },
+ {
+  "word": "crashed",
+  "n": 0,
+  "type": "slam",
+  "gain": 1.0
+ },
+ {
+  "word": "trick",
+  "n": 0,
+  "type": "whoosh",
+  "gain": 0.8
+ },
+ {
+  "word": "equal",
+  "n": 0,
+  "type": "tock",
+  "gain": 0.8
+ },
+ {
+  "word": "twice",
+  "n": 0,
+  "type": "zip",
+  "gain": 0.8
+ },
+ {
+  "word": "half",
+  "n": 0,
+  "type": "tock",
+  "gain": 0.9
+ },
+ {
+  "word": "paid",
+  "n": 0,
+  "type": "stamp",
+  "gain": 1.0,
+  "offset": 0.25
+ },
+ {
+  "word": "coin",
+  "n": 0,
+  "type": "ding",
+  "gain": 0.8
+ },
+ {
+  "word": "herself",
+  "n": 0,
+  "type": "sparkle",
+  "gain": 0.7
+ },
+ {
+  "word": "paid",
+  "n": 0,
+  "type": "silence",
+  "dur": 0.5,
+  "offset": -0.5
+ }
+]

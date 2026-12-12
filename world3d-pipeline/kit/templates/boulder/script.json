@@ -1,0 +1,102 @@
+{
+ "title": "The Idiot Who Moved a Giant Boulder",
+ "music": "bounce",
+ "speed": 1.14,
+ "gap": 0.1,
+ "lead": 0.12,
+ "outro": 0.6,
+ "cast": {
+  "narrator": {
+   "voice": "am_michael",
+   "speed": 1.22,
+   "col": "#FFFFFF"
+  }
+ },
+ "lines": [
+  {
+   "speaker": "narrator",
+   "text": "Everyone in the village called James an idiot.",
+   "pause": 0.2
+  },
+  {
+   "speaker": "narrator",
+   "text": "One morning, a giant boulder blocked the only road out of town.",
+   "pause": 0.2
+  },
+  {
+   "speaker": "narrator",
+   "text": "The three strongest men in the village pushed until their faces turned red.",
+   "pause": 0.15
+  },
+  {
+   "speaker": "narrator",
+   "text": "It didn't move a single inch.",
+   "pause": 0.25
+  },
+  {
+   "speaker": "narrator",
+   "text": "Then James walked up carrying a rusty iron pipe.",
+   "pause": 0.15
+  },
+  {
+   "speaker": "narrator",
+   "text": "The strong men laughed so hard, one of them nearly fell over.",
+   "pause": 0.2
+  },
+  {
+   "speaker": "narrator",
+   "text": "James ignored them. He placed a small stone right next to the boulder.",
+   "pause": 0.15
+  },
+  {
+   "speaker": "narrator",
+   "text": "He slid the pipe under the rock, over the little stone.",
+   "pause": 0.15
+  },
+  {
+   "speaker": "narrator",
+   "text": "Then he leaned on the far end with all his weight.",
+   "pause": 0.1
+  },
+  {
+   "speaker": "narrator",
+   "text": "And eleven tons of granite started to move.",
+   "pause": 0.1
+  },
+  {
+   "speaker": "narrator",
+   "text": "The boulder rolled off the road and crashed into the ditch.",
+   "pause": 0.3
+  },
+  {
+   "speaker": "narrator",
+   "text": "Nobody was laughing anymore.",
+   "pause": 0.25
+  },
+  {
+   "speaker": "narrator",
+   "text": "James wasn't stronger. He just used a lever.",
+   "pause": 0.15
+  },
+  {
+   "speaker": "narrator",
+   "text": "Here's the trick. The little stone is the fulcrum, the point the pipe pivots on.",
+   "pause": 0.15
+  },
+  {
+   "speaker": "narrator",
+   "text": "His end of the pipe was six times longer than the end under the rock.",
+   "pause": 0.15
+  },
+  {
+   "speaker": "narrator",
+   "text": "So every push he made hit the boulder six times harder.",
+   "pause": 0.35
+  },
+  {
+   "speaker": "narrator",
+   "text": "A long enough lever beats big muscles every single time.",
+   "pause": 0.1
+  }
+ ]
+}

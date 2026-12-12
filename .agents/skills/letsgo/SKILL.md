@@ -2,20 +2,96 @@
 name: letsgo
 description: >-
   End-to-end automated YouTube Shorts pipeline triggered whenever the user types "letsgo" (or "lets go") in chat.
-  Asks for the topic once if not provided, then automates scriptwriting, the English narrator voice, the Toon Film
-  picture (the Shadow Thief process: Remotion + three.js, the user's toon cast in painted 3D sets, a flying camera,
-  one-word captions, light per beat), sound mixing, contact-sheet QA, MP4 rendering, YouTube SEO packaging, and
-  optional upload. Tall Tale 3D stays available when the user asks for it.
+  Asks for the topic once if not provided, then automates the DEFAULT World3D story film: Lemo-Opuscar treatment
+  and narrator script, Kokoro voiceover + mix, a code-built 3D film from story.json (bean-stickman cast,
+  script-driven locations - western town, mine, room, anime village - a camera that shows every narrated action,
+  blueprint explainer of the concept) at 720x1280 30fps, contact-sheet QA,
+  render, bespoke thumbnail, YouTube SEO packaging and optional upload. Cinema 2.5D only when asked.
 ---
 
-# `letsgo` — Full End-to-End Video Automation Workflow
+# `letsgo` — topic in, World3D Short out
+
+Trigger when the user types **`letsgo`** or **`lets go`**, or gives a topic right after a `letsgo` prompt.
+The default result is a Short in the style of `projects/ricochet-shot` (spec copy: `world3d-pipeline/examples/ricochet-shot/`):
+- bean stickmen (big drawn faces, outfits, hats, facial hair) acting with hand props;
+- the locations the script names (western town, mine, room, anime village), all built in code;
+- a tilt-shift opening on outdoor sets;
+- a camera that shows each narrated action on its word (loading -> hands, shot -> bullet flight -> ricochet -> impact),
+  framed wide enough to read;
+- a Lemo-Opuscar blueprint that explains the idea and ends with a stamped verdict.
+
+## Step 1 — Intake (skip it if the user already gave a topic)
+Ask once, in one short message, for:
+1. **The topic or description**, or `"pick 3"` for three hooked options.
+2. **Upload when finished?** The default is local only, with the SEO package ready.
+
+Then run Steps 2–7 end to end without stopping.
+
+## Step 2 — Treatment and script
+1. Scaffold the project: `.venv/bin/python world3d-pipeline/tools/new_world3d.py <slug> --title "<Title>" --topic "<topic>"`.
+2. Follow `.agents/skills/world3d/SKILL.md` §1:
+   - Turn the topic into an underdog story with one teachable idea. Read the Lemo-Opuscar library
+     (`bash tools/get_lemo_opuscar.sh` once) and fill in `TREATMENT.md`.
+   - Write `script.json`: narrator only, 9–12 lines of 10–16 words, 2–3 explainer lines with real numbers.
+   - Write `sfx.json`, including `silence` cues before the turn and before the stamp.
+   - Also read `channel/voice.md` and `.agents/skills/yt-script/SKILL.md`.
+
+## Step 3 — Audio
+Run `D=".venv/bin/python world3d-pipeline/tools/render_world3d.py projects/<slug>"`, then `$D --stage props`,
+`audio`, `words` and `mix`. Read `data/lines.json` and `data/words.json`; every action and cut locks to these word
+times.
+
+## Step 4 — Direct `story.json`
+Spec: `world3d-pipeline/STORY.md`. Fill in:
+- **sets:** every location the script names (`western`, `mine`, `room`, `village`); each beat names its `set`, and
+  `place` moves characters between sets;
+- **cast:** bean stickmen, each with its own outfit colour, hat and facial hair (match the setting: cowboys in a
+  western, miner helmets in a mine);
+- **props:** set props (barrel, crate, plate...) and hand props (`hidden`, gripped by actions), with keys and parents;
+- **beats:** acts and faces for every character in frame, each `at` a spoken word. Leave `shot` out: the camera
+  planner shows what the line narrates. Hand-direct a line only when the planner misses the point (opener, ending crane).
+  For gunshots, give `hits` (one word per impact) so the bullet lands on the narration;
+- **fx:** shake and dust;
+- **explainer:** the blueprint items in drafting order and the verdict stamp;
+- **thumbnail:** `at` (a word works), `set` + hero `cam` in that set's coordinates, two-line headline.
+
+For anything the spec can't express, use the hooks in `film.js` (`afterBuild`, `frame`).
+
+## Step 5 — Mandatory visual QA loop
+1. Run `$D --stage probe --times ...` on the key beats, then `$D --stage sheet --step 2`.
+2. Inspect **every** frame of `review/<slug>_sheet.jpg`. Look for occlusion, cut-off heads, wrong facing, actions
+   that miss their word, and blueprint text that is illegible or overlapping.
+3. Fix `story.json` and look again. `$D --stage qa` must pass.
+
+## Step 6 — Render and thumbnail
+- `$D --stage render --workers 2` produces `renders/<slug>.mp4`. Then run `$D --stage qa` again: the format,
+  duration and loudness checks must pass.
+- `$D --stage thumb` produces `renders/thumb_<slug>.jpg`. It is a fresh 1080x1920 hero-camera render of the cast
+  with a 2–3 word Inter-Black headline. **Never a video frame.** Inspect it.
+- Fill in `youtube_package.json`: a 4–7 word curiosity-gap title, a description with `#shorts`, 5–8 tags plus the
+  seed tags from `channel/config.json`, and a `pinned_comment`.
+
+## Step 7 — Optional upload
+Upload only if the user asked:
+`.venv/bin/python tools/upload_youtube.py --project projects/<slug> --video renders/<slug>.mp4 --daily-slot --thumb renders/thumb_<slug>.jpg`.
+
+**Safety:** never delete existing project files, audio caches or renders without explicit permission.
+If you re-render, rename the old files `_v1`.
+
+---
+
+## Legacy: Cinema 2.5D (only when the user asks for it)
+The previous default flow is below. Use it only for an explicit "Cinema 2.5D" or "painted plates" request.
+
+
+### Cinema 2.5D workflow
 
 Trigger when the user types **`letsgo`**, **`lets go`**, or provides a topic right after the `letsgo` prompt.
 
 ## Step 1 — Intake (Skip if topic already provided)
 If the user only typed `letsgo` without a topic, reply in **one concise message** asking ONLY:
 1. **Topic / Story Idea** (or `"pick 3"` if they want 3 hooked options).
-2. **Format / Series** (default: standalone **Toon Film** short, 9:16; or a **Boss & Assistant** episode; Tall Tale 3D only if asked).
+2. **Format / Series** (default: standalone **Cinema 2.5D** Short, `720x1280 @ 30fps`; or a **Boss & Assistant** episode; legacy Toon Film / Tall Tale 3D only if asked).
 3. **Upload on finish?** (`Local only` vs `Upload` — scheduled for the next free 7 PM IST slot, one Short a day — default `Local + SEO ready` unless stated).
 
 Wait for their topic reply, then run **Steps 2–8 end-to-end automatically** without unnecessary pauses.
@@ -24,99 +100,74 @@ Wait for their topic reply, then run **Steps 2–8 end-to-end automatically** wi
 
 ## Step 2 — Research & 9-Step Script (`yt-script`)
 Read before writing `script.json`:
-- `channel/voice.md` & `channel/audience_research.md` & `channel/config.json`
+- `channel/voice.md`, `channel/audience_research.md`, and `channel/config.json`
 - `.agents/skills/yt-script/SKILL.md`
-- If Boss & Assistant: `series/boss-and-assistant/SERIES_BIBLE.md` & `series/boss-and-assistant/episodes.json` (respect the ~2-in-5 absurd-science calibration and rotate worlds/supporting cast).
+- If Boss & Assistant: `series/boss-and-assistant/SERIES_BIBLE.md` & `series/boss-and-assistant/episodes.json`
 
 Script rules:
 - Use **Stakes -> Escalation -> Surprise -> Payoff** + strong hook in first 3 seconds.
-- **Narrator-only English (default):** every line `"speaker": "narrator"`, no `"lines_hi"`, no character voices — one audio track. Characters act on screen but never speak. Use `"emotion"`, `"delivery"` and short `"pause"` where beats land. (Bilingual `lines_hi` only if the user asks.)
-- Keep the storytime pacing defaults (pre-filled by `new_tall_tale.py`, ~195–200 WPM EN): **`speed: 1.14`** with cast speeds **1.17–1.26** (narrator fastest), **`speed_hi: 1.05`** (cast 1.04–1.08), **`gap: 0.10`**, **`lead: 0.12`**, **`outro: 0.60`**, `hi_pace: "brisk lively storytelling pace with no dragging, crisp and clear"`, pauses ≤ 0.3 s. Short lines (10–16 words max); a strange action or stakes in the first second.
+- **Narrator-only English (default):** every line `"speaker": "narrator"`, no `"lines_hi"` unless requested.
+- Keep brisk storytime pacing (`speed: 1.14`, narrator `1.26`, `gap: 0.10`, `lead: 0.12`, `outro: 0.60`, pauses ≤ 0.3s, short 10–16 word lines).
 
 ---
 
-## Step 3 — Scaffold Project (`new_toon_film.py`)
-Create the isolated folder under `projects/<slug>/` (never touching existing projects):
+## Step 3 — Scaffold Cinema 2.5D Project (`new_cinema25d.py`)
+Create the isolated project under `projects/<slug>/` (never touching existing projects):
 ```bash
-.venv/bin/python tools/new_toon_film.py --title "<Title>" [--series boss-and-assistant]
+.venv/bin/python tools/new_cinema25d.py --title "<Title>" [--series boss-and-assistant]
 ```
-It writes the same `script.json` voice settings and `youtube_package.json` as `new_tall_tale.py`. Write the completed
-`lines` into `projects/<slug>/script.json`. Story shape for this format (`styles/toon-film/STYLE.md` §2): a strange act
-in the first second → doubters → escalation → crisis → "here's the weird part" explainer at 66–75 % → payoff, 40–65 s.
-*(Tall Tale 3D only when the user asks: `tools/new_tall_tale.py` + `tools/render_tall_tale.py`, the old Steps 4–7.)*
+Write the completed `lines` into `projects/<slug>/script.json` and sound-effect cues into `projects/<slug>/sfx.json`.
 
 ---
 
-## Step 4 — Synthesize the English narrator audio, then the film's clock
-Run (the same Kokoro builder as Tall Tale; no Hindi track unless the script has `lines_hi`):
+## Step 4 — Synthesize Voiceover & Word Timings
+Run:
 ```bash
-.venv/bin/python tools/render_toon_film.py projects/<slug> --stage audio
-.venv/bin/python tools/render_toon_film.py projects/<slug> --stage words
+.venv/bin/python tools/render_cinema25d.py projects/<slug> --stage audio
+.venv/bin/python tools/render_cinema25d.py projects/<slug> --stage words
 ```
-Check the log for `[WARN]` lines and that every line was aligned. `words` copies the take's word times into
-`src/films/main/words.json` (every shot is timed from them) and turns `sfx.json` into `data/cues.json`.
+Inspect `projects/<slug>/data/lines.json` and `data/words.json` — every beat, character action, and camera move in Step 5 must be synchronized directly to these exact timestamps.
 
 ---
 
-## Step 5 — Build the Toon Film (sets, light, cast, shots)
-Read `.agents/skills/faceless-shorts/styles/toon-film/STYLE.md` in full, then **`.agents/skills/toon-sets/SKILL.md`
-and `RECIPES.md`** (the background standard), then the worked examples: `projects/the-bridge-trap-v3/src/films/main/`
-for the sets, looks, movement (`motion.ts` in every `act`) and framing (`fit`/`subjects` per shot), `projects/shadow-thief/src/films/shadow/` for the cast and shots. In `projects/<slug>/src/films/main/`:
-- `world.ts`: the story's sets built from the toon-sets parts (its section 3 picks a recipe, rig and far layer from the
-  script's place and mood): `surface()` materials, `rbox` bevels, 6–15 story props with in-world signs for the key
-  nouns, a `Skyline` far layer, something moving in `update(t)`. Fill the template's `far` and `update`.
-- `looks.ts`: one look per story time (day → sunset → night for the crisis), each with its `paint` sky, `hfog` and
-  `far` tint; grades in the reference bands (lift 0.015–0.03, sat ~0.95, `sharpen` 0.3–0.5); `TRIM` stays empty.
-- `film.ts`: the W table (word times from `words.json`), the cast (`Actor` specs; drawn in the user's toon style; give
-  each a full `toon` look for patterns/hats/extras), and the shot list.
-  **Dress every character for the story** (STYLE.md, "Wardrobe"): a real garment `pattern`, `sleeve`s, a collar or
-  tie, a role hat, and one story detail (paint splats, epaulettes, sash, badge), true to the place and era. Replace the template's one-shot-per-line list.
-  Join most line changes into camera moves (`joinAt`) for 12–19 cuts a minute; every shot moves.
-  **Animate every body part** (STYLE.md, "Movement"): poses come from `engine/motion.ts`: `travel` for walks and runs,
-  `jump`, `sit`, `gestureTrack` arm keys, `faceTrack` expression keys, `listen` nods; never slide or snap a still figure.
-  **Frame for 9:16** (STYLE.md, "Framing"): give each shot `fit` ('full' for movement and two-shots, 'medium', 'close' for
-  reactions); the guard dollies back so no head, hat, hand or foot is cut off.
-- The subscribe outro is appended automatically at render (`tools/build_outro.py`, cached); don't write it into the story.
-- Effects on words in `sfx.json` (`{"word": "...", "n": 0, "type": "whoosh"}`), sparse.
-- Boss & Assistant: draw the series cast with `toon` looks matching `series/boss-and-assistant/cast.js`.
+## Step 5 — Generate Painted Clean Plates & Direct `film.html`
+Read `.agents/skills/faceless-shorts/styles/cinema25d/STYLE.md` and reference `cinema25d-pipeline/film_full.html`.
+1. **Clean Environment Plates (`assets/plate_1.jpg..plate_N.jpg`):**
+   - Generate 1 high-res painted 9:16 environment plate per distinct story location with **NO characters** (consistent art style, lighting, and palette).
+   - Run `.venv/bin/python prepare_plates.py <raw_images...> --out-dir assets` inside `projects/<slug>/` to normalize to `1080x1920`, remove watermarks, and verify `review/plates_check.jpg`.
+2. **Direct `projects/<slug>/film.html` (with `rigs.js` & `vfx.js`):**
+   - Extend `rigs.js` if the story needs new character outfits, props, or vehicles.
+   - Direct every beat in `window.renderAtTime(sec)` synced to `data/lines.json`:
+     - Show every described action visually (walking, driving, opening doors, grabbing props, swinging tools, reacting).
+     - Animate facial expressions, blinking, eye gaze, and body language continuously.
+     - Keep camera movements smooth and continuous within every shot (dolly, push-in, tracking pan, crane, impact shake) with independent foreground/midground/background parallax.
+     - Layer `vfx.js` (dust motes, light shafts, sparks, smoke, explosions, vignette) and one-word lower-third captions (`drawWordCaption(sec)`).
 
 ---
 
-## Step 6 — Check, Mix and Visual QA
+## Step 6 — Check, Mix & Visual QA Loop
 ```bash
-.venv/bin/python tools/render_toon_film.py projects/<slug> --stage check
-.venv/bin/python tools/render_toon_film.py projects/<slug> --stage mix
-.venv/bin/python tools/render_toon_film.py projects/<slug> --stage sheet --step 2
+.venv/bin/python tools/render_cinema25d.py projects/<slug> --stage check
+.venv/bin/python tools/render_cinema25d.py projects/<slug> --stage mix
+.venv/bin/python tools/render_cinema25d.py projects/<slug> --stage sheet --step 2
 ```
-`check` must print `CHECK OK`. Run the background gate on stills (from the project folder):
-`node scripts/stills.mjs <frames every ~2.5 s> --id Main --nocaps --out out/qc` then
-`../../.venv/bin/python ../../.agents/skills/toon-sets/tools/qc_sets.py out/qc`. Fix any failing set frame (the
-gate names the fix; full-screen graphics and dissolve frames are exempt) and log it in `REVISIONS.md`.
-Run the framing gate: `node scripts/stills.mjs <same frames> --id Main --nocaps --out out/qc --log out/qc/framing.log`, then
-`grep -E "margin=-|OCCLUDED|FORCED" out/qc/framing.log` must print nothing (fix the camera or the prop).
-Read `review/<slug>_sheet.jpg` and fix any cut-off head or feet, anything between the lens
-and the subject, a figure seen edge-on, an empty or flat frame, or a caption over a face, before the full render.
+Visually inspect `projects/<slug>/review/<slug>_sheet.jpg`. Fix any cut-off heads/feet, static poses, awkward framing, missing plates, or timing mismatches in `film.html`/`rigs.js`/`vfx.js`, log fixes in `REVISIONS.md`, and re-verify `--stage sheet` before rendering.
 
 ---
 
-## Step 7 — Final Render (single-track `<slug>.mp4`) + YouTube Package
-1. Render video and mux **`renders/<slug>.mp4`** with the one English narrator track (`_dual.mp4` only for opt-in bilingual scripts). Add `--compact` (archives the mix as `.m4a` and DELETES caches) only with the user's explicit OK:
+## Step 7 — Final Render (`720x1280 @ 30fps`) + Thumbnail + YouTube Package
+1. Render all 30fps frames and mux with the mixed voiceover + SFX track into `projects/<slug>/renders/<slug>.mp4`:
    ```bash
-   .venv/bin/python tools/render_toon_film.py projects/<slug> --stage render
+   .venv/bin/python tools/render_cinema25d.py projects/<slug> --stage render --workers 2
    ```
-   Optional quality loop: `--stage measure` → `review/measure_NN/compare.md` against the reference channel; fix one
-   gap per round, log it in `REVISIONS.md`, re-render.
-2. **Bespoke AI Thumbnail (Character-Matched via Reference Stills):** Extract **1–2 character reference stills** from the rendered video (e.g. `out/stills/` or `review/ref*.jpg`), read `script.json`, and pass both the reference stills + story hook to `image-generator` so the generated custom scene keeps the **exact same character proportions, faces, hats, and outfits** as the video (NO generic character redesigns, NO baked AI text). Composite a crisp 2–3 word `#FACC15` / white `Inter-Black` headline via PIL onto `projects/<slug>/renders/thumb_<slug>.jpg` and visually inspect it (`read_file`) before finalizing.
-3. **Title (channel lane, `channel/config.json` → `lane`):** 4–7 words, one curiosity gap ("Why ___", "How ___ Stopped ___", "The ___ Who ___"), English, no year / emoji / `|` / Part / Ep / #Shorts (put `#shorts` in the description); 5–8 topic-specific tags only; a one-line question for the pinned comment in `youtube_package.json` → `pinned_comment`. Every Short is one complete story (never a series part).
-4. Generate full EN/HI SEO metadata (`yt-package`, `yt-seo`, `yt-chapters`) saved in `projects/<slug>/youtube_package.json`: keep primary English title/thumbnail crisp global US English (no region lock-in) and combine topic-specific queries with `channel/config.json` -> `seo.us_seed_tags` (`<= 15` tags total) for USA + Global + India discovery.
-4. Update `series/boss-and-assistant/episodes.json` if part of the series.
+2. **Bespoke AI Thumbnail:** Extract 1–2 character reference stills from the rendered video, generate a custom dramatic character-matched scene (no baked AI text), composite a crisp 2–3 word `Inter-Black` headline onto `projects/<slug>/renders/thumb_<slug>.jpg`, and visually inspect it.
+3. **YouTube SEO Package:** Complete `projects/<slug>/youtube_package.json` (4–7 word curiosity-gap title, description with `#shorts`, 5–8 topic tags + `channel/config.json` seed tags, and `pinned_comment`).
 
 ---
 
 ## Step 8 — Optional YouTube Upload & Safe Backup
-- **Only if user requested upload** (or asks after preview) — always upload as **`public`** with the latest bespoke character-matched AI thumbnail (`renders/thumb_<slug>.jpg`):
+- Only if the user requested upload:
   ```bash
   .venv/bin/python tools/upload_youtube.py --project projects/<slug> --video renders/<slug>.mp4 --daily-slot --thumb renders/thumb_<slug>.jpg
   ```
-  Note: YouTube API uploads Track 1 (English) cleanly; remind the user (or use browser subagent on confirmation) to attach `projects/<slug>/data/mix_hi.wav` in Studio -> Languages if multi-audio dubs are enabled.
 - **Safety Rule:** NEVER delete any existing project files, audio caches, or renders without explicit user permission.

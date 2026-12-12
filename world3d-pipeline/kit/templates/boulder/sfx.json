@@ -1,0 +1,113 @@
+[
+ {
+  "word": "boulder",
+  "n": 0,
+  "type": "thud",
+  "gain": 1.0
+ },
+ {
+  "word": "pushed",
+  "n": 0,
+  "type": "groan",
+  "gain": 0.9
+ },
+ {
+  "word": "inch",
+  "n": 0,
+  "type": "tock",
+  "gain": 0.9
+ },
+ {
+  "word": "pipe",
+  "n": 0,
+  "type": "slide",
+  "gain": 0.8
+ },
+ {
+  "word": "laughed",
+  "n": 0,
+  "type": "boing",
+  "gain": 0.7
+ },
+ {
+  "word": "stone",
+  "n": 0,
+  "type": "tock",
+  "gain": 0.9
+ },
+ {
+  "word": "slid",
+  "n": 0,
+  "type": "slide",
+  "gain": 0.9
+ },
+ {
+  "word": "weight",
+  "n": 0,
+  "type": "groan",
+  "gain": 1.0
+ },
+ {
+  "word": "move",
+  "n": 0,
+  "type": "crack",
+  "gain": 0.8
+ },
+ {
+  "word": "crashed",
+  "n": 0,
+  "type": "slam",
+  "gain": 1.2
+ },
+ {
+  "word": "anymore",
+  "n": 0,
+  "type": "wind",
+  "gain": 1.0
+ },
+ {
+  "word": "lever",
+  "n": 0,
+  "type": "ding",
+  "gain": 0.95
+ },
+ {
+  "word": "trick",
+  "n": 0,
+  "type": "whoosh",
+  "gain": 0.8
+ },
+ {
+  "word": "fulcrum",
+  "n": 0,
+  "type": "tock",
+  "gain": 0.8
+ },
+ {
+  "word": "longer",
+  "n": 0,
+  "type": "zip",
+  "gain": 0.6
+ },
+ {
+  "word": "harder",
+  "n": 0,
+  "type": "stamp",
+  "gain": 1.1,
+  "offset": 0.25
+ },
+ {
+  "word": "eleven",
+  "n": 0,
+  "type": "silence",
+  "dur": 0.6,
+  "offset": -0.6
+ },
+ {
+  "word": "harder",
+  "n": 0,
+  "type": "silence",
+  "dur": 0.5,
+  "offset": -0.5
+ }
+]

@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>World3D film</title>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import { boot } from './engine/boot.js';
+import * as film from './film.js';
+window.addEventListener('error', (e) => { window.__WORLD_ERROR__ = String(e.error?.stack || e.message); });
+boot(film).catch((e) => { window.__WORLD_ERROR__ = String(e?.stack || e); console.error(e); });
+</script>
+</body></html>

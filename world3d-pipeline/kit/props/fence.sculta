@@ -1,0 +1,5 @@
+# 3 m rail-fence section along +X, origin at left post base.
+posts = [box(0.12, 0.12, 1.15, at=(1.5 * i, 0, 0.575)) | bevel(top_rim, 0.03) for i in range(3)]
+  | mat("fence_wood", color=(0.50, 0.37, 0.25), roughness=0.9)
+rails = [box(3.1, 0.06, 0.11, at=(1.5, 0.07, 0.45 + 0.4 * i)) for i in range(2)]
+  | mat("fence_wood", color=(0.50, 0.37, 0.25), roughness=0.9)

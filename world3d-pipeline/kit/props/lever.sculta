@@ -1,0 +1,2 @@
+# Rusty iron pipe used as the lever (along X, centred). Length must match mechanics.json lever.length.
+pipe_lever = pipe(0.036, 0.027, 3.6, segs=28, axis=x) | mat("rust_iron", color=(0.42, 0.25, 0.15), metallic=0.6, roughness=0.75)

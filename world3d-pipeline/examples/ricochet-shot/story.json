@@ -1,0 +1,610 @@
+{
+ "_doc": "World3D story spec - see world3d-pipeline/STORY.md",
+ "sets": [
+  {
+   "id": "mine",
+   "preset": "mine",
+   "shafts": [
+    3
+   ],
+   "keepClear": 3
+  },
+  {
+   "id": "town",
+   "preset": "western"
+  }
+ ],
+ "climax": 5,
+ "cast": [
+  {
+   "id": "dusty",
+   "set": "mine",
+   "at": [
+    1.0,
+    3.0
+   ],
+   "face": 0,
+   "pose": "sit",
+   "on": "crate",
+   "height": 1.75,
+   "outfit": {
+    "type": "vest",
+    "color": "#3fa7a0",
+    "color2": "#8a5a32",
+    "belt": true,
+    "buckle": "gold"
+   },
+   "hat": "cowboy",
+   "hatColor": "#efe2c0",
+   "hatBand": "#6b4a2e",
+   "mustache": true
+  },
+  {
+   "id": "red",
+   "set": "mine",
+   "at": [
+    0.0,
+    17.0
+   ],
+   "face": 180,
+   "height": 1.85,
+   "bulk": 1.1,
+   "mood": "smug",
+   "outfit": {
+    "type": "shirt",
+    "color": "#d8483a",
+    "belt": true,
+    "buckle": "silver",
+    "holster": true
+   },
+   "hat": "cowboy",
+   "hatColor": "#2a2433",
+   "hatBand": "#8a2a2a",
+   "goatee": true,
+   "stubble": true
+  }
+ ],
+ "props": [
+  {
+   "id": "crate",
+   "kind": "crate",
+   "set": "mine",
+   "at": [
+    1.0,
+    3.0
+   ],
+   "size": [
+    0.62,
+    0.48,
+    0.5
+   ],
+   "text": "ore"
+  },
+  {
+   "id": "cart",
+   "kind": "orecart",
+   "set": "mine",
+   "at": [
+    0.0,
+    -3.5
+   ]
+  },
+  {
+   "id": "bread",
+   "kind": "bread",
+   "set": "mine",
+   "at": [
+    1.0,
+    3.0
+   ],
+   "hidden": true
+  },
+  {
+   "id": "gun",
+   "kind": "revolver",
+   "set": "town",
+   "at": [
+    -3,
+    12
+   ],
+   "hidden": true
+  },
+  {
+   "id": "round",
+   "kind": "bullet",
+   "set": "town",
+   "at": [
+    -3,
+    12
+   ],
+   "hidden": true
+  },
+  {
+   "id": "post",
+   "kind": "post",
+   "set": "town",
+   "at": [
+    5.12,
+    -0.52
+   ],
+   "size": [
+    0,
+    1.7
+   ]
+  },
+  {
+   "id": "plate",
+   "kind": "plate",
+   "set": "town",
+   "at": [
+    5.04,
+    -0.52
+   ],
+   "y": 1.35,
+   "rot": -90,
+   "size": [
+    0.8,
+    0.6
+   ],
+   "solid": false,
+   "look": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "barrel",
+   "kind": "barrel",
+   "set": "town",
+   "at": [
+    1.1,
+    -4.5
+   ]
+  }
+ ],
+ "beats": [
+  {
+   "line": 0,
+   "set": "mine",
+   "acts": [
+    {
+     "who": "dusty",
+     "do": "eat",
+     "prop": "bread",
+     "on": "crate",
+     "at": 0
+    }
+   ],
+   "shot": [
+    {
+     "type": "establish",
+     "on": "dusty",
+     "az": -15,
+     "dist": 5.5,
+     "height": 0.7
+    },
+    {
+     "type": "hands",
+     "on": "dusty",
+     "at": "eating-0.1"
+    }
+   ]
+  },
+  {
+   "line": 1,
+   "acts": [
+    {
+     "who": "red",
+     "do": "walk",
+     "to": "dusty",
+     "stop": 1.7,
+     "at": "boots",
+     "look": "dusty",
+     "face": "smug"
+    },
+    {
+     "who": "dusty",
+     "do": "shocked",
+     "on": "crate",
+     "look": "red",
+     "at": "Big"
+    }
+   ]
+  },
+  {
+   "line": 2,
+   "acts": [
+    {
+     "who": "dusty",
+     "do": "drop",
+     "prop": "bread",
+     "on": "crate",
+     "at": "dropped",
+     "face": "shocked"
+    },
+    {
+     "who": "red",
+     "do": "laugh",
+     "at": "laughed"
+    },
+    {
+     "who": "red",
+     "do": "walk",
+     "to": [
+      0.3,
+      22
+     ],
+     "at": "walked"
+    }
+   ]
+  },
+  {
+   "line": 3,
+   "set": "town",
+   "place": {
+    "red": [
+     -3,
+     12,
+     "dusty"
+    ],
+    "dusty": [
+     1.5,
+     -6,
+     "red"
+    ]
+   },
+   "acts": [
+    {
+     "who": "red",
+     "do": "load",
+     "prop": "gun",
+     "bullet": "round",
+     "rounds": 3,
+     "at": "loaded-0.3",
+     "to_face": "dusty"
+    }
+   ],
+   "shot": [
+    {
+     "type": "tilt",
+     "on": "red",
+     "az": 120
+    },
+    {
+     "type": "hands",
+     "on": "red",
+     "at": "loaded-0.25",
+     "az": 40
+    }
+   ]
+  },
+  {
+   "line": 4,
+   "acts": [
+    {
+     "who": "red",
+     "do": "aim",
+     "prop": "gun",
+     "target": "dusty",
+     "at": "aimed"
+    },
+    {
+     "who": "dusty",
+     "do": "hide",
+     "at": "dove",
+     "face": "scared",
+     "to_face": "red"
+    }
+   ]
+  },
+  {
+   "line": 5,
+   "acts": [
+    {
+     "who": "red",
+     "do": "shoot",
+     "prop": "gun",
+     "via": [
+      [
+       4.98,
+       1.35,
+       -0.52
+      ]
+     ],
+     "target": "dusty",
+     "at": "fired",
+     "hits": [
+      "bounced",
+      "knocked+0.1"
+     ]
+    },
+    {
+     "who": "dusty",
+     "do": "shocked",
+     "at": "hat",
+     "look": "red"
+    }
+   ]
+  },
+  {
+   "line": 9,
+   "acts": [
+    {
+     "who": "dusty",
+     "do": "shake_head",
+     "at": "shook"
+    },
+    {
+     "who": "dusty",
+     "do": "walk",
+     "to": [
+      0,
+      -55
+     ],
+     "at": "marched",
+     "face": "angry"
+    },
+    {
+     "who": "red",
+     "do": "cross",
+     "at": "shook",
+     "look": "dusty"
+    }
+   ],
+   "shot": [
+    {
+     "type": "close",
+     "on": "dusty"
+    },
+    {
+     "type": "track",
+     "on": "dusty",
+     "at": "marched-0.1",
+     "az": 150
+    },
+    {
+     "type": "crane",
+     "on": "dusty",
+     "at": "mine-0.4",
+     "az": 200
+    }
+   ]
+  }
+ ],
+ "explainer": {
+  "set": "town",
+  "sheet": [
+   -0.5,
+   22
+  ],
+  "lines": [
+   6,
+   7,
+   8
+  ],
+  "title": "Ricochet",
+  "subtitle": "why bullets bounce",
+  "items": [
+   {
+    "type": "ground",
+    "y": 820,
+    "line": 6,
+    "at": "steel"
+   },
+   {
+    "type": "text",
+    "s": "HARD STEEL",
+    "x": 600,
+    "y": 905,
+    "align": "center",
+    "size": 40,
+    "line": 6,
+    "at": "steel+0.2"
+   },
+   {
+    "type": "arrow",
+    "from": [
+     160,
+     420
+    ],
+    "to": [
+     590,
+     810
+    ],
+    "line": 6,
+    "at": "shallow"
+   },
+   {
+    "type": "arc",
+    "c": [
+     600,
+     820
+    ],
+    "r": 150,
+    "start": 3.1416,
+    "span": 0.74,
+    "line": 6,
+    "at": "angle"
+   },
+   {
+    "type": "text",
+    "s": "θ",
+    "x": 405,
+    "y": 780,
+    "size": 46,
+    "line": 6,
+    "at": "angle+0.2"
+   },
+   {
+    "type": "line",
+    "pts": [
+     [
+      600,
+      820
+     ],
+     [
+      600,
+      330
+     ]
+    ],
+    "dash": [
+     14,
+     10
+    ],
+    "w": 2.2,
+    "line": 7,
+    "at": "Hit"
+   },
+   {
+    "type": "arrow",
+    "from": [
+     600,
+     330
+    ],
+    "to": [
+     600,
+     700
+    ],
+    "w": 3,
+    "line": 7,
+    "at": "head"
+   },
+   {
+    "type": "cross",
+    "c": [
+     690,
+     560
+    ],
+    "r": 34,
+    "line": 7,
+    "at": "stops"
+   },
+   {
+    "type": "text",
+    "s": "STOPS",
+    "x": 740,
+    "y": 575,
+    "size": 38,
+    "line": 7,
+    "at": "stops+0.1"
+   },
+   {
+    "type": "check",
+    "c": [
+     360,
+     520
+    ],
+    "r": 34,
+    "line": 7,
+    "at": "skips"
+   },
+   {
+    "type": "text",
+    "s": "SKIPS",
+    "x": 300,
+    "y": 470,
+    "size": 38,
+    "line": 7,
+    "at": "skips+0.1"
+   },
+   {
+    "type": "arrow",
+    "from": [
+     610,
+     810
+    ],
+    "to": [
+     1040,
+     420
+    ],
+    "line": 8,
+    "at": "Angle"
+   },
+   {
+    "type": "arc",
+    "c": [
+     600,
+     820
+    ],
+    "r": 150,
+    "start": -0.74,
+    "span": 0.74,
+    "line": 8,
+    "at": "out"
+   },
+   {
+    "type": "text",
+    "s": "θ",
+    "x": 780,
+    "y": 780,
+    "size": 46,
+    "line": 8,
+    "at": "out+0.1"
+   },
+   {
+    "type": "formula",
+    "s": "θ in ≈ θ out",
+    "y": 1110,
+    "size": 64,
+    "line": 8,
+    "at": "roughly"
+   },
+   {
+    "type": "note",
+    "s": "hard surface",
+    "line": 6,
+    "at": "Hard"
+   },
+   {
+    "type": "note",
+    "s": "shallow angle",
+    "line": 6,
+    "at": "shallow"
+   },
+   {
+    "type": "note",
+    "s": "speed is lost",
+    "line": 8,
+    "at": "roughly"
+   }
+  ],
+  "verdict": {
+   "fields": [
+    [
+     "PROJECT",
+     "main street"
+    ],
+    [
+     "SHOOTER",
+     "big red"
+    ],
+    [
+     "TARGET",
+     "steel plate"
+    ]
+   ],
+   "field": "STATUS",
+   "from": "missed",
+   "stamp": "ricochet",
+   "at": "ricochet"
+  }
+ },
+ "thumbnail": {
+  "at": "knocked+0.44",
+  "set": "town",
+  "cam": [
+   3.6,
+   1.5,
+   -3.2,
+   1.5,
+   1.45,
+   -6.0,
+   46
+  ],
+  "headline": [
+   "HE SHOT",
+   "THE WALL!"
+  ]
+ }
+}

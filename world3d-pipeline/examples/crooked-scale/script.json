@@ -1,0 +1,73 @@
+{
+ "title": "The Girl Who Caught a Cheating Merchant",
+ "music": "bounce",
+ "speed": 1.14,
+ "gap": 0.1,
+ "lead": 0.12,
+ "outro": 0.6,
+ "cast": {
+  "narrator": {
+   "voice": "am_michael",
+   "speed": 1.22,
+   "col": "#FFFFFF"
+  }
+ },
+ "lines": [
+  {
+   "speaker": "narrator",
+   "text": "Ten-year-old Mira caught the richest merchant in the village cheating, using only her eyes.",
+   "pause": 0.2
+  },
+  {
+   "speaker": "narrator",
+   "text": "Every market day, Bram weighed grain for the whole village on his wooden scale.",
+   "pause": 0.2
+  },
+  {
+   "speaker": "narrator",
+   "text": "A sack of grain on one end, an iron weight on the other. Perfectly balanced.",
+   "pause": 0.2
+  },
+  {
+   "speaker": "narrator",
+   "text": "But Mira noticed something odd. The pin wasn't in the middle of the beam.",
+   "pause": 0.2
+  },
+  {
+   "speaker": "narrator",
+   "text": "She pointed and shouted. Bram laughed, and the whole crowd laughed with him.",
+   "pause": 0.2
+  },
+  {
+   "speaker": "narrator",
+   "text": "So Mira swapped the sack and the weight. The beam crashed straight down.",
+   "pause": 0.3
+  },
+  {
+   "speaker": "narrator",
+   "text": "Here's the trick. A scale only tells the truth when both arms are equal.",
+   "pause": 0.2
+  },
+  {
+   "speaker": "narrator",
+   "text": "Bram's grain arm was twice as long as his weight arm.",
+   "pause": 0.2
+  },
+  {
+   "speaker": "narrator",
+   "text": "So every sack he sold weighed half of what the village paid for.",
+   "pause": 0.35
+  },
+  {
+   "speaker": "narrator",
+   "text": "The laughing stopped. Bram paid back every single coin to the whole village.",
+   "pause": 0.2
+  },
+  {
+   "speaker": "narrator",
+   "text": "And from that day on, Mira checked every scale in the market herself.",
+   "pause": 0.2
+  }
+ ],
+ "topic": "A 10-year-old girl spots that the merchant's scale has its pivot off-centre - explains torque/balance (equal arms)"
+}

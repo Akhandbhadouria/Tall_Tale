@@ -1,0 +1,76 @@
+{
+ "_doc": "Action-plane rigid-body scenario (x along road, y up, metres). Simulated by BoneDry simulate_2d.",
+ "duration": 14,
+ "fps": 30,
+ "substeps": 24,
+ "ground": [
+  [
+   -10,
+   0
+  ],
+  [
+   -0.9,
+   0
+  ],
+  [
+   1.6,
+   -0.09
+  ],
+  [
+   8.5,
+   -1.45
+  ],
+  [
+   12.6,
+   -1.9
+  ],
+  [
+   14.0,
+   -2.55
+  ],
+  [
+   15.4,
+   -2.6
+  ],
+  [
+   16.8,
+   -1.9
+  ],
+  [
+   18.4,
+   -1.6
+  ],
+  [
+   19.4,
+   2
+  ]
+ ],
+ "boulder": {
+  "sides": 20,
+  "rx": 1.2,
+  "ry": 1.1,
+  "x": 0.4,
+  "ground_y": 0.0,
+  "density": 2700,
+  "friction": 0.9,
+  "restitution": 0.03
+ },
+ "fulcrum": {
+  "x": -0.65,
+  "w": 0.34,
+  "h": 0.26
+ },
+ "lever": {
+  "tip": [
+   -0.18,
+   0.045
+  ],
+  "length": 3.6,
+  "thick": 0.07
+ },
+ "hand": {
+  "from_end": 0.22,
+  "effort_N": 3800
+ },
+ "damping": 0.04
+}

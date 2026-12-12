@@ -49,3 +49,6 @@ projects/**/backup_v*/
 
 # lemo-opuscar docs (CC BY-NC 4.0: usable for our films, not for redistribution) - fetch with tools/get_lemo_opuscar.sh
 .agents/skills/lemo-opuscar/library/
+
+# World3D pipeline vendored engines (fetched by world3d-pipeline/tools/setup_engines.sh)
+world3d-pipeline/vendor/

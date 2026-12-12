@@ -1,146 +1,113 @@
-# Tall Tale — AI 3D cartoon Shorts studio
+# Tall Tale — World3D Story Shorts Studio
 
-Turn a topic into a finished vertical (1080x1920) animated Short: script → narrator voice → 3D cartoon scenes with a
-moving camera → one-word captions → music + SFX mix → MP4 → YouTube package. Everything renders locally and for free
-(Kokoro TTS, Whisper, three.js, headless Chrome / Remotion). It is built to be driven by an AI coding agent
-(Claude Code, Codex, …) that reads [`AGENTS.md`](AGENTS.md) and the skills in `.agents/skills/`, but every step is a
-plain command you can run yourself.
+Turn a topic into a finished vertical Short (`720x1280` at 30 fps). The pipeline goes:
+1. a Lemo-Opuscar treatment and a narrator script;
+2. a Kokoro voice and Whisper word timings;
+3. a **code-built 3D film**: bean-stickman cast, the script's locations (western town, mine, room, anime village), a camera that shows every narrated action, and a blueprint sheet that explains the concept;
+4. one-word captions, then a music + SFX mix at −14.2 LUFS;
+5. the MP4, a bespoke thumbnail and the YouTube package.
 
-Example in this repo: [`projects/why-perfect-railroads`](projects/why-perfect-railroads) (57 s, one English narrator).
+Everything renders locally and for free (three.js in headless Chrome, FFmpeg).
 
-## Two animation styles
+Reference films:
+- [`projects/boulder-world3d/renders/boulder-world3d.mp4`](projects/boulder-world3d/renders/boulder-world3d.mp4): the look;
+- [`projects/ricochet-shot/renders/ricochet-shot.mp4`](projects/ricochet-shot/renders/ricochet-shot.mp4): the current default look (mine + western town, bean stickmen, action camera), made entirely from `story.json`.
+- [`projects/crooked-scale/renders/crooked-scale.mp4`](projects/crooked-scale/renders/crooked-scale.mp4): the earlier village look.
 
-| Style | Look | Build | Scaffold / render |
+## Animation Pipelines
+
+| Style | Look | Engine | Scaffold / Render |
 |---|---|---|---|
-| **Toon Film** (default) | toon cast in painted, lit 3D sets, flying camera, a look per story beat | Remotion + three.js (TypeScript) | `tools/new_toon_film.py` · `tools/render_toon_film.py` |
-| **Tall Tale** | cel-shaded cut-out characters in multi-plane three.js worlds, "storytime" camera (drift, snap zooms) | plain three.js in headless Chrome, no npm install | `tools/new_tall_tale.py` · `tools/render_tall_tale.py` |
+| **World3D story** *(default)* | Bean stickmen with hand props, script-driven code-built locations (western town, mine, room, anime village), tilt-shift opener, action-synced camera, Lemo-Opuscar blueprint explainer | three.js + Sculta props in headless Chrome, driven by `story.json` | `world3d-pipeline/tools/new_world3d.py` · `world3d-pipeline/tools/render_world3d.py` |
+| **Cinema 2.5D** *(opt-in)* | Painted AI diorama clean plates, articulated `rigs.js` cast, `vfx.js`, 2.5D camera | HTML5 Canvas + headless Chrome CDP | `tools/new_cinema25d.py` · `tools/render_cinema25d.py` |
+| **Toon Film** *(legacy opt-in)* | Toon cast in lit 3D sets, flying camera | Remotion + three.js (TypeScript) | `tools/new_toon_film.py` · `tools/render_toon_film.py` |
+| **Tall Tale 3D** *(legacy opt-in)* | Cel-shaded cutouts in multi-plane three.js worlds | Plain three.js in headless Chrome | `tools/new_tall_tale.py` · `tools/render_tall_tale.py` |
 
-Both share the voice, captions (one white word at 70 % height), the −14.2 LUFS mix and the YouTube packaging.
-Style rules: `.agents/skills/faceless-shorts/styles/<style>/STYLE.md`.
+All pipelines share:
+- the Kokoro narrator voice and Whisper word timings;
+- the −14.2 LUFS music/SFX mixer;
+- bespoke thumbnails and YouTube packaging.
+
+## Make a Video (World3D default)
+
+Open the repo in your AI agent and type `letsgo <your topic or description>`. The agent follows
+[`.agents/skills/letsgo/SKILL.md`](.agents/skills/letsgo/SKILL.md) and [`.agents/skills/world3d/SKILL.md`](.agents/skills/world3d/SKILL.md):
+1. Writes the treatment and script.
+2. Records the voice and builds the mix.
+3. Fills in `story.json` (spec: [`world3d-pipeline/STORY.md`](world3d-pipeline/STORY.md)).
+4. Runs the QA probes and contact sheet, plus the regression checks.
+5. Renders the video, then the thumbnail.
+
+To run it by hand:
+```bash
+.venv/bin/python world3d-pipeline/tools/new_world3d.py my-story --title "My Story" --topic "..."
+D=".venv/bin/python world3d-pipeline/tools/render_world3d.py projects/my-story"
+$D --stage props; $D --stage audio; $D --stage words; $D --stage mix     # after writing script.json + sfx.json
+$D --stage sheet --step 2; $D --stage qa                                 # after writing story.json; look at every frame
+$D --stage render --workers 2; $D --stage thumb
+```
 
 ## Requirements
 
-- macOS or Linux (Windows: use WSL2)
-- **Python 3.12** (or [uv](https://docs.astral.sh/uv/), which fetches it)
+- macOS or Linux (Windows: WSL2)
+- **Python 3.12** (or `uv`)
 - **Node.js 22+**
 - **ffmpeg**
-- **Google Chrome or Chromium** (Tall Tale renders frames through headless Chrome; set `CHROME=/path/to/chrome` if it is somewhere unusual)
-- optional: `espeak-ng` (only for Hindi Kokoro voices)
-- ~3 GB disk for Python packages and models, + ~740 MB for the Toon Film kit's `node_modules`
+- **Google Chrome or Chromium** (auto-detected on macOS and Linux; override with `CHROME=/path/to/chrome`)
+- Optional: `espeak-ng` (only for Hindi Kokoro voices)
 
-macOS: `brew install python@3.12 node ffmpeg espeak-ng` · Ubuntu/Debian: `sudo apt install python3.12-venv nodejs ffmpeg espeak-ng chromium`
+macOS: `brew install python@3.12 node ffmpeg` · Ubuntu/Debian: `sudo apt install python3.12-venv nodejs ffmpeg chromium`
 
-## Install
-
-```bash
-git clone https://github.com/Akhandbhadouria/Tall_Tale.git
-cd Tall_Tale
-./setup.sh            # add --no-toon to skip the Toon Film kit, --check to only list what is missing
-```
-
-`setup.sh` creates `.venv`, installs `requirements.txt`, installs the Toon Film kit (`npm ci`), and copies
-`.env.example → .env` and `channel.example/ → channel/`. The first voice build downloads the Kokoro voice (~330 MB)
-and a Whisper model automatically.
-
-Check the install by rendering the example's contact sheet:
-
-```bash
-.venv/bin/python tools/render_tall_tale.py projects/why-perfect-railroads --stage audio
-.venv/bin/python tools/render_tall_tale.py projects/why-perfect-railroads --stage check
-.venv/bin/python tools/render_tall_tale.py projects/why-perfect-railroads --stage sheet   # → review/why-perfect-railroads_sheet.jpg
-```
-
-## Make a video
+## Make a Cinema 2.5D Video (opt-in)
 
 ### With an AI agent (easiest)
 
-Open the folder in Claude Code (or another agent that reads `AGENTS.md`) and type:
+Open the repo in your AI agent and type:
 
+```text
+letsgo Why The Gold Mine Scam Backfired
 ```
-letsgo Why Perfect Railroads Don't Work
-```
 
-The agent follows [`.agents/skills/letsgo/SKILL.md`](.agents/skills/letsgo/SKILL.md): research → script → voice →
-scenes → QA contact sheet → render → YouTube package, end to end.
+The agent follows [`.agents/skills/letsgo/SKILL.md`](.agents/skills/letsgo/SKILL.md): research → script → voiceover → clean painted plates → `film.html` direction → contact-sheet QA → `720x1280 @ 30fps` render → thumbnail & YouTube SEO package.
 
-### By hand: Tall Tale
+### By hand
 
 ```bash
-.venv/bin/python tools/new_tall_tale.py --title "My Story"                 # → projects/my-story/
-# 1. write projects/my-story/script.json "lines" (every line "speaker": "narrator")
-.venv/bin/python tools/render_tall_tale.py projects/my-story --stage audio   # narrator voice + word timings
-# 2. build the scenes in projects/my-story/src/shots.js (starts as a watchable one-shot-per-line draft)
-.venv/bin/python tools/render_tall_tale.py projects/my-story --stage check   # must print CHECK OK
-.venv/bin/python tools/render_tall_tale.py projects/my-story --stage mix
-.venv/bin/python tools/render_tall_tale.py projects/my-story --stage sheet   # look at review/<slug>_sheet.jpg
-.venv/bin/python tools/render_tall_tale.py projects/my-story --stage render  # → renders/my-story.mp4
+# 1. Scaffold a new Cinema 2.5D project
+.venv/bin/python tools/new_cinema25d.py --title "My Story"
+
+# 2. Write script lines in projects/my-story/script.json, then build voiceover & word timings
+.venv/bin/python tools/render_cinema25d.py projects/my-story --stage audio
+.venv/bin/python tools/render_cinema25d.py projects/my-story --stage words
+
+# 3. Prepare painted clean background plates (no characters) into assets/plate_1.jpg..plate_N.jpg
+cd projects/my-story && ../../.venv/bin/python prepare_plates.py raw_1.png raw_2.png && cd ../..
+
+# 4. Direct scenes, rigs.js cast actions, vfx.js, and camera moves in projects/my-story/film.html
+#    (Open film.html directly in Chrome for instant visual preview)
+
+# 5. Validate, mix audio (-14.2 LUFS), and visually inspect the contact sheet
+.venv/bin/python tools/render_cinema25d.py projects/my-story --stage check
+.venv/bin/python tools/render_cinema25d.py projects/my-story --stage mix
+.venv/bin/python tools/render_cinema25d.py projects/my-story --stage sheet --step 2
+
+# 6. Render full 720x1280 @ 30fps MP4 with synchronized voiceover
+.venv/bin/python tools/render_cinema25d.py projects/my-story --stage render --workers 2
 ```
-
-Live preview while you edit `shots.js`: `cd projects/my-story && node tools/capture.mjs preview` → http://127.0.0.1:8765
-
-### By hand: Toon Film
-
-```bash
-.venv/bin/python tools/new_toon_film.py --title "My Story"
-.venv/bin/python tools/render_toon_film.py projects/my-story --stage audio
-.venv/bin/python tools/render_toon_film.py projects/my-story --stage words
-# build the film in projects/my-story/src/films/main/ (sets, looks, shots); examples in src/films/shadow and src/films/mill
-.venv/bin/python tools/render_toon_film.py projects/my-story --stage check
-.venv/bin/python tools/render_toon_film.py projects/my-story --stage mix
-.venv/bin/python tools/render_toon_film.py projects/my-story --stage sheet
-.venv/bin/python tools/render_toon_film.py projects/my-story --stage render  # → renders/my-story.mp4
-```
-
-Remotion Studio for live editing: `cd projects/my-story && npx remotion studio`
-
-## Voice and audio defaults
-
-- One English narrator (Kokoro `am_michael`), brisk storytime pace (~200 wpm: `speed 1.14`, narrator `1.26`, `gap 0.10`).
-  Characters act on screen but don't speak. Output: a single-track `renders/<slug>.mp4`.
-- Optional bilingual video: add `"lines_hi"` to `script.json` → Hindi track 2 via Gemini TTS (`GEMINI_API_KEY` in `.env`,
-  free key from Google AI Studio) with automatic Kokoro fallback → `renders/<slug>_dual.mp4`.
-- Music bed (`"music": "tension" | "bounce" | "bed" | "none"`) generated in code, −22 dB under the voice; SFX are
-  `cue(t, 'whoosh' | 'pop' | 'thud' | 'ding' | …)` calls in the shot list.
-
-## Your channel
-
-Edit `channel/` (created from `channel.example/`): `voice.md` (audience, tone, banned words), `audience_research.md`,
-`config.json` (name, handle, publish time, SEO seed tags). The script and packaging skills read these. `channel/` is
-gitignored, so your profile stays on your machine.
-
-## YouTube upload (optional)
-
-1. In Google Cloud Console create an OAuth **Desktop app** client for the YouTube Data API v3 and save it as
-   `client_secret.json` in the repo root (gitignored).
-2. `.venv/bin/python tools/upload_youtube.py --project projects/<slug> --video renders/<slug>.mp4 --privacy public --thumb <thumb.jpg>`
-   The first run opens a browser to sign in; the token is cached in `.youtube_token.json` (gitignored).
 
 ## Layout
 
 ```text
-.agents/skills/            agent skills: letsgo (end-to-end), faceless-shorts (styles + engines), yt-* (script, hooks, SEO, packaging…), cinematic-film (16:9 docs)
-  faceless-shorts/styles/tall-tale/example/   Tall Tale template copied into every new project
-  faceless-shorts/styles/toon-film/kit/       Toon Film (Remotion) kit copied into every new project
-tools/                     scaffolds, stage runners, YouTube upload
-channel.example/           template channel profile (copied to channel/)
-series/                    optional recurring series (cast + episode list)
-projects/                  your videos (gitignored except the example)
-teardowns/                 style teardowns of reference Shorts (numbers + boards)
-AGENTS.md                  rules the AI agent follows
+cinema25d-pipeline/                                Reference Cinema 2.5D production (the_gold_mine_scam_cinema25d.mp4)
+.agents/skills/
+  letsgo/SKILL.md                                  End-to-end automated Cinema 2.5D workflow
+  faceless-shorts/styles/cinema25d/                Default Cinema 2.5D STYLE.md + reusable kit (rigs.js, vfx.js, render_film.mjs, film.html, prepare_plates.py)
+  faceless-shorts/styles/toon-film/                Legacy Remotion + three.js kit
+  faceless-shorts/styles/tall-tale/                Legacy plain three.js kit
+tools/
+  new_cinema25d.py                                 Scaffold a new Cinema 2.5D project (default)
+  render_cinema25d.py                              Stage runner: audio, words, check, mix, sheet, render, mux, compact
+  upload_youtube.py                                Daily-slot YouTube uploader with custom thumbnail
+projects/                                          Your generated videos
+AGENTS.md                                          Workspace rules for AI agents
 ```
-
-Generated media (`*.mp4`, `*.wav`, `audio/`, `renders/`, `review/`), `.env`, `client_secret.json` and
-`.youtube_token.json` are gitignored.
-
-## Troubleshooting
-
-- `./setup.sh --check` lists anything missing.
-- `Chrome not found`: install Chrome/Chromium or `export CHROME=/path/to/chrome`.
-- Slow renders without a GPU: Tall Tale accepts `SOFTWARE_GL=1 QS='&res=0.6&aa=0&shadow=1024' FPS=24` for drafts.
-- `The kit has no node_modules`: run `./setup.sh` again without `--no-toon`.
-
-## Credits
-
-three.js (MIT, `vendor/LICENSE-three.txt`), Remotion (see its license for company use), Kokoro-82M (Apache-2.0),
-faster-whisper (MIT), Inter / Archivo Black / Caladea fonts (SIL OFL). Teardowns in `teardowns/` study other
-creators' public videos for style only; their footage, characters and lines are not reused.

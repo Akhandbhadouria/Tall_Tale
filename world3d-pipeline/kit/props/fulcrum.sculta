@@ -1,0 +1,2 @@
+# Small fulcrum stone (fist-plus sized), origin at base centre.
+fulcrum_stone = box(0.34, 0.30, 0.26, z0=0) | bevel(all, 0.07, segs=2) | subsurf(1) | scale(1.0, 1.0, 1.0) | mat("granite_small", color=(0.55, 0.53, 0.50), roughness=0.9)

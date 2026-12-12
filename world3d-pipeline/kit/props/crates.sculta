@@ -1,0 +1,4 @@
+crate_a = box(0.8, 0.8, 0.8, z0=0) | bevel(all, 0.03) | mat("crate_wood", color=(0.62, 0.47, 0.30), roughness=0.85)
+crate_b = box(0.7, 0.7, 0.7, z0=0.8) | bevel(all, 0.03) | rot(0, 0, 14) | move(0.05, 0.0, 0) | mat("crate_wood", color=(0.62, 0.47, 0.30), roughness=0.85)
+barrel = revolve([(0.0, 0.0), (0.34, 0.0), (0.40, 0.45), (0.34, 0.9), (0.0, 0.9)], segs=28) | move(1.1, 0.1, 0) | mat("barrel_wood", color=(0.48, 0.33, 0.20), roughness=0.8)
+hoops = [torus(0.37, 0.02, segs=28, rings=6) | move(1.1, 0.1, 0.2 + 0.5 * i) for i in range(2)] | mat("iron_dark", color=(0.18, 0.17, 0.16), metallic=0.8, roughness=0.6)

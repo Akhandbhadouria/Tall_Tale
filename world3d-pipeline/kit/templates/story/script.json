@@ -1,0 +1,22 @@
+{
+ "title": "",
+ "music": "bounce",
+ "speed": 1.14,
+ "gap": 0.1,
+ "lead": 0.12,
+ "outro": 0.6,
+ "cast": {
+  "narrator": {
+   "voice": "am_michael",
+   "speed": 1.22,
+   "col": "#FFFFFF"
+  }
+ },
+ "lines": [
+  {
+   "speaker": "narrator",
+   "text": "Replace these lines with your story, ten to sixteen words each.",
+   "pause": 0.2
+  }
+ ]
+}

@@ -1,0 +1,87 @@
+[
+ {
+  "word": "echoed",
+  "n": 0,
+  "type": "thud",
+  "gain": 0.6
+ },
+ {
+  "word": "dropped",
+  "n": 0,
+  "type": "plop",
+  "gain": 0.7
+ },
+ {
+  "word": "laughed",
+  "n": 0,
+  "type": "boing",
+  "gain": 0.4
+ },
+ {
+  "word": "loaded",
+  "n": 0,
+  "type": "tock",
+  "gain": 0.8
+ },
+ {
+  "word": "three",
+  "n": 0,
+  "type": "tock",
+  "gain": 0.7
+ },
+ {
+  "word": "dove",
+  "n": 0,
+  "type": "whoosh",
+  "gain": 0.7
+ },
+ {
+  "word": "fired",
+  "n": 0,
+  "type": "slam",
+  "gain": 1.0
+ },
+ {
+  "word": "bounced",
+  "n": 0,
+  "type": "ding",
+  "gain": 0.9
+ },
+ {
+  "word": "knocked",
+  "n": 0,
+  "type": "pop",
+  "gain": 0.8
+ },
+ {
+  "word": "why",
+  "n": 0,
+  "type": "slide",
+  "gain": 0.5
+ },
+ {
+  "word": "stops",
+  "n": 0,
+  "type": "thud",
+  "gain": 0.7
+ },
+ {
+  "word": "skips",
+  "n": 0,
+  "type": "zip",
+  "gain": 0.7
+ },
+ {
+  "word": "ricochet",
+  "n": 0,
+  "type": "stamp",
+  "gain": 1.0,
+  "offset": 0.3
+ },
+ {
+  "word": "marched",
+  "n": 0,
+  "type": "chirp",
+  "gain": 0.5
+ }
+]

@@ -1,0 +1,85 @@
+{
+ "_doc": "World3D story spec - see world3d-pipeline/STORY.md (full example: world3d-pipeline/examples/ricochet-shot/). Timing refs: seconds | 'L3' | 'L3+0.4' | 'E3' | a spoken word ('fired', 'fired+0.2'). Sets: pick the script's locations - western | mine | room | village; coordinates are local to each set. Leave 'shot' out of a beat and the camera planner shows what the line narrates.",
+ "sets": [
+  {
+   "id": "main",
+   "preset": "village",
+   "area": [
+    0,
+    0
+   ]
+  }
+ ],
+ "climax": 5,
+ "cast": [
+  {
+   "id": "hero",
+   "set": "main",
+   "at": [
+    -1.2,
+    3.0
+   ],
+   "face": "rival",
+   "height": 1.75,
+   "outfit": {
+    "type": "shirt",
+    "color": "#3fa7a0",
+    "belt": true,
+    "buckle": "gold"
+   },
+   "hat": "cowboy",
+   "hatColor": "#efe2c0",
+   "mustache": true
+  },
+  {
+   "id": "rival",
+   "set": "main",
+   "at": [
+    1.0,
+    0.5
+   ],
+   "face": "hero",
+   "height": 1.85,
+   "bulk": 1.15,
+   "mood": "smug",
+   "outfit": {
+    "type": "vest",
+    "color": "#d8483a",
+    "color2": "#4a3020",
+    "belt": true,
+    "buckle": "silver"
+   },
+   "hat": "cowboy",
+   "hatColor": "#2a2433",
+   "goatee": true
+  }
+ ],
+ "props": [],
+ "beats": [
+  {
+   "line": 0,
+   "set": "main",
+   "acts": [
+    {
+     "who": "hero",
+     "do": "walk",
+     "to": [
+      -0.8,
+      1.6
+     ],
+     "face": "happy"
+    }
+   ]
+  }
+ ],
+ "explainer": null,
+ "thumbnail": {
+  "at": "L5+0.5",
+  "set": "main",
+  "cam": null,
+  "headline": [
+   "TWO WORDS",
+   "PUNCH!"
+  ]
+ }
+}

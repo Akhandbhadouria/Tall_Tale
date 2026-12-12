@@ -1,0 +1,68 @@
+{
+ "title": "The Bullet That Bounced",
+ "music": "tension",
+ "speed": 1.14,
+ "gap": 0.1,
+ "lead": 0.12,
+ "outro": 0.6,
+ "cast": {
+  "narrator": {
+   "voice": "am_michael",
+   "speed": 1.22,
+   "col": "#FFFFFF"
+  }
+ },
+ "lines": [
+  {
+   "speaker": "narrator",
+   "text": "Deep in a silver mine, Dusty sat on a crate, eating his very last piece of bread.",
+   "pause": 0.2
+  },
+  {
+   "speaker": "narrator",
+   "text": "Then boots echoed down the tunnel. Big Red had come for the silver.",
+   "pause": 0.2
+  },
+  {
+   "speaker": "narrator",
+   "text": "Dusty dropped his bread in shock. Red just laughed and walked back outside.",
+   "pause": 0.2
+  },
+  {
+   "speaker": "narrator",
+   "text": "Out on Main Street, Red slowly loaded three bullets into his shiny revolver.",
+   "pause": 0.2
+  },
+  {
+   "speaker": "narrator",
+   "text": "He aimed right at Dusty, but Dusty dove behind a barrel.",
+   "pause": 0.2
+  },
+  {
+   "speaker": "narrator",
+   "text": "So Red fired at a steel plate. The bullet bounced, and knocked Dusty's hat clean off!",
+   "pause": 0.35
+  },
+  {
+   "speaker": "narrator",
+   "text": "Why did it bounce? Hard steel, and a shallow angle.",
+   "pause": 0.2
+  },
+  {
+   "speaker": "narrator",
+   "text": "Hit it head on, and the bullet stops. Hit it at a slant, and it skips like a stone.",
+   "pause": 0.2
+  },
+  {
+   "speaker": "narrator",
+   "text": "Angle in, roughly angle out. That's a ricochet.",
+   "pause": 0.35
+  },
+  {
+   "speaker": "narrator",
+   "text": "Dusty shook his head, and marched back to the mine for his bread.",
+   "pause": 0.2
+  }
+ ],
+ "topic": "a western gunfight explains how a ricochet works"
+}

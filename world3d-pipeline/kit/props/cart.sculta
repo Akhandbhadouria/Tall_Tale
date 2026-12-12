@@ -1,0 +1,8 @@
+# Wooden hand cart, wheels on X axis.
+bed = box(2.0, 1.2, 0.12, z0=0.62) | mat("cart_wood", color=(0.55, 0.40, 0.26), roughness=0.85)
+sides = [box(2.0, 0.06, 0.4, at=(0, -0.57 + 1.14 * i, 0.88)) for i in range(2)] | add(box(0.06, 1.2, 0.4, at=(-0.97, 0, 0.88))) | mat("cart_wood", color=(0.55, 0.40, 0.26), roughness=0.85)
+shafts = [box(1.9, 0.07, 0.07, at=(1.85, -0.45 + 0.9 * i, 0.66)) for i in range(2)] | mat("cart_wood", color=(0.55, 0.40, 0.26), roughness=0.85)
+wheels = [torus(0.5, 0.045, segs=40, rings=8) | rot(90, 0, 0) | move(0, -0.68 + 1.36 * i, 0.52) for i in range(2)]
+  | add([box(0.92, 0.05, 0.05) | rot(0, 45 * (i % 4), 0) | move(0, -0.68 + 1.36 * floor(i / 4), 0.52) for i in range(8)])
+  | mat("wheel_wood", color=(0.42, 0.30, 0.20), roughness=0.85)
+axle = cyl(0.04, 1.5, axis=y, at=(0, 0, 0.52)) | mat("iron_dark", color=(0.18, 0.17, 0.16), metallic=0.8, roughness=0.6)

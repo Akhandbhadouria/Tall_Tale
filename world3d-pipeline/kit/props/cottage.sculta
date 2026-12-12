@@ -1,0 +1,24 @@
+# Stone-and-timber cottage with thatched roof (Z-up, metres). Origin at ground centre.
+w = 6.0
+d = 4.6
+hs = 1.5
+ht = 1.55
+_win = box(0.9, 1.2, 0.9)
+stone_base = box(w, d, hs, z0=0)
+  | cut(box(1.0, 1.2, 2.0, at=(0.9, -d/2, 0.95)))
+  | cut(_win, at=[(-1.6, -d/2, 0.95), (2.3, d/2, 0.95), (-w/2, 0.6, 0.95)])
+  | mat("stone_wall", color=(0.62, 0.58, 0.52), roughness=0.92)
+timber_upper = box(w - 0.1, d - 0.1, ht, z0=hs)
+  | cut(box(0.8, 1.0, 0.8, at=[(-1.4, -d/2, hs + 0.75), (1.6, -d/2, hs + 0.75)]))
+  | mat("timber_plank", color=(0.52, 0.36, 0.22), roughness=0.85)
+beams = [box(0.16, 0.18, ht + 0.05, at=(-w/2 + 0.08 + i * (w - 0.16) / 2, -d/2 + 0.02, hs + ht/2)) for i in range(3)]
+  | mat("dark_beam", color=(0.28, 0.19, 0.12), roughness=0.8)
+sill = box(w + 0.1, d + 0.1, 0.16, z0=hs - 0.08) | mat("dark_beam", color=(0.28, 0.19, 0.12), roughness=0.8)
+roof = extrude2d([(-w/2 - 0.6, -d/2 - 0.7), (w/2 + 0.6, -d/2 - 0.7), (w/2 + 0.6, d/2 + 0.7), (-w/2 - 0.6, d/2 + 0.7)], z0=0, z1=0.3)
+  | intersect(box(w + 1.3, d + 1.5, 0.3, z0=0))
+  | move(0, 0, 0)
+_r = loft([(0, [(-w/2 - 0.65, -d/2 - 0.75), (w/2 + 0.65, -d/2 - 0.75), (w/2 + 0.65, d/2 + 0.75), (-w/2 - 0.65, d/2 + 0.75)]), (2.3, [(-w/2 - 0.3, -0.12), (w/2 + 0.3, -0.12), (w/2 + 0.3, 0.12), (-w/2 - 0.3, 0.12)])], segs=8)
+roof = _r | move(0, 0, hs + ht - 0.05) | mat("thatch", color=(0.70, 0.56, 0.32), roughness=1.0)
+door = box(0.92, 0.08, 1.12, at=(0.9, -d/2 + 0.02, 0.58)) | mat("door_wood", color=(0.40, 0.25, 0.14), roughness=0.8)
+shutters = [box(0.42, 0.06, 1.0, at=(-2.3 + 1.4 * i, -d/2 - 0.04, 0.95)) for i in range(2)] | mat("shutter", color=(0.45, 0.30, 0.17), roughness=0.8)
+chimney = box(0.6, 0.6, 1.4, at=(1.9, 0.9, hs + ht + 1.6)) | mat("stone_wall", color=(0.62, 0.58, 0.52), roughness=0.92)
