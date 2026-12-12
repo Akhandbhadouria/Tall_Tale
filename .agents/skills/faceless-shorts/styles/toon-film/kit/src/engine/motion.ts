@@ -13,7 +13,7 @@ import { Arms, armPoints, Face, Pose } from './cast';
 import { clamp01, easeInOutSine, hash1, lerp, noise1, smoothstep } from './util';
 
 /** A gesture: one of the cast's arm poses, or motion's own. */
-export type Gesture = Arms | 'wave' | 'wave2' | 'beat' | 'back' | 'thumbs' | 'facepalm' | 'clap';
+export type Gesture = Arms | 'wave' | 'wave2' | 'beat' | 'back' | 'thumbs' | 'facepalm' | 'clap' | 'rifle' | 'headache' | 'holdPaper' | 'chin' | 'push';
 
 /** Spring ease 0..1: overshoots by about `over` and settles (a hand arriving, not a slider). */
 export function spring(x: number, over = 0.09) {
@@ -92,6 +92,16 @@ export function gesturePoints(side: number, g: Gesture, t = 0): number[] {
       const o = Math.abs(Math.sin(t * 9)) * 70;
       return sd(side, [120, 430, 10 + o, 420]);
     }
+    case 'rifle': // two-handed shotgun/rifle aim forward-right
+      return side > 0 ? [128, 442, 168, 408] : [-105, 452, 85, 415];
+    case 'headache': // both hands clutching head in pain
+      return sd(side, [148, 340, 68, 195 + 6 * Math.sin(t * 14)]);
+    case 'holdPaper': // both hands holding newspaper/document out front
+      return sd(side, [132, 465, 92, 405 + 4 * Math.sin(t * 3.5)]);
+    case 'chin': // skeptical/thinking: right hand on chin, left arm folded
+      return side > 0 ? [136, 430, 32, 312] : [-124, 480, 24, 492];
+    case 'push': // extending hand across counter to hand over or slide item
+      return side > 0 ? [146, 448, 212, 432] : sd(side, DOWN);
     default:
       return armPoints(side, g, t);
   }
@@ -199,9 +209,9 @@ function lerpArm(a: number[], b: number[], k: number, side: number) {
 /** Sitting down (k 0 standing -> 1 seated; run k back down to stand up). The hips lower over planted feet first,
  *  hands go to the knees, then the seat takes the weight; one continuous body height across the switch. Put the
  *  figure's feet just in front of the seat (about 0.3 of its height). */
-export function sit(k: number): Partial<Pose> {
+export function sit(k: number, overrideArms = true): Partial<Pose> {
   k = clamp01(k);
-  const hands = (q: number) => ({ armL: lerpArm(DOWN, [110, 520, 95, 610], q, -1), armR: lerpArm(DOWN, [110, 520, 95, 610], q, 1) });
+  const hands = (q: number) => (overrideArms ? { armL: lerpArm(DOWN, [110, 520, 95, 610], q, -1), armR: lerpArm(DOWN, [110, 520, 95, 610], q, 1) } : {});
   if (k < 0.5) {
     const e = easeInOutSine(k / 0.5);
     return { dip: 110 * e, squash: 1 - 0.04 * e, ...hands(e) };

@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { clamp01, rng } from './util';
 import { drawTestToon } from './toon';
 
-export type Face = 'neutral' | 'smug' | 'determined' | 'angry' | 'laugh' | 'shock' | 'worried' | 'blow' | 'smirk' | 'sleepy' | 'happy' | 'cry' | 'sad' | 'panic' | 'proud';
+export type Face = 'neutral' | 'smug' | 'determined' | 'angry' | 'laugh' | 'shock' | 'worried' | 'blow' | 'smirk' | 'sleepy' | 'happy' | 'cry' | 'sad' | 'panic' | 'proud' | 'wink' | 'wince' | 'skeptical';
 export type Hat = 'flatcap' | 'tophat' | 'cap' | 'beanie' | 'none';
 export type Arms = 'down' | 'hips' | 'point' | 'up' | 'lantern' | 'cross' | 'hammer' | 'blow' | 'belly' | 'flail' | 'coin' | 'shrug' | 'grope' | 'fan' | 'cough' | 'raise' | 'hang' | 'match' | 'knock';
 

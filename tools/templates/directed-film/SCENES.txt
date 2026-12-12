@@ -1,0 +1,24 @@
+SCENE 1 — The missing key (00:00–00:04)
+Purpose: Hook
+Narration: “Mira checked the porch again.”
+Dialogue: None
+Environment: A 2020s house with dark window frames, timber siding, a birch and low shrubs.
+Actions: Mira walks right, then points.
+Expressions: Mira looks worried.
+Camera: Start wide and dolly in to Mira at eye level.
+Lighting: Cool morning light from the left.
+SFX/VFX: Birds chirp.
+Transition: Glide toward the doorway.
+
+SCENE 2 — Found it (00:04–00:08)
+Purpose: Payoff
+Narration: None
+Dialogue:
+Mira: “There it is!”
+Environment: The same modern house and garden.
+Actions: Mira stops and raises a hand.
+Expressions: Mira looks happy.
+Camera: Orbit gently around Mira, ending in a medium shot.
+Lighting: Warm sunlight from the right.
+SFX/VFX: Ding.
+Transition: Hold with subtle drift.

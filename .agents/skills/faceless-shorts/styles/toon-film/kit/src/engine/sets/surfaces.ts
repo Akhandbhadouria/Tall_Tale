@@ -397,12 +397,41 @@ function cliff(s: Sheets, base: string) {
   g.globalAlpha = 1;
 }
 
+/** Organic hand-painted cavern / sandstone rock (zero horizontal zebra stripes): warm ochre & burnt-sienna mottling,
+ *  irregular rock facets, and subtle dark fractures with lit lips. Use for caves, mines, and natural rock walls. */
+function cavern(s: Sheets, base: string) {
+  const { c, b, g, W, H, r } = s;
+  fill(s, base, 136, 236);
+  stains(c, s, 64, 50, 210, [base, jitter(base, r, 0.22, 0.025), '#c9884e', '#8e5128', '#d9a166', '#6b3c1c'], 0.34);
+  stains(b, s, 52, 40, 180, ['rgba(78,78,78,1)', 'rgba(196,196,196,1)'], 0.45);
+  for (let i = 0; i < 42; i++) {
+    const x = r() * W, y = r() * H, rx = 28 + r() * 88, ry = 20 + r() * 68;
+    const tone = jitter(base, r, 0.24, 0.02);
+    wrap(W, H, x, y, Math.max(rx, ry) * 1.4, (px, py) => {
+      blob(c, px, py, rx, ry, r, 0.28, 12);
+      c.fillStyle = css(tone, 0.28); c.fill();
+      blob(b, px, py, rx, ry, r, 0.28, 12);
+      b.fillStyle = grey(r() < 0.5 ? 168 : 108, 0.45); b.fill();
+    });
+  }
+  for (let i = 0; i < 24; i++) {
+    const x = r() * W, y = r() * H, len = 70 + r() * 190;
+    crack(c, x, y, len, r, css('#2b170b', 0.48), 2.2, 2);
+    crack(c, x + 2.5, y + 1.5, len * 0.65, r, css('#f2c78e', 0.22), 1.2, 1);
+    crack(b, x, y, len, r, grey(45), 3.2, 1);
+  }
+  speckle(c, s, 7000, 2.2, ['#3c1f0e', '#f0c690', '#9f6132'], 0.3);
+  speckle(b, s, 5000, 2.2, [grey(70, 0.55), grey(210, 0.55)], 1);
+  g.globalAlpha = 1;
+}
+
 const PAINTERS = {
   metal: { fn: metal, size: [1024, 1024], tile: 2.4, base: '#3a3d44', metalness: 0.35 },
   checker: { fn: checker, size: [1024, 1024], tile: 2.4, base: '#e8e6e0', metalness: 0 },
   mud: { fn: mud, size: [2048, 2048], tile: 8, base: '#8a6a48', metalness: 0 },
   strata: { fn: strata, size: [1024, 1024], tile: 3, base: '#7a5236', metalness: 0 },
   cliff: { fn: cliff, size: [1024, 1024], tile: 4, base: '#b0583a', metalness: 0 },
+  cavern: { fn: cavern, size: [1024, 1024], tile: 4, base: '#b57440', metalness: 0 },
   carpet: { fn: carpet, size: [1024, 1024], tile: 2, base: '#2e3a78', metalness: 0 },
   quilt: { fn: quilt, size: [1024, 1024], tile: 1.6, base: '#c9cdd2', metalness: 0 },
   perforated: { fn: perforated, size: [1024, 1024], tile: 1.6, base: '#8e939a', metalness: 0.3 },
