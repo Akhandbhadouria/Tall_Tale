@@ -15,7 +15,11 @@ import { buildWestern, buildMine, buildRoom } from './sets.js';
 import { Path, walkingState, sampleTimeline, applyState, standPose, headingTo } from './motion.js';
 import { Dust, Motes, Sparks } from './vfx.js';
 import { Director, orbit, lerpV } from './camera.js';
+import { LENS, lensFov, easeOf, withMove, takeFn, moveName } from './cinema.js';
+import { wood, metal, ink, barrelMesh, crateMesh } from './matlib.js';
 import { Blueprint } from './blueprint.js';
+import { Scope } from './scope.js';
+import { CLOUD_U, SKY_CLOUDS, cloudShadow } from './clouds.js';
 import { clamp, lerp, smoothstep, ease, rng } from './noise.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -62,7 +66,7 @@ export class StoryFilm {
     const gusts = (sp0.gusts || [{ at: 3.0, amp: 0.9, dur: 3.5 }]).map((g) => ({ t0: this.time(g.at), amp: g.amp ?? 1, dur: g.dur ?? 3.5 }));
     if (S.climax != null && !sp0.gusts) gusts.push({ t0: this.time('L' + S.climax) + 0.4, amp: 1.2, dur: 4 });
     W.wind = new AnimeWind(gusts);
-    W.clouds = anySky ? buildAnimeClouds(scene, sunDir, sp0.clouds || DEFAULT_CLOUDS, W.wind) : { update() {}, cards: [] };
+    W.clouds = anySky ? buildAnimeClouds(scene, sunDir, sp0.clouds || SKY_CLOUDS, W.wind) : { update() {}, cards: [] };
 
     // ---- kit props (Sculta GLBs) ----
     const P = W.P = await loadProps('assets/props', [...new Set([...KIT_PROPS, ...(S.extraProps || [])])]);
@@ -112,7 +116,7 @@ export class StoryFilm {
         outfit: { ...oc, color: accent, color2: oc.color2 != null ? col(oc.color2) : undefined, tie: oc.tie != null ? col(oc.tie) : undefined, bandana: oc.bandana != null ? col(oc.bandana) : undefined, suspColor: oc.suspColor != null ? col(oc.suspColor) : undefined, beltColor: oc.beltColor != null ? col(oc.beltColor) : undefined },
         hat: c.hat ?? 'none', hatColor: col(c.hatColor, 0xd9a52e), hatBand: c.hatBand != null ? col(c.hatBand) : undefined,
         hair: c.hair, hairColor: c.hairColor != null ? col(c.hairColor) : undefined, mustache: !!c.mustache, goatee: !!c.goatee, beard: !!c.beard, stubble: !!c.stubble,
-        bow: !!c.bow, bowColor: c.bowColor != null ? col(c.bowColor) : undefined, spurs: !!c.spurs, fringe: c.fringe });
+        head: c.head, body: c.body, bow: !!c.bow, bowColor: c.bowColor != null ? col(c.bowColor) : undefined, spurs: !!c.spurs, fringe: c.fringe });
       scene.add(ch.root);
       const setId = c.set || this.firstSet, [x, z] = this.toW(c.at || [i * 1.2 - 1, 0], setId);
       W.cast[c.id] = { ch, spec: c, home: V(x, gy(x, z), z), set: setId };
@@ -123,8 +127,15 @@ export class StoryFilm {
     // ---- explainer sheet ----
     if (S.explainer) {
       const set = W.sets[S.explainer.set || this.firstSet];
-      const [bx, bz] = this.toW(S.explainer.sheet || set.sheet || [0.2, 8.5], set.id);
-      W.bp = new Blueprint(scene, { center: V(bx, gy(bx, bz) + 0.045, bz), tiltZ: 0 });
+      const E = S.explainer, [bx, bz] = this.toW(E.at || E.sheet || set.sheet || [0.2, 8.5], set.id);
+      if ((E.style || 'scope') === 'blueprint') W.bp = new Blueprint(scene, { center: V(bx, gy(bx, bz) + 0.045, bz), tiltZ: 0 });
+      else {   // Oscilloscope Math: a CRT instrument standing in the set, facing the action (or explainer.face, degrees)
+        let hd = E.face != null ? deg(E.face) : null;
+        if (hd == null) { const near = Object.values(W.cast).filter((c) => c.set === set.id).sort((a, b) => a.home.distanceTo(V(bx, 0, bz)) - b.home.distanceTo(V(bx, 0, bz)))[0];
+          hd = near ? Math.atan2(near.home.x - bx, near.home.z - bz) : 0; }
+        W.bp = new Scope(scene, { center: V(bx, gy(bx, bz), bz), heading: hd });
+        W.solids.push(W.bp.solid); set.solids?.push(W.bp.solid);
+      }
       await W.bp.loadFonts(); W.bp.group.updateMatrixWorld(true); W.bp.commit(0);
       this.prepExplainer();
     }
@@ -132,11 +143,13 @@ export class StoryFilm {
     // ---- fx ----
     W.dust = new Dust(scene); W.sparks = new Sparks(scene);
     const a0 = W.sets[this.firstSet]; W.motes = new Motes(scene, V(a0.origin[0] - 1, 0.2, a0.origin[1]));
+    this.cues = (await fetch('data/cues.json').then((r) => (r.ok ? r.json() : null)).catch(() => null))?.cues || [];
     this.timelines(); this.timelines();   // pass 2 sees where everyone moved in pass 1
     this.prebake();
     W.director = this.shots(ctx.camera);
     for (const [t, a] of W.ricochetShakes) W.director.shake(t, a, 0.22, 18);
     for (const sh of W.shotsFired) W.director.shake(sh.tF, 0.03, 0.25, 20);
+    for (const [t, a] of this.kicks || []) if (!W.shotsFired.some((x) => Math.abs(x.tF - t) < 0.15)) W.director.shake(t, a, 0.3, 16);
     for (const f of S.fx || []) {
       const t = this.time(f.at);
       if (f.kind === 'shake') W.director.shake(t, f.amp ?? 0.05, f.dur ?? 0.5);
@@ -152,7 +165,8 @@ export class StoryFilm {
     buildAnimeHills(scene);
     const ground = this.ctx.physics?.ground || sp.ground || [[-80, 0], [80, 0]];
     const terrain = new Terrain({ ground, road: { x0: sp.roadX ?? -0.05, halfWidth: sp.road === false ? 0.01 : (sp.roadHalf ?? 1.95) }, channelHalf: 1.8 });
-    scene.add(terrain.build(tex, { size: 320, seg: 460, center: [2, 0] }));
+    const tmesh = terrain.build(tex, { size: 320, seg: 460, center: [2, 0] }); scene.add(tmesh);
+    tmesh.traverse((m) => { if (m.isMesh && m.material?.isMeshStandardMaterial) cloudShadow(m.material); });
     const solids = [];
     const put = (src, x, z, rot = 0, s = 1) => { const o = src.clone(true); o.position.set(x, terrain.height(x, z) - 0.03, z); o.rotation.y = rot; o.scale.setScalar(s); scene.add(o); solids.push(o); return o; };
     const houses = sp.houses || VILLAGE_HOUSES;
@@ -223,7 +237,7 @@ export class StoryFilm {
   timelines() {
     const S = this.S, W = this.W, gy = (x, z) => W.ground.height(x, z);
     const per = {}; for (const id in W.cast) per[id] = [];
-    W.hold = []; W.grips = []; W.flights = []; W.shotsFired = [];
+    W.hold = []; W.grips = []; W.loads = []; W.flights = []; W.shotsFired = [];
     let curSet = this.firstSet;
     for (const b of S.beats || []) {
       curSet = b.set || curSet; b._set = curSet;
@@ -295,6 +309,7 @@ export class StoryFilm {
           if (gun && !W.grips.some((g) => g.who === id && g.prop === gun && g.t0 <= a.tw && g.t1 > a.tw)) W.grips.push({ who: id, prop: gun, hand: W.props[gun]?.spec.kind === 'rifle' ? 'both' : 'R', t0, t1: 1e9 });
           W.shotsFired.push({ who: id, prop: gun, tF: a.tw, target: a.target, via: a.via || [], set: a.set, hat: a.hat !== false, speed: a.speed ?? 14, hole: a.hole !== false, hitT: a.hits ? [].concat(a.hits).map((h) => this.time(h, a.base)) : null });
         }
+        if (a.do === 'load') { const gun = a.prop || [...W.grips].reverse().find((g) => g.who === id && g.t0 <= t0 + 0.3)?.prop; (W.loads = W.loads || []).push({ who: id, prop: gun, t0, t1: next }); }
         if (a.do === 'load' && a.bullet) {
           W.grips.push({ who: id, prop: a.bullet, hand: 'L', t0: t0 + 0.1, t1: t0 + 0.8 * (a.rounds ?? 3) });
         }
@@ -491,6 +506,8 @@ export class StoryFilm {
       if (t < g.t0 || t >= g.t1) continue;
       const hs = g.hand === 'L' ? 'L' : 'R', hR = ch.j['hand' + hs].getWorldPosition(V()), eR = ch.j['foreArm' + hs].getWorldPosition(V()), up = V(0, 1, 0);
       let fwd = V().subVectors(hR, eR).normalize();
+      const ld = (W.loads || []).find((x) => x.who === g.who && x.prop === g.prop && t >= x.t0 && t < x.t1);
+      if (ld) { const hd = ch.root.rotation.y, f = V(Math.sin(hd), 0, Math.cos(hd)), l = V(Math.cos(hd), 0, -Math.sin(hd)); fwd = f.multiplyScalar(0.3).addScaledVector(l, 0.92).add(V(0, -0.12, 0)).normalize(); }   // loading: barrel across the body, cylinder to the face
       if (g.hand === 'both') { const hL = ch.j.handL.getWorldPosition(V()); if (hL.distanceTo(hR) > 0.05) fwd = V().subVectors(hL, hR).normalize(); }
       const m = new THREE.Matrix4();
       if (UPRIGHT.has(pr.spec.kind)) {
@@ -562,27 +579,137 @@ export class StoryFilm {
   }
 
   // ======================= camera =======================
+  // ---- the camera ----
+  // Every shot is defined by position + target (the framing fn), trajectory (move), lens, duration and easing.
+  // Planner shots on one subject that follow each other closely are joined into a single continuous take.
   shots(camera) {
     const S = this.S, W = this.W, list = [];
     for (const b of S.beats || []) {
       const L = this.line(b.line), nextL = this.lines[b.line + 1], lineEnd = nextL ? nextL.start : this.END;
-      const raw = b.shot == null || b.shot === 'auto' ? this.planShots(b) : [].concat(b.shot).map((s) => (typeof s === 'string' ? { type: s } : s));
-      const sh = raw.map((s) => ({ ...s, set: s.set || b._set }));
+      const auto = b.shot == null || b.shot === 'auto';
+      const raw = auto ? this.planShots(b) : [].concat(b.shot).map((s) => (typeof s === 'string' ? { type: s } : s));
+      const sh = raw.map((s) => ({ ...s, set: s.set || b._set, _auto: auto }));
       sh.forEach((s, j) => { s.t0 = s.t0 ?? this.time(s.at ?? 0, L.start); if (j === 0) s.t0 = Math.min(s.t0, L.start); });
       sh.sort((a, c) => a.t0 - c.t0);
       sh.forEach((s, j) => { s.t1 = j + 1 < sh.length ? sh[j + 1].t0 : lineEnd; });
-      for (const [j, s] of sh.entries()) list.push({ t0: b.line === 0 && j === 0 ? 0 : s.t0, t1: s.t1, spec: s, fn: this.clear(s, this.shotFn(s)), ease: s.type === 'track' || s.type === 'follow' || s.type === 'tilt' ? 'linear' : undefined });
+      for (const [j, s] of sh.entries()) { if (b.line === 0 && j === 0) s.t0 = 0; list.push(this.makeShot(s)); }
     }
     if (W.bp) list.push(...this.explainerShots());
-    const ex = list.filter((s) => s.bp); const keep = list.filter((s) => s.bp || !ex.some((e) => s.t0 >= e.t0 - 1e-3 && s.t0 < e.t1 - 1e-3));
+    const ex = list.filter((s) => s.bp); let keep = list.filter((s) => s.bp || !ex.some((e) => s.t0 >= e.t0 - 1e-3 && s.t0 < e.t1 - 1e-3));
     keep.sort((a, b) => a.t0 - b.t0);
-    if (!keep.length || keep[0].t0 > 0) keep.unshift({ t0: 0, t1: keep[0]?.t0 ?? this.END, fn: this.shotFn({ type: 'establish', set: this.firstSet }), spec: { type: 'establish' } });
+    keep.forEach((s, j) => { if (j + 1 < keep.length) s.t1 = Math.min(s.t1 ?? 1e9, keep[j + 1].t0); });
+    if (!keep.length || keep[0].t0 > 0) keep.unshift(this.makeShot({ type: 'establish', set: this.firstSet, t0: 0, t1: keep[0]?.t0 ?? this.END }));
+    this.syncToSound(keep);
+    this.chooseClearance(keep);
+    keep = this.joinTakes(keep);
     this.shotList = keep;
     const d = new Director(camera, keep);
     if (W.bp && this.BP.stamp) d.shake(this.BP.stamp, 0.035, 0.35, 14);
     return d;
   }
-  // The planner: a line's acts -> the shots that SHOW them, cut on their words.
+  makeShot(s) {   // spec -> director entry: framing (+ the move riding on it), lens, easing, settle, whip
+    const raw = withMove(s, this.shotFn(s));
+    const moving = ['track', 'follow', 'tilt', 'crane', 'orbit'].includes(s.type);
+    const e = { t0: s.t0, t1: s.t1, spec: s, raw, settle: s.settle, whip: s.in === 'whip' ? (s.whipDur ?? 0.24) : 0,
+      easeName: s.ease ?? (moving ? 'linear' : 'sine') };
+    e.ease = easeOf(e.easeName, s.settle);
+    e.fn = (k, t, u) => { const r = e.raw(k, t, u); if (e.da || e.rise || (e.pull && e.pull !== 1)) { r.pos = this.escape(r.pos, r.look, [e.da || 0, e.rise || 0, e.pull ?? 1]); if (e.pull && e.pull !== 1 && r.fov) r.fov = Math.min(75, 2 * Math.atan(Math.tan(deg(r.fov) / 2) / e.pull) * 180 / Math.PI); } return r; };
+    return e;
+  }
+  // Takes. Default (story.camera.cuts = "set"): ONE continuous camera move per location: the camera never cuts
+  // inside a set, it travels from framing to framing (dolly, arc, crane, push into the oscilloscope), and the only
+  // cuts are the changes of location. cuts = "auto": the older behaviour, joining same-subject framings into
+  // takes of up to ~7 s.
+  joinTakes(list) {
+    const mode = this.S.camera?.cuts ?? 'set';
+    const setOf = (e) => e.spec?.set ?? (e.bp ? (this.S.explainer?.set || this.firstSet) : null);
+    const mk = (run) => {
+      if (run.length === 1) return run[0];
+      const keys = run.map((e) => ({ t0: e.t0, t1: e.t1, fn: e.fn, ease: e.ease || ((u) => u), whip: e.whip, fast: ['follow', 'ricochet', 'impact'].includes(e.spec?.type), e }));
+      const fn = takeFn(keys);
+      const T = { t0: run[0].t0, t1: run[run.length - 1].t1, spec: { type: 'take', set: setOf(run[0]), on: run[0].spec?.on, parts: run.map((e) => e.spec || { type: 'scope' }) },
+        fn, easeName: 'linear', ease: (u) => u, parts: run, whip: 0, keys };
+      T.partAt = (t) => run[fn.partAt(t)];
+      return T;
+    };
+    if (mode === 'set') {
+      // a framing held under ~1 s inside a one-take reads as a jitter: fold it into its neighbour (not the bullet chain)
+      const L = []; for (const e of list) {
+        const short = e.t1 - e.t0 < 1.0 && !e.bp && !['follow', 'ricochet', 'impact'].includes(e.spec?.type);
+        if (short && L.length && setOf(L[L.length - 1]) === setOf(e)) { L[L.length - 1].t1 = e.t1; continue; }
+        L.push(e);
+      }
+      const out = []; let run = [];
+      for (const e of L) { if (run.length && setOf(e) !== setOf(run[0])) { out.push(mk(run)); run = []; } run.push(e); }
+      if (run.length) out.push(mk(run));
+      return out;
+    }
+    const FR = new Set(['full', 'medium', 'close', 'hands', 'macro', 'group', 'two', 'low', 'high', 'insert']);
+    const subj = (e) => [].concat(e.spec.subject || e.spec.on || [])[0];
+    const near = (a, b) => { const pa = this.target(subj(a), a.t0, a.spec.set), pb = this.target(subj(b), b.t0, b.spec.set); return pa && pb && pa.distanceTo(pb) < 3.5; };
+    const out = []; let run = null;
+    const flush = () => { if (!run) return; out.push(mk(run)); run = null; };
+    for (const e of list) {
+      const ok = (!!e.spec?._auto && FR.has(e.spec.type) && !e.whip && e.spec.take !== false) || e.spec?.take === true;   // hand-directed shots join with take: true
+      if (run && ok && e.spec.set === run[0].spec.set && (subj(e) === subj(run[run.length - 1]) || near(run[run.length - 1], e)) && (e.t1 - run[0].t0 <= 7.2 || (e.spec.take === true && run[0].spec.take === true))) { run.push(e); continue; }
+      flush(); if (ok) run = [e]; else out.push(e);
+    }
+    flush();
+    return out;
+  }
+  // Sound sync: hits from sfx cues kick the camera; a whoosh right on a cut turns that cut into a whip pan.
+  syncToSound(list) {
+    const W = this.W, cues = this.cues || [];
+    const KICK = { slam: 0.045, thud: 0.03, boom: 0.06, crash: 0.05, punch: 0.04, hit: 0.035, bang: 0.05, pop: 0.014, ding: 0.012, tock: 0.006, plop: 0.01 };
+    this.kicks = cues.filter((c) => KICK[c.type]).map((c) => [c.t, KICK[c.type] * (c.gain ?? 1)]);
+    for (const c of cues) if (c.type === 'whoosh') {
+      const e = list.find((x) => Math.abs(x.t0 - c.t) < 0.35 && x.t0 > 0.5 && !x.bp && !['follow', 'ricochet', 'impact'].includes(x.spec.type));
+      if (e && !e.whip) e.whip = 0.24;
+    }
+  }
+  // Keep the subject in sight: before rendering, find ONE swing around the subject that clears every character,
+  // prop and wall for the whole shot (sampled at start, middle and end), so the camera never jumps mid-shot.
+  chooseClearance(list) {
+    const W = this.W, ray = new THREE.Raycaster();
+    const TYPES = new Set(['close', 'medium', 'wide', 'full', 'low', 'high', 'track', 'two', 'group', 'insert', 'hands', 'impact', 'ricochet', 'establish', 'macro']);
+    const tests = [];
+    for (const e of list) {
+      const parts = e.parts || [e];
+      for (const p of parts) if (p.spec && TYPES.has(p.spec.type) && p.spec.clear !== false) tests.push(p);
+    }
+    for (const e of tests) {
+      const ids = [].concat(e.spec.subject || e.spec.on || []);
+      const mine = new Set(ids.flatMap((id) => (W.cast[id] ? [W.cast[id].ch.root] : W.props[id] ? [W.props[id].o] : [])));
+      const others = W.castList.filter((c) => !mine.has(c.root));
+      const occ = [...W.solids, ...Object.values(W.props).filter((p) => !HANDHELD.has(p.spec.kind)).map((p) => p.o)].filter((o) => !mine.has(o) && ![...mine].some((m) => isAncestor(m, o) || isAncestor(o, m)));
+      const blocked = (pos, tgt) => {
+        const d = V().subVectors(tgt, pos), L = d.length();
+        for (let i = 0; i <= 10; i++) {
+          const q = pos.clone().addScaledVector(d, i / 10 * Math.max(0, (L - 0.3) / L));
+          if (others.some((c) => Math.hypot(c.root.position.x - q.x, c.root.position.z - q.z) < 0.3 * c.k / 0.9 + 0.08 && q.y > c.root.position.y - 0.1 && q.y < c.root.position.y + 2.05 * c.k)) return true;
+        }
+        ray.set(pos, d.normalize()); ray.far = L - 0.25; return ray.intersectObjects(occ, true).length > 0;
+      };
+      const ts = [0.08, 0.5, 0.92].map((f) => e.t0 + (e.t1 - e.t0) * f);
+      const frames = ts.map((t) => { this.poseAt(t); const r = e.raw(e.ease((t - e.t0) / Math.max(0.05, e.t1 - e.t0)), t, 0); return { t, pos: r.pos.clone(), look: r.look.clone() }; });
+      // escapes in order: swing around the subject, rise over heads, then move in past the blocker
+      const cands = [];
+      for (const da of [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.25, -1.25]) cands.push([da, 0, 1]);
+      for (const rise of [0.5, 0.9]) for (const da of [0, 0.3, -0.3]) cands.push([da, rise, 1]);
+      for (const pull of [0.72, 0.5]) for (const da of [0, 0.3, -0.3, 0.6, -0.6]) cands.push([da, 0, pull]);
+      let best = cands[0], bestN = 99;
+      for (const c of cands) {
+        let n = 0;
+        for (const f of frames) { this.poseAt(f.t); if (blocked(this.escape(f.pos, f.look, c), f.look)) n++; }
+        if (n < bestN) { best = c; bestN = n; } if (n === 0) break;
+      }
+      [e.da, e.rise, e.pull] = best;
+    }
+  }
+  escape(pos, look, [da, rise, pull]) { const o = pos.clone().sub(look).applyAxisAngle(V(0, 1, 0), da).multiplyScalar(pull); o.y += rise; return o.add(look); }
+  // The planner: a line's acts -> the shots that SHOW them, cut on their words. Angle, lens and move follow the
+  // action and the emotion: power from below, fear from above, a snap push-in that settles on a shocked face,
+  // a slow push for thinking, a pull-out for sadness, a whip pan to what someone points at, a POV for a look.
   planShots(b) {
     const W = this.W, base = this.line(b.line).start, out = [];
     const acts = (b.acts || []).map((a) => ({ ...a, tw: this.time(a.at ?? 0, base) })).sort((x, y) => x.tw - y.tw);
@@ -591,72 +718,84 @@ export class StoryFilm {
     const everyone = [...new Set(acts.flatMap(whoOf))];
     const lead = everyone[0] || (this.S.cast || []).find((c) => (W.cast[c.id].set || this.firstSet) === b._set)?.id;
     const setChanged = b.line > 0 && (this.S.beats.find((x) => x.line === b.line - 1)?._set ?? b._set) !== b._set;
-    if (b.line === 0) out.push({ type: setOf?.mood.sky ? 'tilt' : 'establish', on: lead, t0: base });
-    else if (setChanged) out.push({ type: 'establish', on: everyone.length ? everyone : lead, t0: base });
-    else if (!acts.length || acts[0].tw > base + 0.9) out.push({ type: everyone.length > 1 ? 'group' : 'full', on: everyone.length ? everyone : lead, t0: base });
+    const outdoor = !!setOf?.mood.sky;
+    this._seen = this._seen || new Set();
+    const EMO = {
+      angry: { angle: 'low', move: 'dolly-in', ease: 'out', settle: 0.45 }, proud: { angle: 'low', move: 'arc-right' }, smug: { angle: 'low', move: 'dolly-in', amount: 0.6 },
+      laugh: { angle: 'low', move: 'arc-left' }, excited: { move: 'crane-up' }, shocked: { move: 'dolly-in', ease: 'expoOut', settle: 0.35, amount: 1.7 },
+      scared: { angle: 'high', move: 'dolly-in', ease: 'out', settle: 0.45 }, sad: { angle: 'high', move: 'dolly-out', ease: 'sine' },
+      think: { move: 'dolly-in', ease: 'sine', amount: 0.7 }, confused: { move: 'arc-left', amount: 0.6 }, worried: { move: 'dolly-in', amount: 0.6, settle: 0.6 },
+    };
+    const emo = (a) => EMO[typeof a.face === 'string' ? a.face : ''] || EMO[a.do] || {};
+    if (b.line === 0) out.push(outdoor ? { type: 'tilt', on: lead, t0: base } : { type: 'establish', on: lead, t0: base, move: 'dolly-in', amount: 1.4, ease: 'sine' });
+    else if (setChanged) out.push({ type: 'establish', on: everyone.length ? everyone : lead, t0: base, move: outdoor ? 'crane-down' : 'dolly-in', amount: 1.2, ease: 'sine' });
+    else if (!acts.length || acts[0].tw > base + 0.9) out.push({ type: everyone.length > 1 ? 'group' : 'full', on: everyone.length ? everyone : lead, t0: base, move: 'arc-left', amount: 0.7 });
     for (const a of acts) {
-      const who = whoOf(a), w0 = who[0], t = Math.max(base, a.tw - 0.12);
+      const who = whoOf(a), w0 = who[0], t = Math.max(base, a.tw - 0.12), E = emo(a), first = !this._seen.has(w0);
+      this._seen.add(w0);
       switch (a.do) {
-        case 'walk': out.push({ type: 'track', on: w0, t0: t }); break;
-        case 'run': out.push({ type: 'track', on: w0, t0: t, size: 4.2 }); break;
-        case 'talk': out.push({ type: 'medium', on: w0, t0: t }); break;
-        case 'point': out.push({ type: 'medium', on: w0, az: 65, t0: t }); if (a.target && (W.cast[a.target] || W.props[a.target])) out.push({ type: W.props[a.target] ? 'insert' : 'close', on: a.target, t0: a.tw + 0.8 }); break;
-        case 'load': case 'draw': case 'eat': case 'drink': out.push({ type: 'hands', on: w0, t0: t }); break;
-        case 'hold': case 'give': case 'pick': case 'put': out.push({ type: 'medium', on: w0, az: 35, t0: t }); break;
-        case 'aim': out.push({ type: 'ots', on: [w0, a.via?.[0] ? a.via[0] : a.target], set: a.set, t0: t }); break;
+        case 'walk': out.push(first ? { type: 'track', on: w0, t0: t, move: 'tilt-up', ease: 'out', settle: 0.5 } : { type: 'track', on: w0, t0: t }); break;
+        case 'run': out.push({ type: 'track', on: w0, t0: t, size: 4.2, handheld: 0.4 }); break;
+        case 'talk': out.push({ type: 'medium', on: w0, t0: t, move: 'dolly-in', amount: 0.6, ...E }); break;
+        case 'point': out.push({ type: 'medium', on: w0, az: 65, t0: t, move: 'arc-right', amount: 0.5 });
+          if (a.target && (W.cast[a.target] || W.props[a.target])) out.push({ type: W.props[a.target] ? 'insert' : 'close', on: a.target, t0: a.tw + 0.8, in: 'whip', move: 'dolly-in', ease: 'out', settle: 0.5 }); break;
+        case 'look': if (a.target && (W.cast[a.target] || W.props[a.target])) out.push({ type: 'pov', on: [w0, a.target], t0: t, move: 'dolly-in', amount: 0.5 }); else out.push({ type: 'close', on: w0, t0: t, ...E }); break;
+        case 'load': out.push(a.bullet ? { type: 'macro', on: w0, prop: a.prop, t0: t, move: 'dolly-in', amount: 0.6, take: false }
+          : { type: 'hands', on: w0, t0: t, move: 'dolly-in', amount: 0.7 });
+          if (a.bullet) out.push({ type: 'hands', on: w0, t0: t + Math.min(2.2, (a.rounds ?? 1) * 0.8), move: 'dolly-out', amount: 0.8, ease: 'sine', take: false }); break;
+        case 'draw': out.push({ type: 'hands', on: w0, t0: t, angle: 'low', move: 'dolly-in', ease: 'out', settle: 0.5 }); break;
+        case 'eat': case 'drink': out.push({ type: 'hands', on: w0, t0: t, move: 'dolly-in', amount: 0.6 }); break;
+        case 'hold': case 'give': case 'pick': case 'put': out.push({ type: 'medium', on: w0, az: 35, t0: t, move: 'arc-right', amount: 0.6 }); break;
+        case 'aim': out.push({ type: 'ots', on: [w0, a.via?.[0] ? a.via[0] : a.target], set: a.set, t0: t, move: 'dolly-in', amount: 1.2, ease: 'sine' }); break;
         case 'shoot': {
-          out.push({ type: 'medium', on: w0, az: 50, t0: a.tw - 0.7 }, { type: 'follow', on: w0, t0: a.tw + 0.18 });
+          out.push({ type: 'medium', on: w0, az: 50, angle: 'low', t0: a.tw - 0.7, move: 'dolly-in', amount: 1.3, ease: 'in', take: false }, { type: 'follow', on: w0, t0: a.tw + 0.18 });
           if (a.via && a.via.length) out.push({ type: 'ricochet', on: w0, t0: null, after: 'bounce' });
-          out.push({ type: 'impact', on: w0, subject: a.target, t0: null, after: 'hit' }); break;
+          out.push({ type: 'impact', on: w0, subject: a.target, t0: null, after: 'hit', move: 'dolly-in', ease: 'expoOut', settle: 0.4 }); break;
         }
-        case 'throw': out.push({ type: 'medium', on: w0, az: 60, t0: a.tw - 0.6 }, { type: 'follow', on: w0, prop: a.prop, t0: a.tw + 0.02 }); break;
-        case 'sit': case 'hide': case 'duck': case 'fall': case 'jump': out.push({ type: 'full', on: w0, t0: t, az: 40 }); break;
-        case 'swing': case 'work': case 'push': case 'pull': out.push({ type: 'full', on: w0, t0: t, az: 70 }); break;
-        default: out.push(who.length > 1 ? { type: 'group', on: who, t0: t } : { type: ['laugh', 'shocked', 'surprised', 'angry', 'scared', 'sad', 'facepalm', 'think', 'nod', 'shake_head'].includes(a.do) ? 'close' : 'medium', on: w0, t0: t });
+        case 'throw': out.push({ type: 'medium', on: w0, az: 60, t0: a.tw - 0.6, take: false }, { type: 'follow', on: w0, prop: a.prop, t0: a.tw + 0.02 }); break;
+        case 'sit': out.push({ type: 'full', on: w0, t0: t, az: 40, move: 'crane-down', amount: 0.6, ease: 'out', settle: 0.6 }); break;
+        case 'hide': case 'duck': out.push({ type: 'full', on: w0, t0: t, az: 40, angle: 'high', move: 'dolly-in', ease: 'out', settle: 0.5 }); break;
+        case 'fall': case 'jump': out.push({ type: 'full', on: w0, t0: t, az: 40, move: a.do === 'jump' ? 'crane-up' : 'crane-down', ease: 'out', settle: 0.55 }); break;
+        case 'swing': case 'work': case 'push': case 'pull': out.push({ type: 'full', on: w0, t0: t, az: 70, move: 'truck-right', amount: 0.7 }); break;
+        default: {
+          const react = ['laugh', 'shocked', 'surprised', 'angry', 'scared', 'sad', 'facepalm', 'think', 'nod', 'shake_head', 'cheer', 'proud', 'shrug'].includes(a.do);
+          out.push(who.length > 1 ? { type: 'group', on: who, t0: t, move: 'arc-left', amount: 0.6 }
+            : first && !react ? { type: 'full', on: w0, t0: t, move: 'tilt-up', ease: 'out', settle: 0.55 }
+            : { type: react ? 'close' : 'medium', on: w0, t0: t, move: react ? 'dolly-in' : 'arc-right', amount: react ? 1 : 0.5, ...(react ? { ease: 'out', settle: 0.5 } : {}), ...E });
+        }
       }
     }
     const L1 = this.lines[b.line + 1]?.start ?? this.END;
-    for (const id in W.props) for (const k of W.props[id].keys) if (k.t >= base && k.t < L1 && !k.quiet) out.push({ type: 'insert', on: W.props[id].spec.parent || id, t0: k.t - 0.15 });
+    for (const id in W.props) for (const k of W.props[id].keys) if (k.t >= base && k.t < L1 && !k.quiet) out.push({ type: 'insert', on: W.props[id].spec.parent || id, t0: k.t - 0.15, move: 'dolly-in', ease: 'out', settle: 0.5 });
     for (const s of out) if (s.after) {
       const sf = W.shotsFired.find((x) => x.who === s.on && x.tF >= base - 0.2);
       s.t0 = !sf ? base + 1 : s.after === 'hit' ? sf.tHit - (sf.hits.length > 1 ? 0.2 : 0.05) : Math.max(sf.tF + 0.5, sf.hits[0] - 0.45);
     }
     out.sort((x, y) => x.t0 - y.t0);
-    const res = [];   // a cut needs >= 0.7 s of screen time, except the bullet / impact chain
+    const CHAIN = ['follow', 'impact', 'ricochet'], MIN = 0.9;   // a cut needs screen time, except the bullet / impact chain
+    const res = [];
     for (const s of out) {
       const prev = res[res.length - 1];
-      if (prev && s.t0 - prev.t0 < 0.7 && !['follow', 'impact', 'ricochet'].includes(s.type) && prev.type !== 'follow') {
+      if (prev && s.t0 - prev.t0 < MIN && !CHAIN.includes(s.type) && prev.type !== 'follow') {
         if (['establish', 'tilt', 'group', 'full'].includes(prev.type) && res.length > 1) res[res.length - 1] = s;
-        else if (res.length === 1 && prev.t0 <= base + 0.01) { if (s.t0 - prev.t0 < 0.45) { s.t0 = prev.t0; res[0] = s; } else res.push(s); }
+        else if (res.length === 1 && prev.t0 <= base + 0.01) { if (s.t0 - prev.t0 < 0.5) { s.t0 = prev.t0; res[0] = s; } else res.push(s); }
         continue;
       }
       res.push(s);
     }
     return res;
   }
-  clear(s, fn) {   // keep the subject in sight: swing around it if a character, prop or wall is in the way
-    if (!['close', 'medium', 'wide', 'full', 'low', 'high', 'track', 'two', 'group', 'insert', 'hands', 'impact', 'ricochet', 'establish'].includes(s.type) || s.clear === false) return fn;
-    const W = this.W, ray = new THREE.Raycaster(), ids = [].concat(s.subject || s.on || []);
-    return (k, t, u) => {
-      const r = fn(k, t, u); const tgt = r.look.clone();
-      const mine = new Set(ids.flatMap((id) => (W.cast[id] ? [W.cast[id].ch.root] : W.props[id] ? [W.props[id].o] : [])));
-      const others = W.castList.filter((c) => !mine.has(c.root));
-      const occ = [...W.solids, ...Object.values(W.props).filter((p) => !HANDHELD.has(p.spec.kind)).map((p) => p.o)].filter((o) => !mine.has(o) && ![...mine].some((m) => isAncestor(m, o) || isAncestor(o, m)));
-      const blocked = (pos) => {
-        const d = V().subVectors(tgt, pos), L = d.length();
-        for (let i = 0; i <= 10; i++) {
-          const q = pos.clone().addScaledVector(d, i / 10 * Math.max(0, (L - 0.3) / L));
-          if (others.some((c) => Math.hypot(c.root.position.x - q.x, c.root.position.z - q.z) < 0.3 * c.k / 0.9 + 0.05 && q.y > c.root.position.y - 0.1 && q.y < c.root.position.y + 2.05 * c.k)) return true;
-        }
-        ray.set(pos, d.normalize()); ray.far = L - 0.25; return ray.intersectObjects(occ, true).length > 0;
-      };
-      if (!blocked(r.pos)) return r;
-      for (const da of [0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4]) {
-        const p = r.pos.clone().sub(tgt).applyAxisAngle(V(0, 1, 0), da).add(tgt);
-        if (!blocked(p)) { r.pos = p; return r; }
-      }
-      return r;
-    };
+  // a report of every shot: position, target, trajectory, lens, duration and easing (review/shots.json)
+  shotReport(ctx) {
+    const W = this.W, r3 = (v) => [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)];
+    return this.shotList.map((e) => {
+      const at = (t) => { this.frame(t, ctx); const c = ctx.camera, lk = W.lastLook; return { t: +t.toFixed(2), pos: r3(c.position), look: r3(lk), fov: +c.fov.toFixed(1), lens_mm: +(15 / Math.tan(c.fov * Math.PI / 360)).toFixed(0) }; };
+      const span = e.t1 - e.t0, sp = e.spec || { type: e.bp ? 'blueprint' : 'shot' };
+      return { t0: +e.t0.toFixed(2), t1: +e.t1.toFixed(2), dur: +span.toFixed(2), type: sp.type, subject: sp.subject || sp.on, set: sp.set,
+        move: moveName(sp.move), angle: sp.angle || 'eye', ease: e.easeName, settle: e.settle ?? null, in: e.whip ? 'whip' : 'cut', swing_deg: e.da ? +(e.da * 57.3).toFixed(0) : 0,
+        parts: e.parts ? e.parts.map((p) => ({ t0: +p.t0.toFixed(2), type: p.spec?.type ?? 'scope', move: moveName(p.spec?.move), on: p.spec?.subject || p.spec?.on, ...(e.keys ? { glide: e.keys.find((k) => k.e === p)?.whip ? 'whip' : 'glide' } : {}) })) : undefined,
+        start: at(e.t0 + Math.min(0.04, span / 4)), mid: at(e.t0 + span / 2), end: at(e.t1 - Math.min(0.04, span / 4)) };
+    });
   }
   // shot spec -> fn(k, t) -> {pos, look, fov, handheld, tilt}.  Framing is by what must be SEEN (metres of picture height).
   shotFn(s) {
@@ -664,17 +803,19 @@ export class StoryFilm {
     const ids = [].concat(s.on || this.S.cast?.[0]?.id).filter(Boolean);
     const chOf = (id) => W.cast[id]?.ch;
     const headingOf = (id) => (chOf(id) ? chOf(id).root.rotation.y : 0);
-    const side = s.side ?? 1, mv = s.move || 'push';
-    const dz = (k, d) => d * (mv === 'push' ? lerp(1.05, 0.96, k) : mv === 'pull' ? lerp(0.95, 1.1, k) : 1);
-    const daz = (k) => (mv === 'left' ? lerp(-0.18, 0.18, k) : mv === 'right' ? lerp(0.18, -0.18, k) : mv === 'orbit' ? lerp(-0.6, 0.6, k) : 0);
-    const dh = (k) => (mv === 'rise' ? lerp(-0.4, 0.9, k) : mv === 'fall' ? lerp(0.9, -0.2, k) : 0);
-    const FOV = s.fov ?? 42, tanH = Math.tan(deg(FOV) / 2);
+    const side = s.side ?? 1;
+    const dz = (k, d) => d, daz = () => 0, dh = () => 0;   // camera moves are applied on top by cinema.withMove
+    const st0 = W.sets[s.set || this.firstSet], indoor = st0 && !st0.mood.sky;
+    const mm = s.lens ?? Math.min(LENS[s.type] ?? 45, indoor ? (st0.preset === 'room' ? 40 : 60) : 999);   // tight interiors: shorter lenses
+    const FOV = s.fov ?? lensFov(mm), tanH = Math.tan(deg(FOV) / 2);
+    const ANG = { low: [0.22, 0.62], high: [1.35, 0.5], eye: null };   // camera / look height as fractions of the body
     const SIZE = { close: 1.5, medium: 2.6, full: 3.8, wide: 6.5, low: 2.9, high: 4.2 };
     const front = (id, size, az, camY, lookY, k, t) => {   // camY / lookY: fractions of the character's height
       const ch = chOf(id), Hc = ch ? ch.k * 2 : 1.8, root = ch ? ch.root.position.clone() : (this.target(id, t, s.set) || V());
       const vis = (s.size ?? SIZE[size]) * Math.max(0.8, Hc / 1.8), d = dz(k, s.dist ?? vis / (2 * tanH));
       const h = headingOf(id) + (s.az != null ? deg(s.az) : az) * side + daz(k);
-      return { pos: root.clone().add(V(Math.sin(h) * d, Hc * camY + dh(k) + (s.height ?? 0), Math.cos(h) * d)), look: root.clone().add(V(0, Hc * lookY, 0)), fov: FOV };
+      if (ANG[s.angle]) { camY = size === 'close' ? lerp(camY, ANG[s.angle][0], 0.5) : ANG[s.angle][0]; lookY = Math.max(lookY, size === 'close' ? 0.8 : ANG[s.angle][1]); }
+      return { pos: root.clone().add(V(Math.sin(h) * d, Hc * camY + dh(k) + (s.height ?? 0), Math.cos(h) * d)), look: root.clone().add(V(0, Hc * lookY, 0)), fov: FOV, vis };
     };
     const centroid = (t) => { const ps = ids.map((id) => this.target(id, t, s.set) || V()); const c = V(); ps.forEach((p) => c.add(p)); return c.multiplyScalar(1 / Math.max(1, ps.length)); };
     switch (s.type) {
@@ -693,6 +834,18 @@ export class StoryFilm {
         const hR = ch.j.handR.getWorldPosition(V()), head = this.headOf(ids[0]), c = hR.clone().lerp(head, 0.42);
         const h = headingOf(ids[0]) + deg(s.az ?? 32) * side + daz(k), d = dz(k, s.dist ?? (s.size ?? 1.45) / (2 * tanH));
         return { pos: c.clone().add(V(Math.sin(h) * d, 0.15, Math.cos(h) * d)), look: c, fov: FOV, handheld: 0.2 };
+      };
+      case 'macro': return (k, t) => {   // extreme close-up with a long lens: a bullet going in, a bite, a trigger finger
+        const pr = W.props[s.prop || ids[1] || ids[0]], ch = chOf(ids[0]);
+        const c = pr && pr.o.visible ? pr.o.getWorldPosition(V()).add(V(0, 0, 0.1).applyQuaternion(pr.o.getWorldQuaternion(new THREE.Quaternion()))) : ch ? ch.j.handR.getWorldPosition(V()).lerp(ch.j.handL.getWorldPosition(V()), 0.5) : (this.target(ids[0], t, s.set) || V());
+        const h = headingOf(ids[0]) + deg(s.az ?? 12) * side, d = (s.size ?? 0.6) / (2 * tanH);
+        return { pos: c.clone().add(V(Math.sin(h) * d, d * 0.35, Math.cos(h) * d)), look: c, fov: FOV, handheld: 0.08, vis: s.size ?? 0.6 };
+      };
+      case 'pov': return (k, t) => {   // through a character's eyes, at what they look at
+        const ch = chOf(ids[0]), eye = ch ? this.headOf(ids[0]).add(V(0, ch.k * 0.05, 0)) : (this.target(ids[0], t, s.set) || V()), b = this.target(ids[1] ?? s.to, t, s.set);
+        if (!b) return front(ids[0], 'medium', 0.5, 0.62, 0.6, k, t);
+        const d = V().subVectors(b, eye).setY(0).normalize();
+        return { pos: eye.clone().addScaledVector(d, 0.25 * (ch ? ch.k : 1)), look: b.clone(), fov: FOV, handheld: 0.35 };
       };
       case 'insert': return (k, t) => { const pr = W.props[ids[0]]; const p = pr ? pr.o.getWorldPosition(V()).add(V(...(s.lookAt || pr.spec.look || [0, 0.15, 0]))) : (this.target(ids[0], t, s.set) || V()); const a = deg(s.az ?? 30) + daz(k); const d = dz(k, s.dist ?? (s.size ?? 1.8) / (2 * tanH)); return { pos: p.clone().add(V(Math.sin(a) * d, 0.5 + dh(k), Math.cos(a) * d)), look: p, fov: FOV, handheld: 0.15 }; };
       case 'two': case 'group': return (k, t) => {
@@ -765,7 +918,7 @@ export class StoryFilm {
     const b = this.bulletAt(sf, Math.min(t, sf.tHit - 0.02)), dc = b.dCam, sd = V(-dc.z, 0, dc.x).normalize().multiplyScalar(s.side ?? 1);
     if (!(sd.lengthSq() > 1e-4)) sd.set(1, 0, 0);
     const early = Math.exp(-Math.max(0, t - sf.tF) * 2.5);   // swing wide of the shooter while the bullet leaves the muzzle
-    return { pos: b.p.clone().addScaledVector(dc, -1.0).addScaledVector(sd, 0.26 + 1.1 * early).add(V(0, 0.12 + 0.3 * early, 0)), look: b.p.clone().addScaledVector(dc, 0.7), fov: s.fov ?? 50, handheld: 0.1 };
+    return { pos: b.p.clone().addScaledVector(dc, -0.62).addScaledVector(sd, 0.2 + 1.1 * early).add(V(0, 0.08 + 0.3 * early, 0)), look: b.p.clone().addScaledVector(dc, 0.45), fov: s.fov ?? 48, handheld: 0.1, focus: 0.7, dof: 0.12 };
   }
 
   // ======================= explainer (Blueprint) =======================
@@ -780,7 +933,7 @@ export class StoryFilm {
   }
   explainerShots() {
     const E = this.S.explainer, B = this.BP, bp = this.W.bp, lines = E.lines;
-    const top = (u, v, h) => { const P = bp.toWorld(u, v); return { pos: P.clone().add(V(0, h, -0.12 * h)), look: P, fov: 40, handheld: 0.08 }; };
+    const top = (u, v, h) => bp.view(u, v, h);
     const out = [{ t0: B.a, t1: this.line(lines[1] ?? lines[0]).start, bp: true, fn: (k) => top(600, lerp(1000, 860, k), lerp(6.6, 5.0, k)) }];
     if (out[0].t1 <= out[0].t0) out[0].t1 = B.stamp ? B.stamp - 0.12 : B.end;
     for (let j = 1; j < lines.length; j++) {
@@ -799,15 +952,23 @@ export class StoryFilm {
     const bp = this.W.bp, B = this.BP, E = this.S.explainer;
     if (t < B.a - 0.05) { bp.commit(0); return; }
     const P = (t0, d) => clamp((t - t0) / d);
+    let unroll = ease(P(B.a, 0.9));
+    if (bp.isScope) {   // CRT power-on as the explanation starts, power-off once it is over
+      unroll = ease(P(B.a - 0.1, 0.7)) * (1 - ease(P(B.end - 0.15, 0.55)));
+      if (unroll <= 0) { bp.commit(0); return; }
+    }
     bp.begin();
-    const unroll = ease(P(B.a, 0.9));
-    bp.line([[40, 40], [1160, 40], [1160, 1960], [40, 1960], [40, 40]], P(B.a + 0.3, 0.8), 3.2);
-    bp.line([[54, 54], [1146, 54], [1146, 1946], [54, 1946], [54, 54]], P(B.a + 0.45, 0.8), 1.2);
+    if (bp.isScope) bp.hud(t, { stop: B.stamp != null && t > B.stamp });
+    else {
+      bp.line([[40, 40], [1160, 40], [1160, 1960], [40, 1960], [40, 40]], P(B.a + 0.3, 0.8), 3.2);
+      bp.line([[54, 54], [1146, 54], [1146, 1946], [54, 1946], [54, 54]], P(B.a + 0.45, 0.8), 1.2);
+    }
     if (E.title) bp.text(E.title.toUpperCase(), 600, 150, P(B.a + 0.5, 1.0), { size: E.titleSize ?? (E.title.length > 18 ? 74 : 92), align: 'center' });
     if (E.subtitle) bp.text(E.subtitle.toUpperCase(), 600, 210, P(B.a + 1.0, 0.9), { size: 34, align: 'center' });
     const notes = B.items.filter((it) => it.type === 'note');
     if (notes.length) { const t0 = notes[0].t - 0.3; bp.text('GENERAL NOTES', 90, 1250, P(t0, 0.6), { size: 44 }); bp.line([[90, 1262], [420, 1262]], P(t0 + 0.3, 0.4), 1.4); }
     for (const it of B.items) this.drawItem(it, t, P);
+    bp.channel = 'beam';
     const v = E.verdict;
     if (v) {
       const tb = P(B.a + 1.4, 1.2);
@@ -825,6 +986,8 @@ export class StoryFilm {
   drawItem(it, t, P) {
     const bp = this.W.bp, d = it.dur ?? DUR[it.type] ?? 0.8, p = P(it.t, d), w = it.type === 'box' ? it.lw : (it.lw ?? it.w);
     if (t < it.t - 0.01) return;
+    // Oscilloscope Math colour logic: amber only for measurements and findings, beam green for the signal
+    bp.channel = it.amber ?? (['dim', 'arc', 'balloon', 'cross', 'check'].includes(it.type) || (it.type === 'text' && String(it.s).length <= 3)) ? 'amber' : 'beam';
     const label = (s) => (typeof s !== 'string' ? s : s.replace(/\{([\d.]+)\}/g, (_, n) => { const dec = (n.split('.')[1] || '').length; return (parseFloat(n) * ease(clamp(p * 1.4 - 0.3))).toFixed(dec); }));
     switch (it.type) {
       case 'line': return bp.line(it.pts, p, w ?? 3.2, it.dash);
@@ -849,8 +1012,8 @@ export class StoryFilm {
   // ======================= per frame =======================
   frame(t, ctx) {
     const W = this.W;
-    const cur = W.director.shotAt(t);
-    const tq = cur.spec?.type === 'tilt' ? Math.floor(t * 8) / 8 : t;
+    const cur0 = W.director.shotAt(t), cur = cur0.partAt ? cur0.partAt(t) : cur0;
+    const tq = cur.spec?.type === 'tilt' && !(cur0.partAt && cur0.fn(0, t).glide) ? Math.floor(t * 8) / 8 : t;
     // props: keyframed moves
     for (const id in W.props) {
       const pr = W.props[id]; if (!pr.keys.length) continue;
@@ -900,21 +1063,34 @@ export class StoryFilm {
     // camera
     const { look, r } = W.director.apply(t);
     const cam = ctx.camera, set = this.setAt(cam.position.x, cam.position.z);
+    const d0 = cam.position.distanceTo(look);
     set.clampCam(cam.position);
     const gyc = W.ground.height(cam.position.x, cam.position.z) + 0.22;
     if (cam.position.y < gyc) cam.position.y = gyc;
+    const d1 = cam.position.distanceTo(look);
+    if (d1 < d0 - 0.02 && !r.tilt) {   // a wall pushed the camera in: widen the lens so the framing (subject size) holds
+      cam.fov = Math.min(80, 2 * Math.atan(Math.tan(deg(cam.fov) / 2) * d0 / Math.max(0.3, d1)) * 180 / Math.PI); cam.updateProjectionMatrix();
+    }
     cam.lookAt(look); if (r.roll) cam.rotateZ(r.roll);
+    W.lastLook = look.clone();
     // the set's mood: light, fog, sky (sky + clouds ride with the camera so every set has them overhead)
     const m = set.mood;
     W.lights.sun.intensity = m.sun; W.lights.hemi.intensity = m.hemi;
     if (m.hemiSky != null) { W.lights.hemi.color.set(m.hemiSky); W.lights.hemi.groundColor.set(m.hemiGround); } else { W.lights.hemi.color.set(0xc4d8f2); W.lights.hemi.groundColor.set(0x5a6234); }
     ctx.scene.fog.color.set(m.fog[0]); ctx.scene.fog.density = m.fog[1];
     ctx.scene.background = m.sky ? null : new THREE.Color(m.fog[0]);
-    ctx.scene.environmentIntensity = m.sky ? 0.85 : 0.3;
-    if (W.skyDome) { W.skyDome.visible = m.sky; W.skyDome.position.set(cam.position.x, 0, cam.position.z); }
+    ctx.scene.environmentIntensity = m.env ?? (m.sky ? 0.95 : 0.3);
+    if (W.skyDome) { W.skyDome.visible = m.sky; W.skyDome.position.set(cam.position.x, 0, cam.position.z);
+      const U = W.skyDome.material.uniforms, sc = m.skyCols || [0x1b5fbe, 0x4c98dc, 0x9fd3e6, 0xcdeae2, 0xe8f2dc];   // anime-clouds sky
+      ['uTop', 'uMid', 'uCy', 'uPale', 'uHor'].forEach((k, i) => U[k].value.set(sc[Math.min(i, sc.length - 1)])); }
+    CLOUD_U.uCloudT.value = t; CLOUD_U.uCloudOn.value = m.sky ? 1 : 0;
     for (const c of W.clouds.cards) { c.mesh.visible = m.sky; c.mesh.position.x += cam.position.x; c.mesh.position.z += cam.position.z; c.mesh.lookAt(cam.position.x, c.mesh.position.y, cam.position.z); }
     if (m.exposure != null) ctx.renderer.toneMappingExposure = m.exposure;
-    ctx.post = { tilt: r.tilt ?? 0, sat: r.tilt ? 1.22 : 1, band: 0.5 };
+    const g = m.grade || {}, mmLens = 15 / Math.tan(deg(cam.fov) / 2);
+    ctx.post = { tilt: r.tilt ?? 0, sat: (g.sat ?? 1.1) * (1 + 0.12 * (r.tilt ?? 0)), band: 0.5, contrast: g.contrast ?? 1.06, warm: g.warm ?? 0, lift: g.lift ?? 0, vig: g.vig ?? 0.3,
+      whip: r.whip || 0, whipDir: r.whipDir || 1,
+      // depth of field: focus on the subject; longer lenses and closer subjects blur the background more
+      focus: r.focus ?? d1, aperture: (1 - clamp(r.tilt ?? 0)) * (mmLens * mmLens) / ((2.8 / ((g.dof ?? 1) * (r.dof ?? 1))) * Math.max(mmLens * 2, (r.focus ?? d1) * 1000 - mmLens)) / 30 * 0.5 * (cur.bp ? 0.35 : 1) };
     if (r.tilt) { cam.updateMatrixWorld(); const id = [].concat(cur.spec?.on || this.S.cast?.[0]?.id)[0]; const hp = this.target(id, t); if (hp) { const p = hp.clone().project(cam); ctx.post.band = clamp(p.y * 0.5 + 0.5, 0.2, 0.8); } }
     W.trees?.update(t, cam);
     W.lights.follow(V(look.x * 0.6 + cam.position.x * 0.4, 0, look.z * 0.6 + cam.position.z * 0.4));
@@ -928,7 +1104,7 @@ export class StoryFilm {
       const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: flashTex(), color: 0xffe08a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
       const fl = new THREE.PointLight(0xffc060, 0, 8, 1.5);
       const bullet = new THREE.Mesh(new THREE.CapsuleGeometry(0.022, 0.08, 4, 10).rotateX(H90), new THREE.MeshBasicMaterial({ color: 0xffe9a0 }));
-      const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: flashTex(), color: 0xffc860, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false })); glow.scale.setScalar(0.22); bullet.add(glow);
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: flashTex(), color: 0xffc860, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false })); glow.scale.setScalar(0.3); bullet.add(glow);
       const trail = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.003, 1.2, 8, 1, true).rotateX(H90), new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false }));
       for (const o of [flash, fl, bullet, trail]) { o.visible = false; ctx.scene.add(o); }
       W.fxObjs = { flash, fl, bullet, trail };
@@ -987,22 +1163,14 @@ function stickDraw(bp, it, p) {   // a stick figure in white ink: feet at (x, y)
 }
 function makeProp(pr) {   // procedural props. Hand-held ones: grip at the origin, pointing along +z
   const c = col(pr.color, 0x9a7a52), g = new THREE.Group();
-  const dim = (o) => { if (o.color != null) o.color = new THREE.Color(o.color).multiplyScalar(0.62); return o; };
+  const dim = (o) => { if (o.color != null) o.color = new THREE.Color(o.color).multiplyScalar(0.8); return o; };
   const MS = (o) => new THREE.MeshStandardMaterial(dim({ roughness: 0.85, ...o }));
   const m = MS({ color: c });
   const mesh = (geo, mat = m, y = 0, x = 0, z = 0) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
   const sz = pr.size || [];
   switch (pr.kind) {
     case 'box': mesh(new THREE.BoxGeometry(sz[0] ?? 0.5, sz[1] ?? 0.4, sz[2] ?? 0.4), m, (sz[1] ?? 0.4) / 2); break;
-    case 'crate': {
-      const W2 = sz[0] ?? 0.9, H2 = sz[1] ?? 0.55, D2 = sz[2] ?? 0.6;
-      const cv = document.createElement('canvas'); cv.width = 512; cv.height = 320; const q = cv.getContext('2d');
-      q.fillStyle = '#d9b77c'; q.fillRect(0, 0, 512, 320); q.fillStyle = 'rgba(80,50,20,0.25)'; for (let y = 0; y < 320; y += 80) q.fillRect(0, y, 512, 6);
-      q.strokeStyle = '#8a6a3a'; q.lineWidth = 18; q.strokeRect(9, 9, 494, 302);
-      if (pr.text) { q.fillStyle = '#5a3f22'; q.font = 'bold 44px Georgia'; q.textAlign = 'center'; q.fillText(String(pr.text).toUpperCase(), 256, 175); }
-      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
-      mesh(new THREE.BoxGeometry(W2, H2, D2), new THREE.MeshStandardMaterial({ map: t, roughness: 0.9, color: 0xc8c8c8 }), H2 / 2); break;
-    }
+    case 'crate': g.add(crateMesh({ w: sz[0] ?? 0.9, h: sz[1] ?? 0.55, d: sz[2] ?? 0.6, text: pr.text })); break;
     case 'sack': { const o = mesh(new THREE.SphereGeometry(0.16, 16, 12), MS({ color: col(pr.color, 0x9c7a48), roughness: 1 }), 0.15); o.scale.set(1, 1.2, 0.85); const tie = mesh(new THREE.ConeGeometry(0.05, 0.1, 8), o.material, 0.36); tie.rotation.x = Math.PI; break; }
     case 'ball': mesh(new THREE.SphereGeometry(sz[0] ?? 0.12, 20, 14), MS({ color: col(pr.color, 0xd94f3a), roughness: 0.6 }), sz[0] ?? 0.12); break;
     case 'rock': case 'boulder': { const r = sz[0] ?? 0.5; const geo = new THREE.IcosahedronGeometry(r, 3); const pa = geo.attributes.position; for (let i = 0; i < pa.count; i++) { const v = V(pa.getX(i), pa.getY(i), pa.getZ(i)); v.multiplyScalar(1 + 0.08 * Math.sin(v.x * 9) * Math.cos(v.z * 7)); pa.setXYZ(i, v.x, v.y, v.z); } geo.computeVertexNormals(); mesh(geo, MS({ color: col(pr.color, 0x9d9a92), roughness: 0.95, flatShading: true }), r * 0.9); break; }
@@ -1010,39 +1178,64 @@ function makeProp(pr) {   // procedural props. Hand-held ones: grip at the origi
     case 'weight': { const mm = MS({ color: col(pr.color, 0x45474d), metalness: 0.5, roughness: 0.5 }); mesh(new THREE.CylinderGeometry(sz[0] ?? 0.13, (sz[0] ?? 0.13) * 1.15, sz[1] ?? 0.2, 16), mm, (sz[1] ?? 0.2) / 2); mesh(new THREE.TorusGeometry(0.05, 0.015, 8, 16), mm, (sz[1] ?? 0.2) + 0.04); break; }
     case 'pole': case 'stand': { const hgt = sz[1] ?? 1.1, mm = MS({ color: col(pr.color, 0x6e5236), roughness: 0.9 }); mesh(new THREE.CylinderGeometry(0.06, 0.08, hgt, 10), mm, hgt / 2); mesh(new THREE.BoxGeometry(0.6, 0.06, 0.6), mm, 0.03); break; }
     case 'plate': case 'panel': {   // a steel plate (ricochet target): size [w, h], faces +z; set y + rot in story.json
-      const mm = new THREE.MeshStandardMaterial({ color: col(pr.color, 0x8d949c), metalness: 0.85, roughness: 0.35 }); mesh(new THREE.BoxGeometry(sz[0] ?? 0.9, sz[1] ?? 0.7, 0.04), mm, 0);
+      const mm = metal('steel'); ink(mesh(new THREE.BoxGeometry(sz[0] ?? 0.9, sz[1] ?? 0.7, 0.04), mm, 0), 0.012);
       for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) mesh(new THREE.SphereGeometry(0.025, 8, 6), MS({ color: 0x555a60, metalness: 0.8 }), y * ((sz[1] ?? 0.7) / 2 - 0.06), x * ((sz[0] ?? 0.9) / 2 - 0.06), 0.025);
       break;
     }
     case 'bottles': { for (let i = 0; i < (pr.n ?? 3); i++) { const gm = MS({ color: [0x3a6a3a, 0x6a4a2a, 0x2a4a6a][i % 3], roughness: 0.15 }); mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.16, 12), gm, 0.08, (i - 1) * 0.16); mesh(new THREE.CylinderGeometry(0.012, 0.02, 0.08, 10), gm, 0.2, (i - 1) * 0.16); } break; }
     case 'coin': mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.012, 20), MS({ color: 0xe8c04a, metalness: 0.8, roughness: 0.3 }), 0.006); break;
     case 'post': mesh(new THREE.CylinderGeometry(0.06, 0.07, sz[1] ?? 1.2, 10), MS({ color: col(pr.color, 0x6e5236) }), (sz[1] ?? 1.2) / 2); break;
-    case 'barrel': { mesh(new THREE.CylinderGeometry(0.3, 0.27, 0.85, 16), MS({ color: col(pr.color, 0x9b6a43) }), 0.425); for (const y of [0.18, 0.67]) mesh(new THREE.TorusGeometry(0.3, 0.02, 6, 20).rotateX(H90), MS({ color: 0x3a3a3a }), y); break; }
-    case 'orecart': { const mm = MS({ color: col(pr.color, 0x8a8f96), metalness: 0.5, roughness: 0.6 }); mesh(new THREE.BoxGeometry(0.9, 0.55, 1.3), mm, 0.55); for (const [x, z] of [[-0.42, -0.45], [0.42, -0.45], [-0.42, 0.45], [0.42, 0.45]]) { const w = mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.06, 14), MS({ color: 0x2a2a2a }), 0.16, x, z); w.rotation.z = H90; } mesh(new THREE.SphereGeometry(0.38, 10, 8), MS({ color: 0x9a9a9a, flatShading: true }), 0.82); break; }
-    case 'revolver': {
-      const steel = MS({ color: 0x6a6e76, metalness: 0.85, roughness: 0.3 }), ivory = MS({ color: 0xf6f0e2, roughness: 0.6 });
-      const grip = mesh(new THREE.BoxGeometry(0.034, 0.11, 0.05), ivory, -0.035, 0, -0.012); grip.rotation.x = 0.35;
-      mesh(new THREE.BoxGeometry(0.04, 0.055, 0.11), steel, 0.028, 0, 0.045);
-      const cyl = mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.065, 12), steel, 0.03, 0, 0.07); cyl.rotation.x = H90;
-      const bar = mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.22, 10), steel, 0.045, 0, 0.2); bar.rotation.x = H90;
-      g.userData.muzzle = V(0, 0.045, 0.31); break;
+    case 'barrel': g.add(barrelMesh({ color: col(pr.color, 0x8f5c34), h: sz[1] ?? 0.85, r: sz[0] ?? 0.3 })); break;
+    case 'orecart': { const mm = metal('iron'); ink(mesh(new THREE.BoxGeometry(0.9, 0.55, 1.3), mm, 0.55), 0.015); for (const z of [-0.66, 0.66]) mesh(new THREE.BoxGeometry(0.94, 0.06, 0.04), metal('steel'), 0.78, 0, z); for (const x of [-0.46, 0.46]) for (const z of [-0.5, 0, 0.5]) mesh(new THREE.SphereGeometry(0.018, 6, 4), metal('steel'), 0.7, x, z); for (const [x, z] of [[-0.42, -0.45], [0.42, -0.45], [-0.42, 0.45], [0.42, 0.45]]) { const w = mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.06, 14), MS({ color: 0x2a2a2a }), 0.16, x, z); w.rotation.z = H90; } mesh(new THREE.SphereGeometry(0.38, 10, 8), MS({ color: 0x9a9a9a, flatShading: true }), 0.82); break; }
+    case 'revolver': {   // single-action six-shooter: fluted cylinder with chambers, octagonal barrel, front sight, hammer,
+      // trigger + guard, ejector rod, frame, a checkered ivory grip with a medallion. Grip at the origin, barrel along +z.
+      const steel = metal('blued'), bright = metal('steel'), brass = metal('brass');
+      const gripTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const q = c.getContext('2d'); q.fillStyle = '#efe6d2'; q.fillRect(0, 0, 128, 128); q.strokeStyle = 'rgba(120,100,70,0.55)'; q.lineWidth = 1.4; for (let i = -128; i < 256; i += 9) { q.beginPath(); q.moveTo(i, 0); q.lineTo(i + 128, 128); q.stroke(); q.beginPath(); q.moveTo(i + 128, 0); q.lineTo(i, 128); q.stroke(); } q.fillStyle = '#9a9aa2'; q.beginPath(); q.arc(64, 50, 11, 0, 7); q.fill(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+      const ivory = new THREE.MeshStandardMaterial({ map: gripTex, color: 0xb8b0a0, roughness: 0.5 });
+      const grip = mesh(new THREE.BoxGeometry(0.03, 0.105, 0.045), ivory, -0.04, 0, -0.016); grip.rotation.x = 0.32;
+      const butt = mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.034, 12), steel, -0.093, 0, -0.033); butt.rotation.z = H90;
+      mesh(new THREE.BoxGeometry(0.03, 0.05, 0.075), steel, 0.024, 0, 0.026);                                          // frame
+      const cyl = mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.058, 6), steel, 0.03, 0, 0.083); cyl.rotation.x = H90; // fluted (hex) cylinder
+      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + Math.PI / 6, ch = mesh(new THREE.CylinderGeometry(0.0075, 0.0075, 0.06, 8), new THREE.MeshStandardMaterial({ color: 0x0c0c10, roughness: 0.8 }), 0.03 + Math.cos(a) * 0.018, Math.sin(a) * 0.018, 0.083); ch.rotation.x = H90; }
+      mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.03, 10), brass, 0.03 - 0.018, 0, 0.055).rotation.x = H90;          // a cartridge rim showing
+      const bar = mesh(new THREE.CylinderGeometry(0.0105, 0.0105, 0.2, 8), steel, 0.045, 0, 0.212); bar.rotation.x = H90;
+      const rod = mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.15, 8), bright, 0.027, 0.012, 0.19); rod.rotation.x = H90;
+      mesh(new THREE.BoxGeometry(0.004, 0.012, 0.012), steel, 0.06, 0, 0.305);                                        // front sight
+      const ham = mesh(new THREE.BoxGeometry(0.012, 0.03, 0.014), steel, 0.05, 0, 0.0); ham.rotation.x = -0.6;         // hammer
+      const guard = mesh(new THREE.TorusGeometry(0.019, 0.0035, 6, 14, Math.PI * 1.2), brass, -0.006, 0, 0.032); guard.rotation.y = H90;
+      mesh(new THREE.BoxGeometry(0.004, 0.02, 0.005), steel, -0.004, 0, 0.033);                                       // trigger
+      g.userData.muzzle = V(0, 0.045, 0.315); break;
     }
-    case 'rifle': {
-      const steel = MS({ color: 0x3a3e44, metalness: 0.85, roughness: 0.3 }), wood = MS({ color: 0xa86a3a, roughness: 0.7 });
-      const stock = mesh(new THREE.BoxGeometry(0.045, 0.11, 0.38), wood, -0.03, 0, -0.2); stock.rotation.x = -0.15;
-      mesh(new THREE.BoxGeometry(0.05, 0.065, 0.2), steel, 0.02, 0, 0.06);
-      const bar = mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.78, 10), steel, 0.045, 0, 0.52); bar.rotation.x = H90;
-      mesh(new THREE.BoxGeometry(0.042, 0.04, 0.36), wood, 0.005, 0, 0.33);
-      g.userData.muzzle = V(0, 0.045, 0.92); break;
+    case 'rifle': {   // lever-action carbine: walnut stock + fore-end, blued barrel and magazine tube, brass receiver, lever loop
+      const steel = metal('blued'), brass = metal('brass'), walnut = wood(0x7a4524, { boards: 1, nails: false, seed: 31 });
+      const stock = mesh(new THREE.BoxGeometry(0.042, 0.1, 0.34), walnut, -0.035, 0, -0.19); stock.rotation.x = -0.16;
+      mesh(new THREE.BoxGeometry(0.04, 0.12, 0.03), steel, -0.06, 0, -0.36);                                        // butt plate
+      mesh(new THREE.BoxGeometry(0.046, 0.068, 0.17), brass, 0.018, 0, 0.055);                                      // receiver
+      const bar = mesh(new THREE.CylinderGeometry(0.012, 0.013, 0.78, 10), steel, 0.05, 0, 0.53); bar.rotation.x = H90;
+      const mag = mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.62, 10), steel, 0.026, 0, 0.45); mag.rotation.x = H90;
+      mesh(new THREE.BoxGeometry(0.044, 0.036, 0.32), walnut, 0.012, 0, 0.32);                                       // fore-end
+      const lever = mesh(new THREE.TorusGeometry(0.03, 0.005, 6, 16, Math.PI * 1.4), steel, -0.03, 0, 0.04); lever.rotation.y = H90;
+      mesh(new THREE.BoxGeometry(0.004, 0.012, 0.01), steel, 0.065, 0, 0.9);
+      g.userData.muzzle = V(0, 0.05, 0.92); break;
     }
-    case 'bullet': { mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.035, 8), MS({ color: 0xd9b04a, metalness: 0.8, roughness: 0.3 }), 0); mesh(new THREE.ConeGeometry(0.009, 0.016, 8), MS({ color: 0xc8843a, metalness: 0.8 }), 0.026); break; }
-    case 'bread': { mesh(new THREE.BoxGeometry(0.15, 0.17, 0.04), MS({ color: 0xc58a4a }), 0.06); mesh(new THREE.BoxGeometry(0.13, 0.15, 0.045), MS({ color: 0xffffff }), 0.06); break; }
+    case 'bullet': {   // a cartridge: brass case with a rim, lead bullet
+      const c1 = mesh(new THREE.CylinderGeometry(0.0085, 0.0085, 0.03, 12), metal('brass'), 0); mesh(new THREE.CylinderGeometry(0.0105, 0.0105, 0.003, 12), metal('brass'), -0.016);
+      mesh(new THREE.SphereGeometry(0.0082, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x8a8d94, metalness: 0.6, roughness: 0.45 }), 0.015); c1.userData.hand = true; break;
+    }
+    case 'bread': {   // a slice: golden crust rim, airy crumb face, a bite out of the corner
+      const cv = document.createElement('canvas'); cv.width = cv.height = 128; const q = cv.getContext('2d'); q.fillStyle = '#f4e6c4'; q.fillRect(0, 0, 128, 128); const r = rng(8); for (let i = 0; i < 160; i++) { q.fillStyle = `rgba(190,150,90,${0.15 + r() * 0.25})`; q.beginPath(); q.ellipse(r() * 128, r() * 128, 1 + r() * 3, 1 + r() * 2, r() * 3, 0, 7); q.fill(); }
+      const ct = new THREE.CanvasTexture(cv); ct.colorSpace = THREE.SRGBColorSpace;
+      const sh = new THREE.Shape(); sh.moveTo(-0.07, -0.08); sh.lineTo(0.07, -0.08); sh.lineTo(0.07, 0.03); sh.quadraticCurveTo(0.08, 0.1, 0.02, 0.1); sh.absarc(0.035, 0.085, 0.022, Math.PI, Math.PI * 1.5, true); sh.lineTo(-0.04, 0.1); sh.quadraticCurveTo(-0.085, 0.1, -0.07, 0.03); sh.lineTo(-0.07, -0.08);
+      const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.022, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.004, bevelSegments: 2 }); geo.translate(0, 0, -0.011);
+      const uvs = geo.attributes.uv; for (let i = 0; i < uvs.count; i++) uvs.setXY(i, uvs.getX(i) * 6 + 0.5, uvs.getY(i) * 6 + 0.5);
+      mesh(geo, [new THREE.MeshStandardMaterial({ map: ct, roughness: 0.95 }), new THREE.MeshStandardMaterial({ color: 0xb8783a, roughness: 0.8 })], 0.07); break;
+    }
     case 'apple': mesh(new THREE.SphereGeometry(0.05, 14, 10), MS({ color: 0xff4a3a, roughness: 0.4 }), 0.02); break;
     case 'mug': mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.1, 14), MS({ color: col(pr.color, 0xaabaca), metalness: 0.4 }), 0.03); break;
     case 'bottle': { const gm = MS({ color: col(pr.color, 0x4a8a4a), roughness: 0.15 }); mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.16, 12), gm, 0.05); mesh(new THREE.CylinderGeometry(0.012, 0.02, 0.08, 10), gm, 0.17); break; }
     case 'moneybag': { const o = mesh(new THREE.SphereGeometry(0.12, 14, 10), MS({ color: 0xe0c890, roughness: 1 }), -0.05); o.scale.set(1, 1.1, 0.9); mesh(new THREE.TorusGeometry(0.04, 0.012, 6, 12).rotateX(H90), MS({ color: 0x5a3f22 }), 0.06); break; }
     case 'pickaxe': { const h = mesh(new THREE.CylinderGeometry(0.018, 0.02, 0.8, 8), MS({ color: 0xa86a3a }), 0, 0, 0.3); h.rotation.x = H90; mesh(new THREE.BoxGeometry(0.03, 0.42, 0.045), MS({ color: 0x6a6e76, metalness: 0.7 }), 0, 0, 0.68); break; }
-    case 'lantern': { mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.18, 10), new THREE.MeshBasicMaterial({ color: 0xffd27a }), 0.1); mesh(new THREE.TorusGeometry(0.05, 0.008, 6, 12), MS({ color: 0x3a2f26 }), 0.25); break; }
+    case 'lantern': { const ir = metal('iron'); mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.16, 14), new THREE.MeshStandardMaterial({ color: 0xffe0a0, emissive: 0xffb050, emissiveIntensity: 1.6, transparent: true, opacity: 0.9, roughness: 0.1 }), 0.1); mesh(new THREE.CylinderGeometry(0.08, 0.085, 0.03, 14), ir, 0.01); mesh(new THREE.ConeGeometry(0.08, 0.06, 14), ir, 0.21); for (let i = 0; i < 4; i++) mesh(new THREE.BoxGeometry(0.008, 0.16, 0.008), ir, 0.1, Math.cos(i * H90) * 0.068, Math.sin(i * H90) * 0.068); mesh(new THREE.TorusGeometry(0.05, 0.006, 6, 12), ir, 0.27); break; }
     case 'dynamite': mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.2, 10), MS({ color: 0xff4a3a }), 0.06); break;
     case 'book': case 'letter': mesh(new THREE.BoxGeometry(0.16, 0.22, pr.kind === 'book' ? 0.04 : 0.005), MS({ color: col(pr.color, pr.kind === 'book' ? 0xa83a3a : 0xffffff) }), 0.06); break;
     case 'sign': {
@@ -1062,10 +1255,4 @@ function makeProp(pr) {   // procedural props. Hand-held ones: grip at the origi
 }
 const PALETTE = [0x3fa7a0, 0xd8483a, 0x4f9a3a, 0xd9a52e, 0x9a55c4, 0xe0679a, 0x3f7fd0];
 const VILLAGE_HOUSES = [[-9.2, -6.8, H90], [-10.2, 7.2, H90 + 0.08], [-8.8, -23.5, H90 - 0.1], [-17, -15, H90 + 0.35], [-19, 17.5, H90 - 0.2], [-25, -3, H90], [-14.5, 28, 0.6], [-6.5, -36, 0.4]];
-const DEFAULT_CLOUDS = [
-  { az: -150, el: 9, size: 900, sx: 2.4, tall: 1.35, seed: 3 }, { az: -118, el: 6, size: 620, sx: 1.4, tall: 1.0, seed: 8 },
-  { az: -178, el: 5, size: 700, sx: 1.6, tall: 0.8, hz: 0.3, seed: 12 }, { az: 160, el: 7, size: 760, sx: 1.8, tall: 1.1, seed: 21 },
-  { az: 120, el: 5, size: 600, sx: 1.3, tall: 0.8, hz: 0.35, seed: 27 }, { az: 70, el: 8, size: 840, sx: 2.0, tall: 1.25, seed: 33 },
-  { az: 25, el: 6, size: 640, sx: 1.4, tall: 0.85, hz: 0.25, seed: 41 }, { az: -60, el: 7, size: 760, sx: 1.7, tall: 1.1, seed: 52 },
-  { az: -95, el: 12, size: 520, sx: 1.1, tall: 0.75, hz: 0.1, seed: 60 }, { az: -20, el: 10, size: 560, sx: 1.2, tall: 0.8, hz: 0.15, seed: 66 },
-];
+

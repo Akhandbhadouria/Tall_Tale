@@ -58,7 +58,8 @@ Spec: `world3d-pipeline/STORY.md`. Fill in:
 For anything the spec can't express, use the hooks in `film.js` (`afterBuild`, `frame`).
 
 ## Step 5 — Mandatory visual QA loop
-1. Run `$D --stage probe --times ...` on the key beats, then `$D --stage sheet --step 2`.
+1. Run `$D --stage shots` (the shot list: move, lens, angle, easing, takes), `$D --stage probe --times ...` on the key
+   beats, then `$D --stage sheet --step 2`.
 2. Inspect **every** frame of `review/<slug>_sheet.jpg`. Look for occlusion, cut-off heads, wrong facing, actions
    that miss their word, and blueprint text that is illegible or overlapping.
 3. Fix `story.json` and look again. `$D --stage qa` must pass.

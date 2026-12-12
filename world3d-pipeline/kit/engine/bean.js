@@ -18,7 +18,40 @@ function toonGrad() {
   const d = new Uint8Array([178, 178, 178, 255, 232, 232, 232, 255, 255, 255, 255, 255]);
   GRAD = new THREE.DataTexture(d, 3, 1, THREE.RGBAFormat); GRAD.minFilter = GRAD.magFilter = THREE.NearestFilter; GRAD.needsUpdate = true; return GRAD;
 }
-const toon = (c, o = {}) => new THREE.MeshToonMaterial({ color: c, gradientMap: toonGrad(), ...o });
+// Natural light on the cast: physically lit materials (the sun side brightens, the shade side falls off softly,
+// highlights and the sky reflect on the surface), with a faint warm self-light so whites never go grey.
+const toon = (c, o = {}) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.62, metalness: 0, sheen: 0.2, sheenRoughness: 0.6, sheenColor: 0x8a8070, envMapIntensity: 0.55, ...o });
+const fabric = (o = {}) => new THREE.MeshPhysicalMaterial({ color: 0xe8e8e8, roughness: 0.82, sheen: 0.3, sheenRoughness: 0.55, sheenColor: 0x9a8c7a, envMapIntensity: 0.45, ...o });
+const skinMat = (o = {}) => new THREE.MeshPhysicalMaterial({ color: 0xe6e1da, roughness: 0.55, clearcoat: 0.1, clearcoatRoughness: 0.4, sheen: 0.25, sheenRoughness: 0.5,
+  sheenColor: 0x9c8878, emissive: 0xfff1e4, emissiveIntensity: 0.02, envMapIntensity: 0.4, ...o });
+// lighter, clearly visible clothes: every cloth colour is lifted toward white and kept saturated
+export function lightCloth(c, amt = 0.24) { const x = new THREE.Color(c), h = {}; x.getHSL(h); return x.setHSL(h.h, Math.min(1, h.s * 1.08), Math.min(0.78, h.l + (1 - h.l) * amt)).getHex(); }
+// Not perfectly round: every head and body gets its own shape (named preset or numbers), from the reference frames
+export const HEADS = {
+  egg: { sx: 0.95, sy: 1.1, sz: 0.97, egg: 0.09, jaw: 0.0 },
+  jowly: { sx: 1.07, sy: 0.97, sz: 1.0, egg: -0.11, jaw: 0.1 },
+  tall: { sx: 0.92, sy: 1.12, sz: 0.95, egg: 0.03, jaw: 0.02 },
+  wide: { sx: 1.1, sy: 0.94, sz: 1.0, egg: -0.04, jaw: 0.04 },
+  bean: { sx: 0.98, sy: 1.05, sz: 0.96, egg: -0.07, jaw: 0.06, lean: 0.06 },
+  round: { sx: 1.02, sy: 1.0, sz: 0.98, egg: 0.02, jaw: 0.02 },
+};
+export const BODIES = { bean: { w: 1, top: 0.84, bot: 1.0, mid: 0, h: 1 }, pear: { w: 1.02, top: 0.74, bot: 1.14, mid: 0, h: 0.97 }, barrel: { w: 1.0, top: 0.9, bot: 0.96, mid: 0.13, h: 1 },
+  slim: { w: 0.88, top: 0.86, bot: 0.94, mid: 0, h: 1.07 }, broad: { w: 1.12, top: 0.98, bot: 0.92, mid: 0.04, h: 0.97 } };
+const hashStr = (s) => { let h = 2166136261; for (const ch of String(s)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
+function headDeform(geo, P, R, off = V()) {   // positions are in face space (head centre at the origin) after `off`
+  const a = geo.attributes.position, v = V();
+  for (let i = 0; i < a.count; i++) {
+    v.fromBufferAttribute(a, i).add(off);
+    const ny = clamp(v.y / R, -1.2, 1.2), n = v.clone().normalize();
+    let sxz = 1 + P.egg * ny;
+    if (ny < 0) sxz *= 1 + P.jaw * ny * ny;
+    const lump = 1 + 0.018 * Math.sin(3.1 * n.x + 1.7 * n.y + P.seed) * Math.sin(2.3 * n.y - 1.3 * n.z + P.seed * 0.7);
+    v.x *= P.sx * sxz * lump; v.z *= P.sz * sxz * lump * (v.z < 0 ? 0.96 : 1); v.y *= P.sy * lump;
+    v.z += (P.lean || 0) * R * Math.max(0, -ny);   // a slightly forward chin on some heads
+    v.sub(off); a.setXYZ(i, v.x, v.y, v.z);
+  }
+  a.needsUpdate = true; geo.computeVertexNormals(); return geo;
+}
 
 // outfits: {type: shirt|plaid|vest|sweater|overalls|dress, color, color2, belt, buckle, suspenders, buttons, collar, holster}
 const OUTFIT = { type: 'shirt', color: 0x3fa7a0, color2: 0x8a5a32, belt: true, buttons: true, collar: true };
@@ -32,7 +65,7 @@ export class BeanStick extends Character {
     return {
       ink: new THREE.MeshBasicMaterial({ color: INK }),
       line: new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide }),
-      head: toon(0xf6f6f3, { emissive: 0xffffff, emissiveIntensity: 0.12 }),
+      head: skinMat(),   // paper-white heads, lit by the sun: bright on the sun side, soft shade, a sheen and a highlight
       skin: new THREE.MeshBasicMaterial({ color: 0xffffff }),
     };
   }
@@ -46,7 +79,13 @@ export class BeanStick extends Character {
   }
   buildMeshes() {
     const J = this.j, k = this.k, o = this.o, M = this.M = this.mats();
-    const fit = this.fit = { ...OUTFIT, ...(o.outfit || {}), color: o.outfit?.color ?? o.shirt ?? OUTFIT.color };
+    const fit0 = { ...OUTFIT, ...(o.outfit || {}), color: o.outfit?.color ?? o.shirt ?? OUTFIT.color };
+    const L = o.outfit?.light ?? 0.24;
+    const fit = this.fit = { ...fit0, color: lightCloth(fit0.color, L), color2: fit0.color2 != null ? lightCloth(fit0.color2, L * 0.6) : undefined };
+    const key = hashStr(o.name ?? o.seed ?? 'x');
+    const hs = typeof o.head === 'object' ? o.head : HEADS[o.head] || Object.values(HEADS)[key % Object.keys(HEADS).length];
+    this.headP = { sx: 1, sy: 1, sz: 1, egg: 0, jaw: 0, lean: 0, ...hs, seed: (key % 97) / 9 };
+    this.bodyP = { ...BODIES.bean, ...(typeof o.body === 'object' ? o.body : BODIES[o.body] || Object.values(BODIES)[(key >> 4) % Object.keys(BODIES).length]) };
     const r = 0.017 * k * (0.8 + 0.2 * o.bulk);
     const O = V();
     // limbs (thin dark sticks), hands = small round nubs, boots
@@ -65,18 +104,18 @@ export class BeanStick extends Character {
       J['hand' + s].userData = {};
     }
     // bean body: lathe profile, clothing painted on a canvas wrapped around it (front = u 0.5)
-    const B = this.bodyH = 0.66 * k, bw = 0.2 * k * (0.85 + 0.25 * o.bulk), belly = 1 + 0.15 * (o.belly ?? 0);
+    const BP = this.bodyP, B = this.bodyH = 0.66 * k * BP.h, bw = 0.2 * k * (0.85 + 0.25 * o.bulk) * BP.w, belly = 1 + 0.15 * (o.belly ?? 0);
     const prof = [];
     for (let i = 0; i <= 24; i++) {
       const u = i / 24, y = u * B;
       const round = Math.sin(Math.PI * Math.min(1, u * 3.2) / 2) * Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, (u - 0.78) / 0.22), 2)));
-      const taper = lerp(1.0 * belly, 0.84, u);
+      const taper = lerp(BP.bot * belly, BP.top, u) * (1 + BP.mid * Math.sin(Math.PI * clamp(u / 0.8)));
       prof.push(new THREE.Vector2(Math.max(0.001, bw * round * taper), y));
     }
     const bodyGeo = new THREE.LatheGeometry(prof, 40, Math.PI, Math.PI * 2);
     this.bodyTex = this.paintBody(fit);
-    const body = this.body = this.add(J.spine, bodyGeo, toon(0xffffff, { map: this.bodyTex }), V(0, -0.2 * k, 0));
-    body.scale.set(1, 1, 0.86);
+    const body = this.body = this.add(J.spine, bodyGeo, fabric({ map: this.bodyTex }), V(0, -0.2 * k, 0));
+    body.scale.set(1, 1, 0.8 + 0.12 * ((this.headP.seed * 7) % 1));
     const bh = this.hull(body, 1.0); bh.scale.set(1.07, 1.025, 1.08); bh.position.y = -0.008 * k;
     if (fit.holster) {   // gun belt holster on the right hip
       const hm = toon(0x5a3a22);
@@ -127,18 +166,20 @@ export class BeanStick extends Character {
     const k = this.k, M = this.M, o = this.o;
     const R = this.headR = 0.27 * k;
     const face = this.face = new THREE.Group(); face.position.set(0, 0.16 * k, 0.01 * k); H.add(face);
-    const skull = this.add(face, new THREE.SphereGeometry(R, 40, 30), M.head);
+    const HP = this.headP;
+    const skull = this.add(face, headDeform(new THREE.SphereGeometry(R, 48, 36), HP, R), M.head);
     const out = this.hull(skull, 1.065);
     // the drawn face: a canvas on a front cap of the sphere (lat-long mapped: ±63° wide, 27°..153° tall)
     const c = this.fc = document.createElement('canvas'); c.width = c.height = 512; this.fg = c.getContext('2d');
     this.faceTex = new THREE.CanvasTexture(c); this.faceTex.colorSpace = THREE.SRGBColorSpace; this.faceTex.anisotropy = 4;
     this.PHI = 2.2; this.THE = [0.47, 2.67];
-    const capG = new THREE.SphereGeometry(R * 1.004, 48, 36, Math.PI / 2 - this.PHI / 2, this.PHI, this.THE[0], this.THE[1] - this.THE[0]);
-    const cap = this.add(face, capG, new THREE.MeshToonMaterial({ map: this.faceTex, transparent: true, gradientMap: toonGrad(), emissive: 0xffffff, emissiveMap: this.faceTex, emissiveIntensity: 0.12, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+    const capG = headDeform(new THREE.SphereGeometry(R * 1.004, 48, 36, Math.PI / 2 - this.PHI / 2, this.PHI, this.THE[0], this.THE[1] - this.THE[0]), HP, R);
+    const cap = this.add(face, capG, skinMat({ color: 0xffffff, map: this.faceTex, transparent: true, emissive: 0xffffff, emissiveMap: this.faceTex, emissiveIntensity: 0.07, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
     cap.userData.noShadow = true; cap.rotation.y = Math.PI / 2 * 0; this.faceCap = cap;
     // headwear
     const hat = o.hat ?? 'none', hc = o.hatColor ?? 0xd9a52e;
-    const HG = this.hatG = new THREE.Group(); face.add(HG);
+    const HGs = new THREE.Group(); HGs.position.y = R * (HP.sy * (1 + HP.egg) - 1) * 0.85; HGs.scale.set(HP.sx * (1 + HP.egg * 0.6), 1, HP.sz * (1 + HP.egg * 0.6)); face.add(HGs);
+    const HG = this.hatG = new THREE.Group(); HGs.add(HG);
     const outl = (m, s = 1.07) => this.hull(m, s);
     const onTop = (y) => V(0, R * y, 0);
     if (hat === 'beanie') {
@@ -174,7 +215,7 @@ export class BeanStick extends Character {
     // hair when there is no hat (or a fringe under a beanie / cap)
     const hair = o.hair ?? (hat === 'none' ? 'fringe' : 'none');
     const hm = toon(o.hairColor ?? INK);
-    if (hat === 'none' && (hair === 'fringe' || hair === 'messy')) { const cp = this.add(face, new THREE.SphereGeometry(R * 1.03, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.36), hm, onTop(0)); cp.rotation.x = -0.25; this.hairFringe = true; }
+    if (hat === 'none' && (hair === 'fringe' || hair === 'messy')) { const cp = this.add(face, headDeform(new THREE.SphereGeometry(R * 1.03, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.36), HP, R), hm, onTop(0)); cp.rotation.x = -0.25; this.hairFringe = true; }
     if (hair === 'spiky') for (let i = 0; i < 7; i++) { const a = (i - 3) * 0.32; const sp = this.add(face, new THREE.ConeGeometry(R * 0.16, R * 0.5, 6), hm, V(Math.sin(a) * R * 0.7, R * 0.82, Math.cos(a) * R * 0.1 - R * 0.1)); sp.rotation.set(-0.2, 0, -a * 0.9); }
     if (hair === 'bun') { const b = this.add(face, new THREE.SphereGeometry(R * 0.3, 16, 12), hm, V(0, R * 0.95, -R * 0.4)); outl(b); }
     if (hair === 'pony') { const b = this.add(face, new THREE.CapsuleGeometry(R * 0.16, R * 0.55, 4, 8), hm, V(0, R * 0.1, -R * 1.08)); b.rotation.x = 0.3; outl(b); }

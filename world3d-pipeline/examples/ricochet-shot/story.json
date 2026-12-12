@@ -29,15 +29,17 @@
    "height": 1.75,
    "outfit": {
     "type": "vest",
-    "color": "#3fa7a0",
-    "color2": "#8a5a32",
+    "color": "#5fd0c4",
+    "color2": "#c08a58",
     "belt": true,
     "buckle": "gold"
    },
    "hat": "cowboy",
-   "hatColor": "#efe2c0",
+   "hatColor": "#f6ead0",
    "hatBand": "#6b4a2e",
-   "mustache": true
+   "mustache": true,
+   "head": "jowly",
+   "body": "pear"
   },
   {
    "id": "red",
@@ -52,7 +54,7 @@
    "mood": "smug",
    "outfit": {
     "type": "shirt",
-    "color": "#d8483a",
+    "color": "#f2665a",
     "belt": true,
     "buckle": "silver",
     "holster": true
@@ -61,7 +63,9 @@
    "hatColor": "#2a2433",
    "hatBand": "#8a2a2a",
    "goatee": true,
-   "stubble": true
+   "stubble": true,
+   "head": "egg",
+   "body": "broad"
   }
  ],
  "props": [
@@ -182,12 +186,21 @@
      "on": "dusty",
      "az": -15,
      "dist": 5.5,
-     "height": 0.7
+     "height": 0.7,
+     "move": "dolly-in",
+     "amount": 1.6,
+     "ease": "sine",
+     "take": true
     },
     {
      "type": "hands",
      "on": "dusty",
-     "at": "eating-0.1"
+     "at": "eating-0.1",
+     "move": "dolly-in",
+     "amount": 0.7,
+     "ease": "out",
+     "settle": 0.6,
+     "take": true
     }
    ]
   },
@@ -272,10 +285,22 @@
      "az": 120
     },
     {
+     "type": "macro",
+     "on": "red",
+     "prop": "gun",
+     "at": "loaded-0.25",
+     "az": 12,
+     "size": 0.6,
+     "move": "dolly-in",
+     "amount": 0.6
+    },
+    {
      "type": "hands",
      "on": "red",
-     "at": "loaded-0.25",
-     "az": 40
+     "at": "shiny-0.2",
+     "az": 40,
+     "move": "dolly-out",
+     "ease": "sine"
     }
    ]
   },
@@ -355,29 +380,25 @@
    "shot": [
     {
      "type": "close",
-     "on": "dusty"
-    },
-    {
-     "type": "track",
      "on": "dusty",
-     "at": "marched-0.1",
-     "az": 150
+     "move": "dolly-in",
+     "ease": "out",
+     "settle": 0.6,
+     "take": true
     },
     {
      "type": "crane",
      "on": "dusty",
-     "at": "mine-0.4",
-     "az": 200
+     "at": "marched-0.1",
+     "az": 200,
+     "ease": "sine",
+     "take": true
     }
    ]
   }
  ],
  "explainer": {
   "set": "town",
-  "sheet": [
-   -0.5,
-   22
-  ],
   "lines": [
    6,
    7,
@@ -588,7 +609,13 @@
    "from": "missed",
    "stamp": "ricochet",
    "at": "ricochet"
-  }
+  },
+  "at": [
+   -3.4,
+   3.0
+  ],
+  "face": 119,
+  "style": "scope"
  },
  "thumbnail": {
   "at": "knocked+0.44",

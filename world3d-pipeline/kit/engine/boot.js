@@ -7,13 +7,15 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildTextures } from './textures.js';
 import { Captions } from './captions.js';
+import { DofPass } from './dof.js';
 
 const getJSON = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error('fetch ' + u + ' ' + r.status); return r.json(); };
 
 const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uVig: { value: 0.32 }, uGrain: { value: 0.025 }, uTilt: { value: 0 }, uBand: { value: 0.5 }, uSat: { value: 1 } },
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uVig: { value: 0.32 }, uGrain: { value: 0.025 }, uTilt: { value: 0 }, uBand: { value: 0.5 }, uSat: { value: 1 },
+    uContrast: { value: 1 }, uWarm: { value: 0 }, uLift: { value: 0 }, uWhip: { value: 0 }, uWhipDir: { value: 1 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uVig, uGrain, uTilt, uBand, uSat; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uVig, uGrain, uTilt, uBand, uSat, uContrast, uWarm, uLift, uWhip, uWhipDir; varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + uTime*7.0)*43758.5453); }
     void main(){ vec4 c = texture2D(tDiffuse, vUv);
       if (uTilt > 0.0) {   // tilt-shift miniature (Lemo-Opuscar): a sharp band, blur growing above and below it
@@ -21,6 +23,13 @@ const GradeShader = {
         for (int i = 0; i < 16; i++) { float a = float(i) * 2.39996; float r = sqrt((float(i) + 0.5) / 16.0);
           vec2 o = vec2(cos(a), sin(a)) * r * b / vec2(720.0, 1280.0); acc += texture2D(tDiffuse, vUv + o); wsum += 1.0; }
         c = acc / wsum; }
+      if (uWhip > 0.001) {   // whip pan: a strong horizontal smear
+        vec4 acc = vec4(0.0); for (int i = 0; i < 24; i++) { float f = (float(i) / 23.0 - 0.5) * uWhip * 0.16 * uWhipDir; acc += texture2D(tDiffuse, vUv + vec2(f, 0.0)); }
+        c = mix(c, acc / 24.0, smoothstep(0.0, 0.25, uWhip)); }
+      // grade: contrast around mid grey, warm/cool balance, lifted shadows, saturation
+      c.rgb = (c.rgb - 0.5) * uContrast + 0.5;
+      c.rgb += vec3(0.6, 0.15, -0.55) * uWarm * 0.06;
+      c.rgb = c.rgb + uLift * (1.0 - c.rgb) * 0.1;
       float lum = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722)); c.rgb = mix(vec3(lum), c.rgb, uSat);
       vec2 q = vUv - 0.5; q.x *= 0.62; float v = smoothstep(0.85, 0.22, length(q));
       c.rgb *= mix(1.0 - uVig, 1.0, v);
@@ -35,7 +44,7 @@ export async function boot(film) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(SS); renderer.setSize(W, H);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.05;
+  renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0;   // Neutral keeps cartoon colours saturated (AgX greys them)
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   Object.assign(renderer.domElement.style, { position: 'absolute', left: 0, top: 0, width: W + 'px', height: H + 'px' });
   document.body.appendChild(renderer.domElement);
@@ -48,12 +57,14 @@ export async function boot(film) {
   const composer = new EffectComposer(renderer);
   composer.setPixelRatio(SS); composer.setSize(W, H);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 0.12, 0.5, 0.98); composer.addPass(bloom);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 0.12, 0.5, 1.25); composer.addPass(bloom);
+  const dof = new DofPass(scene, camera, W * SS, H * SS); composer.addPass(dof);
   composer.addPass(new OutputPass());
   const grade = new ShaderPass(GradeShader); composer.addPass(grade);
   const caps = q.get('nocap') ? null : new Captions(words, W, H);
   const camOverride = q.get('cam') ? q.get('cam').split(',').map(Number) : null;
   window.__ctx = ctx;
+  window.__shots = () => JSON.stringify(ctx.storyFilm?.shotReport ? ctx.storyFilm.shotReport(ctx) : []);
   window.renderAtTime = async (t) => {
     film.frame(t, ctx);
     if (camOverride) {   // ?cam=x,y,z,lookX,lookY,lookZ,fov : hero/thumbnail/lookdev framing of the posed world
@@ -61,7 +72,10 @@ export async function boot(film) {
       camera.lookAt(lx, ly, lz); camera.fov = fov || 40; camera.updateProjectionMatrix();
     }
     grade.uniforms.uTime.value = t;
-    const post = ctx.post || {}; grade.uniforms.uTilt.value = post.tilt ?? 0; grade.uniforms.uBand.value = post.band ?? 0.5; grade.uniforms.uSat.value = post.sat ?? 1;
+    const post = ctx.post || {}, G = grade.uniforms; G.uTilt.value = post.tilt ?? 0; G.uBand.value = post.band ?? 0.5; G.uSat.value = post.sat ?? 1;
+    G.uContrast.value = post.contrast ?? 1; G.uWarm.value = post.warm ?? 0; G.uLift.value = post.lift ?? 0; G.uVig.value = post.vig ?? 0.32;
+    G.uWhip.value = post.whip ?? 0; G.uWhipDir.value = post.whipDir ?? 1;
+    dof.focus = post.focus ?? 4; dof.aperture = q.get('nodof') ? 0 : (post.aperture ?? 0);
     composer.render();
     caps?.draw(t);
     return true;

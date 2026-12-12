@@ -106,34 +106,79 @@ An action lasts until the character's next action. Every action takes a `face`: 
 `sad`, `angry` (gritted teeth, anger mark), `shocked` (O mouth), `strain`, `think`, `excited`, `laugh`, `confused`,
 `proud`, `scared` (sweat), `cool` (heavy lids), `chew`; or an object such as `{ "smile": .5, "brow": -.3, "sweat": 1 }`.
 
-**The camera follows the script.** With no `shot`, the planner cuts on each action's word to the shot that SHOWS it:
+**The camera follows the script** (engine/cinema.js + the planner in story.js). With no `shot`, every action gets the
+shot that SHOWS it, cut on its word, with an angle, lens and move chosen from the action and the emotion:
 
-| action | shots |
+| action / emotion | shot, angle, move |
 |---|---|
-| `walk` / `run` | `track` alongside |
-| `load`, `draw`, `eat`, `drink` | `hands`: the hands and the face together |
-| `aim` | `ots` from the shooter to the target (long lens when far) |
-| `shoot` | `medium` on the shooter → `follow` the bullet → `ricochet` (behind the target looking back at the plate) → `impact` |
-| `throw` | `medium` → `follow` the prop |
-| `point` at something | `medium` → `insert`/`close` on what is pointed at |
-| reactions (laugh, shocked, sad...) | `close` |
-| sit, hide, fall, swing, push | `full` (the whole body) |
-| a prop key in the line | `insert` on the prop |
-| a new set | `establish` (outdoor sets open line 0 with a `tilt` miniature) |
+| first appearance | `full` or `track` with a `tilt-up` reveal that settles |
+| `walk` / `run` | `track` alongside (40 mm) |
+| `talk` | `medium`, slow `dolly-in` |
+| `load` with a bullet | `macro` on the gun (100 mm, side-on), then `hands` with a `dolly-out` |
+| `draw`, `eat`, `drink` | `hands`: hands + face (60 mm) |
+| `aim` | `ots` toward the target, long lens, creeping `dolly-in` |
+| `shoot` | low `medium` that accelerates in → `follow` the bullet → `ricochet` → `impact` (snap in, settle) |
+| `point` at something | `medium` arc → whip pan to an `insert` / `close` on the target |
+| `look` at something | `pov` through the character's eyes |
+| angry / proud / smug / laughing | low angle (power); scared / sad / hiding: high angle (weakness) |
+| shocked | fast `dolly-in` (expo ease) that settles and holds on the face |
+| sad | slow `dolly-out`; thinking: slow `dolly-in` |
+| sit / fall / jump | `full` with `crane-down` / `crane-up` |
+| a new set | `establish` with `crane-down` (outdoor) or `dolly-in`; line 0 outdoors opens on a `tilt` miniature |
 
-Cuts closer than 0.7 s are merged (the bullet chain is exempt). Framing is by what must be seen: `close` ≈ 1.5 m of
-picture height, `medium` 2.6 m, `full` 3.8 m, `wide` 6.5 m (scaled with the character's height); `size` overrides.
+**One take per location (default, `"camera": {"cuts": "set"}`):** the camera never cuts inside a set. All its
+framings (planner or hand-directed, the oscilloscope included) become ONE continuous move: the camera glides from
+framing to framing on an arc, each glide landing on its word; its length grows with the distance (0.8-2.4 s), a long
+travel dollies along while the view leads to the new subject, and a jump to a far subject is a whip pan (motion
+blur, the camera turns in place). The only cuts are the changes of location (a 2-set story has 1 cut). Framings
+held under 1 s fold into their neighbour. `"cuts": "auto"` restores the older behaviour (same-subject takes of up
+to ~7 s, `"take": true` to join hand-directed shots).
+**Sound sync:** hits in `sfx.json` (slam, thud, boom, crash, punch, pop...) kick the camera; a `whoosh` on a cut
+turns it into a whip pan. Cuts shorter than 0.9 s are merged (the bullet chain is exempt).
+**Never in the way:** before rendering, each shot picks ONE swing around its subject that keeps every character,
+prop and wall out of the line of sight for the whole shot (no mid-shot jumps); inside walls the lens widens to
+hold the framing instead of zooming in.
 
 **Shots (`type`)** when you direct by hand: `tilt`, `establish`, `wide`, `full`, `medium`, `close`, `low`, `high`,
-`hands`, `two`, `group`, `ots` (`on`: [from, to]), `track`, `orbit`, `insert` (a prop), `follow`, `ricochet`,
-`impact`, `crane` (the last shot), `pos` (explicit `pos` + `look`).
-Modifiers: `move` (`push` default, `pull`, `left`, `right`, `orbit`, `rise`, `fall`), `side` (1 / −1), `az` (degrees
-around the subject's facing), `dist`, `size`, `fov`, `at`.
+`hands`, `macro` (`prop`), `two`, `group`, `ots` (`on`: [from, to]), `pov` (`on`: [who, what]), `track`, `orbit`,
+`insert` (a prop), `follow`, `ricochet`, `impact`, `crane`, `pos` (explicit `pos` + `look`).
+**Every shot is fully defined by:**
+- position + target: the type, `on`, `az` (degrees around the subject's facing), `side`, `dist`, `size` (metres of
+  picture height), `height`, `angle` (`low` / `high` / `eye`);
+- trajectory: `move` = `dolly-in`, `dolly-out`, `truck-left`, `truck-right`, `arc-left`, `arc-right`, `pan-left`,
+  `pan-right` (a reveal that lands on the subject), `tilt-up`, `tilt-down`, `crane-up`, `crane-down`, `static`;
+  `amount` scales it (1 = default; moves are deliberately small: no zooming);
+- lens: `lens` in mm (defaults per type: establish 24, full 35, medium 50, close 75, macro 100, ots 85) or `fov`;
+- duration: `at` (start, a word) until the next shot; `take: true` joins it to its neighbours;
+- easing: `ease` = `sine` (default), `inOut`, `out`, `expoOut`, `in`, `linear`; `settle` (0..1): the move finishes
+  by that fraction and the camera holds still (handheld fades) on the expression or reveal;
+- transition: `"in": "whip"` whip-pans into the shot with motion blur.
 
-The camera swings around the subject by itself whenever a character, prop or wall would block it (`"clear": false`
-turns that off), and it stays inside the tunnel / room walls.
+`--stage shots` writes `review/shots.json` with every shot's position, target, move, angle, lens, duration, easing,
+transition and its start / middle / end camera, and prints the list. Read it next to the contact sheet.
 
-## Explainer: the Lemo-Opuscar Blueprint
+**Light on the cast:** heads, clothes and hats are physically lit (bright on the sun side, soft shade, a sheen and
+sky reflections); cloth colours are lifted toward white so they read (`outfit.light`, default 0.24). Reflections
+come from the painted anime sky, never the hot physical sun. **Shapes:** no head or body is a perfect sphere/bean:
+`head` = `egg`, `jowly`, `tall`, `wide`, `bean`, `round` (or `{sx, sy, sz, egg, jaw, lean}`), `body` = `bean`,
+`pear`, `barrel`, `slim`, `broad`; left out, each character gets its own from its id.
+**Sky (anime-clouds skill, engine/clouds.js):** cerulean overhead to green-cream horizon, a sun of three soft glows
+and a cream disc, towering painterly cumulus with shoulders behind the hills, flatter clouds higher up, and soft
+cloud-shadow bands gliding over the ground.
+**Look:** Neutral tone mapping keeps the cartoon colours saturated; each set has a grade (`mood.grade`: sat,
+contrast, warm, lift, vig) and a sky (`mood.skyCols`). A thin-lens depth of field focuses on the subject: long
+lenses and close subjects soften the background like the reference frames (`grade.dof` scales it).
+Sets and props use painted materials with bump (engine/matlib.js: wood grain boards, rock slabs, desert sand with
+outlined pebbles, blued / brass / iron metal) and ink outlines that match the characters.
+
+## Explainer: Lemo-Opuscar Oscilloscope Math (default) or Blueprint
+`"style": "scope"` (default): a tall CRT oscilloscope stands in the set at `at` [x, z] (set-local), facing `face`
+degrees (default: the nearest character). Its phosphor screen draws the same items as the blueprint: beam-green
+trace with a white-hot core and bloom, dotted graticule, monospace readouts (CH1 / TIME/DIV, RUN -> STOP at the
+verdict), serif-italic title, amber only for measurements (`dim`, `arc`, `balloon`, `cross`, `check`, short labels
+like θ; force with `"amber": true|false`), and the verdict locked in an amber cursor box. It powers on (dot -> line
+-> picture) as the explanation starts and switches off after it; the one-take camera pushes into the screen and
+back out to the story. `"style": "blueprint"` keeps the cyanotype sheet lying at `sheet`.
 ```jsonc
 "explainer": { "lines": [6, 7, 8], "sheet": [0.2, 8.5], "title": "The Crooked Scale", "subtitle": "Fig. 1 - ...",
   "items": [ { "at": "trick", "type": "line", "pts": [[480,712],[430,1000]] }, { "line": 7, "at": "twice", "type": "formula", "s": "1.40 ÷ 0.70 = ×2" }, ... ],

@@ -124,12 +124,20 @@ export function buildSky(scene, renderer, { sunEl = 16, sunAz = -128 } = {}) {
   scene.add(sky);
   // environment map from the same sky (image-based lighting for every PBR material)
   const pm = new THREE.PMREMGenerator(renderer);
-  const envScene = new THREE.Scene(); const sky2 = new Sky(); sky2.scale.setScalar(4500);
-  Object.assign(sky2.material.uniforms.sunPosition.value, sunDir);
-  for (const k of ['turbidity', 'rayleigh', 'mieCoefficient', 'mieDirectionalG']) sky2.material.uniforms[k].value = u[k].value;
-  envScene.add(sky2);
-  const ground = new THREE.Mesh(new THREE.SphereGeometry(4000, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x3d4a2a, side: THREE.BackSide }));
-  envScene.add(ground);
+  // the reflections come from the painted anime sky (LDR gradient + a soft sun glow), not the physical sky whose sun
+  // disc is thousands of times brighter: glossy heads and clothes then reflect sky and ground, never a blinding sun
+  const envScene = new THREE.Scene();
+  const envSky = new THREE.Mesh(new THREE.SphereGeometry(100, 48, 24), new THREE.ShaderMaterial({ side: THREE.BackSide,
+    uniforms: { uSun: { value: sunDir.clone() } },
+    vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+    fragmentShader: `uniform vec3 uSun; varying vec3 vD;
+      void main(){ vec3 d = normalize(vD); float e = d.y;
+        vec3 top = vec3(0.106,0.373,0.745), cy = vec3(0.70,0.84,0.90), hor = vec3(0.99,0.93,0.80), gnd = vec3(0.86,0.64,0.40);
+        vec3 c = e > 0.0 ? mix(hor, mix(cy, top, smoothstep(0.25, 0.8, e)), smoothstep(0.0, 0.25, e)) : mix(hor * 0.9, gnd * 0.7, smoothstep(0.0, -0.25, e));
+        float s = max(dot(d, normalize(uSun)), 0.0);
+        c += vec3(1.0, 0.95, 0.82) * (pow(s, 6.0) * 0.5 + pow(s, 60.0) * 1.2);
+        gl_FragColor = vec4(c, 1.0); }` }));
+  envScene.add(envSky);
   const env = pm.fromScene(envScene, 0.02).texture;
   scene.environment = env; scene.environmentIntensity = 0.85;
   return { sky, sunDir };

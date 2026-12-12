@@ -225,6 +225,12 @@ try {
       const f = path.join(exportDir, `world_${t.toFixed(2)}.glb`); fs.writeFileSync(f, Buffer.from(ev.result.value, 'base64')); console.log('GLB', f);
     }
   }
+  const shotsOut = opt('--shots', '');
+  if (shotsOut) {   // the shot list: position, target, move, lens, duration and easing of every shot
+    const ev = await cdp.send('Runtime.evaluate', { expression: 'window.__shots()', returnByValue: true });
+    if (ev?.exceptionDetails) throw new Error('__shots failed: ' + JSON.stringify(ev.exceptionDetails).slice(0, 800));
+    fs.writeFileSync(shotsOut, ev.result.value); console.log('SHOTS', shotsOut);
+  }
   const qaOut = opt('--qa', '');
   if (qaOut) {   // regression probe mode: no screenshots, dump camera/scene invariants as JSON
     const times = opt('--times', '').split(',').map(Number);
@@ -235,7 +241,7 @@ try {
   const t0 = Date.now();
   let count = 0;
   const list = opt('--list', '') ? opt('--list', '').split(',').map(Number) : null;
-  const frameList = (qaOut || exportDir) ? [] : list || Array.from({ length: Math.floor((toFrame - fromFrame) / step) + 1 }, (_, i) => fromFrame + i * step);
+  const frameList = (qaOut || exportDir || shotsOut) ? [] : list || Array.from({ length: Math.floor((toFrame - fromFrame) / step) + 1 }, (_, i) => fromFrame + i * step);
   const totalToRender = frameList.length;
   for (const f of frameList) {
     const sec = f / fps;

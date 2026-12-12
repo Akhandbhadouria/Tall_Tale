@@ -4,7 +4,8 @@
 // One wind field drives everything (calm ~0.22, gusts that rise fast, fade slowly and travel downwind), and every
 // motion keeps the skill's pace: grass whip <= 6 rad/s, tree sway 1.1-1.9 rad/s, wires 1.1-1.5 rad/s.
 import * as THREE from 'three';
-import { buildTree, SPECIES, cumulus } from './anime.bundle.js';
+import { buildTree, SPECIES } from './anime.bundle.js';
+import { cumulus } from './clouds.js';
 import { rng, clamp, fbm2 } from './noise.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -37,21 +38,30 @@ const hookWind = (sh, wind) => { Object.assign(sh.uniforms, wind.uniforms); };
 
 // ---------------- sky ----------------
 export function buildAnimeSky(scene, sunDir) {
-  // rich cerulean overhead -> warm cyan -> pale green-cream at the horizon, soft sun glow (anime-clouds "Sky")
+  // anime-clouds "Sky": rich cerulean overhead (#1b5fbe) -> #4c98dc -> warm cyan #9fd3e6 -> #cdeae2 -> pale
+  // green-cream at the horizon (#e8f2dc); the sun = three screen-blended glows + a cream disc (glow kept modest).
+  const C = (h) => new THREE.Color(h);
   const mat = new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { uSun: { value: sunDir.clone().normalize() } },
+    side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false,
+    uniforms: { uSun: { value: sunDir.clone().normalize() }, uTop: { value: C(0x1b5fbe) }, uMid: { value: C(0x4c98dc) }, uCy: { value: C(0x9fd3e6) },
+      uPale: { value: C(0xcdeae2) }, uHor: { value: C(0xe8f2dc) }, uSunVis: { value: 1 } },
     vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_Position.z = gl_Position.w; }',
-    fragmentShader: `uniform vec3 uSun; varying vec3 vD;
-      void main(){ float e = clamp(vD.y, -0.2, 1.0);
-        vec3 hor = vec3(0.91,0.94,0.83), cy = vec3(0.56,0.82,0.90), top = vec3(0.106,0.373,0.745);
-        vec3 c = mix(hor, cy, smoothstep(0.0, 0.12, e)); c = mix(c, top, smoothstep(0.1, 0.75, e));
-        if (e < 0.0) c = mix(hor, vec3(0.62,0.72,0.62), smoothstep(0.0,-0.2,e));
-        float s = max(dot(normalize(vD), uSun), 0.0);
-        c += vec3(1.0,0.93,0.75) * (pow(s, 8.0)*0.22 + pow(s, 64.0)*0.35) + vec3(1.0,0.98,0.9)*smoothstep(0.9993,0.9997,s);
+    fragmentShader: `uniform vec3 uSun, uTop, uMid, uCy, uPale, uHor; uniform float uSunVis; varying vec3 vD;
+      vec3 scr(vec3 c, vec3 g){ return 1.0 - (1.0 - c) * (1.0 - g); }
+      void main(){ vec3 d = normalize(vD); float e = clamp(d.y, -0.2, 1.0);
+        float f = 1.0 - smoothstep(0.0, 0.62, e);          // 0 overhead .. 1 at the horizon (the canvas's y / HOR)
+        vec3 c = mix(uTop, uMid, smoothstep(0.0, 0.35, f));
+        c = mix(c, uCy, smoothstep(0.35, 0.7, f)); c = mix(c, uPale, smoothstep(0.7, 0.9, f)); c = mix(c, uHor, smoothstep(0.9, 1.0, f));
+        if (e < 0.0) c = mix(uHor, vec3(0.74,0.80,0.72), smoothstep(0.0,-0.2,e));
+        float ang = acos(clamp(dot(d, normalize(uSun)), -1.0, 1.0));
+        vec3 sc = vec3(1.0, 0.957, 0.824);
+        c = scr(c, sc * 0.24 * (1.0 - smoothstep(0.0, 0.29, ang)) * uSunVis);
+        c = scr(c, sc * 0.45 * (1.0 - smoothstep(0.0, 0.12, ang)) * uSunVis);
+        c = scr(c, sc * 0.85 * (1.0 - smoothstep(0.0, 0.045, ang)) * uSunVis);
+        c = mix(c, vec3(1.0, 0.992, 0.949), (1.0 - smoothstep(0.014, 0.017, ang)) * uSunVis);
         gl_FragColor = vec4(c, 1.0); }`,
   });
-  const m = new THREE.Mesh(new THREE.SphereGeometry(4200, 48, 24), mat); m.frustumCulled = false; m.renderOrder = -10;
+  const m = new THREE.Mesh(new THREE.SphereGeometry(4200, 64, 32), mat); m.frustumCulled = false; m.renderOrder = -10;
   scene.add(m); return m;
 }
 
@@ -59,7 +69,7 @@ export function buildAnimeSky(scene, sunDir) {
 function cloudCanvas(seed, sx, tall, hz) {
   const wide = tall < 0.9 ? 1.45 : 1, w = Math.ceil(600 * sx * wide), h = Math.ceil(380 * sx * Math.max(0.8, tall) + 80);
   const c = document.createElement('canvas'); c.width = w; c.height = h;
-  cumulus(c.getContext('2d'), w / 2, h - 50, sx, hz, seed, tall, { x: w * 0.15, y: -300 });
+  cumulus(c.getContext('2d'), w / 2, h - 50, sx, hz, seed, tall, { x: w * 0.15, y: -300 });   // anime-clouds cumulus (clouds.js)
   return c;
 }
 export function buildAnimeClouds(scene, sunDir, list, wind) {

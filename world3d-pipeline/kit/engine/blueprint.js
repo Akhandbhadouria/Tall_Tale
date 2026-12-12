@@ -8,11 +8,12 @@ import { fbm2, rng, clamp } from './noise.js';
 
 const INK = '#e7f0f9';
 export class Blueprint {
-  constructor(scene, { px = [1200, 2000], size = [2.4, 4.0], center = new THREE.Vector3(), tiltZ = 0 } = {}) {
+  constructor(scene, { px = [1200, 2000], size = [2.4, 4.0], center = new THREE.Vector3(), tiltZ = 0, device = false } = {}) {
     this.W = px[0]; this.H = px[1]; this.size = size; this.center = center.clone();
-    this.bg = this.paintSheet();
     this.cv = document.createElement('canvas'); this.cv.width = this.W; this.cv.height = this.H; this.g = this.cv.getContext('2d');
     this.tex = new THREE.CanvasTexture(this.cv); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 8;
+    if (device) return;   // a subclass (Scope) builds its own device and only borrows the drawing code
+    this.bg = this.paintSheet();
     const uni = this.uni = { uP: { value: 1 } };
     const mat = new THREE.MeshBasicMaterial({ map: this.tex, color: 0xf2f2f2, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4 });   // a print keeps its true blue
     mat.onBeforeCompile = (sh) => {
@@ -116,6 +117,7 @@ export class Blueprint {
     for (let i = 0; i < 260; i++) g.fillRect((r() - 0.5) * (w + 60), (r() - 0.5) * size * 1.2, 2 + r() * 5, 2 + r() * 4);
     g.restore();
   }
+  view(u, v, h) { const P = this.toWorld(u, v); return { pos: P.clone().add(new THREE.Vector3(0, h, -0.12 * h)), look: P, fov: 40, handheld: 0.08 }; }
   // world position of a canvas pixel
   toWorld(u, v) {
     const p = new THREE.Vector3(-(u / this.W - 0.5) * this.size[0], 0, (0.5 - v / this.H) * this.size[1]);

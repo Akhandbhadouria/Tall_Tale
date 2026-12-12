@@ -11,6 +11,7 @@ Stages (run in order with --stage all, or one at a time):
   mix      data/mix.wav at -14.2 LUFS (music bed + SFX)
   sync     Copy the shared engine (kit/engine, film.html, render_world.mjs) into the project
   probe    Render specific times: --times 3.0,12.5 -> review/probe/
+  shots    The shot list -> review/shots.json: per shot position, target, move, angle, lens, duration, easing
   sheet    Contact sheet every --step seconds -> review/<slug>_sheet.jpg
   lookdev  Export the world at --times to GLB and path-trace it with Jolteon (if built) -> review/lookdev/
   render   All frames (parallel GPU Chrome workers) -> renders/video_only.mp4 -> mux -> renders/<slug>.mp4
@@ -68,6 +69,21 @@ def do_probe(proj, times, a):
     run(["node", "render_world.mjs", "--html", "film.html", "--outDir", out, "--width", a.width, "--height", a.height,
          "--fps", a.fps, "--duration", f"{d:.3f}", "--list", ",".join(map(str, frames))], proj)
     print("PROBE:", ", ".join(str(out / f"f_{f:05d}.jpg") for f in frames))
+
+
+def do_shots(proj, a):
+    out = proj / "review" / "shots.json"; out.parent.mkdir(exist_ok=True)
+    run(["node", "render_world.mjs", "--html", "film.html", "--outDir", proj / "review" / "probe", "--width", a.width, "--height", a.height,
+         "--fps", a.fps, "--duration", f"{duration(proj):.3f}", "--shots", out], proj)
+    shots = json.loads(out.read_text())
+    print(f"{'t0':>6} {'dur':>5}  {'type':<10} {'move':<11} {'angle':<5} {'lens':>5} {'ease':<8} {'in':<5} subject")
+    for s in shots:
+        parts = " -> ".join(f"{p['type']}" for p in s.get("parts") or [])
+        print(f"{s['t0']:6.2f} {s['dur']:5.2f}  {s['type']:<10} {s.get('move') or '-':<11} {s.get('angle') or '-':<5} {s['mid']['lens_mm']:>4}mm {s.get('ease') or '-':<8} {s['in']:<5} {s.get('subject') or ''}" + (f"  [{parts}]" if parts else ""))
+    film = [s for s in shots if s["type"] != "blueprint"]
+    moves = sum(len(s.get("parts") or [1]) for s in film)
+    print(f"SHOTS: {len(shots)} shots = {max(0, len(shots) - 1)} cuts, {moves} framings joined by camera moves; "
+          f"longest take {max((s['dur'] for s in film), default=0):.2f}s, whips {sum(1 for s in film if s['in'] == 'whip') + sum(1 for s in film for p in s.get('parts') or [] if p.get('glide') == 'whip')} -> {out}")
 
 
 def do_sheet(proj, a):
@@ -182,7 +198,7 @@ def do_thumb(proj, a):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("project")
-    ap.add_argument("--stage", default="sheet", choices=["refs", "props", "physics", "audio", "words", "mix", "sync", "probe", "sheet", "lookdev", "render", "mux", "thumb", "qa", "all"])
+    ap.add_argument("--stage", default="sheet", choices=["refs", "props", "physics", "audio", "words", "mix", "sync", "probe", "shots", "sheet", "lookdev", "render", "mux", "thumb", "qa", "all"])
     ap.add_argument("--times", default="1,5,10")
     ap.add_argument("--step", type=float, default=1.5)
     ap.add_argument("--cols", type=int, default=8)
@@ -200,6 +216,7 @@ def main():
     if st in ("mix", "all"): run([py, "tools/mix.py", "."], proj)
     if st in ("sync", "all"): do_sync(proj)
     if st == "probe": do_probe(proj, a.times, a)
+    if st in ("shots", "all"): do_shots(proj, a)
     if st in ("sheet", "all"): do_sheet(proj, a)
     if st == "lookdev": run(["node", PIPE / "tools" / "lookdev.mjs", proj, a.times], proj)
     if st in ("qa", "all"): run([py, PIPE / "tests" / "regress.py", proj], proj)

@@ -30,6 +30,12 @@ hand-directed boulder film with BoneDry physics instead. `--stage thumb` renders
   thin ink limbs, boots, hats and facial hair. Same skeleton, IK and acting API as `Character`. The boulder film still
   uses `StickFigure` (`engine/character.js`).
 - **Locations** (`engine/sets.js`): western town, mine tunnel, interior room, each with its own light and fog mood.
+- **Camera** (`engine/cinema.js`, planner in `engine/story.js`): lenses in mm, dolly / truck / arc / pan / tilt /
+  crane / whip / POV / macro moves, easing with settle holds, continuous multi-framing takes, angles from emotion,
+  sfx-synced kicks and whips, one clearance swing per shot; `--stage shots` writes the shot list.
+- **Look** (`engine/dof.js`, `engine/matlib.js`, `engine/boot.js`): Neutral tone mapping, per-set grade and sky
+  colours matched to the channel's reference frames, thin-lens depth of field, whip-pan blur, procedural wood /
+  rock / sand / metal materials with bump maps, ink outlines on sets and props, detailed hand props.
 - **Nature: anime-scenes skill** (`engine/animeNature.js`, engine bundled read-only into `engine/anime.bundle.js` from
   `kit/anime-src/entry.ts` with esbuild): its painted trees stood up as camera-facing cards with layered wind, toon
   grass in its palette with flowers and gust sheen, painterly cumulus cards, a cerulean-to-cream sky, layered hazy

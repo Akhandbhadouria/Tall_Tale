@@ -43,7 +43,7 @@ To run it by hand:
 .venv/bin/python world3d-pipeline/tools/new_world3d.py my-story --title "My Story" --topic "..."
 D=".venv/bin/python world3d-pipeline/tools/render_world3d.py projects/my-story"
 $D --stage props; $D --stage audio; $D --stage words; $D --stage mix     # after writing script.json + sfx.json
-$D --stage sheet --step 2; $D --stage qa                                 # after writing story.json; look at every frame
+$D --stage shots; $D --stage sheet --step 2; $D --stage qa               # after writing story.json; read the shot list, look at every frame
 $D --stage render --workers 2; $D --stage thumb
 ```
 

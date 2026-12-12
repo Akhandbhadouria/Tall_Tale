@@ -57,15 +57,24 @@ Driver: `D=".venv/bin/python world3d-pipeline/tools/render_world3d.py projects/<
   start `hidden` and appear in the fist.
 - **Camera follows the script:** leave `shot` out and the planner cuts to what each line narrates (loading → hands,
   shoot → bullet follow → ricochet → impact, walk → track, reaction → close). Use `hits` on `shoot` so each impact
-  lands on its word. Hand-direct a line only when the planner's choice misses the point.
+  lands on its word. The planner picks angle, lens and move from the action and emotion (low angle for power, high
+  for fear, snap push-in that settles on shock, whip pan to what is pointed at, POV for a look, macro for loading),
+  joins same-subject framings into continuous 3–7 s takes, and syncs kicks / whip pans to sfx cues. Hand-direct a
+  line only when the planner misses the point; then give each shot its `move`, `lens`, `angle`, `ease`, `settle`,
+  and `take: true` to make it one continuous move (STORY.md lists them).
 - **Props:** kit Sculta props plus procedural ones. Use `parent`/`local` for things that ride on other things.
   Use `keys` for moves, tilts and swaps, timed to words.
-- **Beats:** give every line acts for every character in frame, and a face for every reaction. Use 1–3 shots per
-  line, cutting on words.
+- **Beats:** give every line acts for every character in frame, and a face for every reaction (the face drives the
+  camera angle and move). Prefer fewer, longer moves over many cuts.
   - Typical order: `tilt` opener → `medium`/`close` on the hero → `establish` → `insert` on the key prop →
     `group` reactions → `crane` last.
   - Point and talk shots read best at `az` 60–80 with the arm toward the camera side.
-- **Explainer:** the explainer lines draw on the blueprint in drafting order:
+- **Camera = one take per location:** inside a set the camera never cuts; it travels framing to framing (glides,
+  whip pans, a push into the oscilloscope). Only a change of location cuts: plan 1–2 sets for 1–2 cuts.
+- **Look:** lit heads and light cloth colours, varied `head` / `body` shapes per character, anime-clouds sky and
+  cloud shadows (STORY.md).
+- **Explainer:** an Oscilloscope Math CRT stands in the set (`explainer.at`, `face`); place it near the action,
+  clear of the bullet path. Its lines draw in drafting order:
   1. outline;
   2. dimensions with `{counting}` labels;
   3. balloons;
@@ -75,6 +84,8 @@ Driver: `D=".venv/bin/python world3d-pipeline/tools/render_world3d.py projects/<
 - Set `"thumbnail": {at, cam, headline}`.
 
 ## 4. QA loop (mandatory) → render → thumbnail
+- Run `$D --stage shots` and read the shot list (`review/shots.json`: position, target, move, angle, lens, duration,
+  easing per shot): no story shot under ~0.9 s outside the bullet chain, takes where one subject carries a line.
 - Probe the key moments with `$D --stage probe --times ...`, then run `$D --stage sheet --step 2` and look at
   **every** frame. Check for:
   - occluded or cut-off subjects;
