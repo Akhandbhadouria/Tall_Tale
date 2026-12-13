@@ -404,6 +404,19 @@ export function drawTestToon(g, look = {}, st = {}) {
     g.quadraticCurveTo(hx + 28, hy - 86, hx - 122, hy - 38);
     g.closePath();
     g.fill(); g.stroke();
+  } else if (L.hair === 'bangs') {
+    g.fillStyle = L.hairCol || '#2E211C';
+    g.strokeStyle = INK; g.lineWidth = 7;
+    g.beginPath();
+    g.moveTo(hx - rx + 2, hy - 48);
+    g.quadraticCurveTo(hx - 98, hy - 12, hx - 74, hy - 44);
+    g.quadraticCurveTo(hx - 46, hy - 8, hx - 18, hy - 42);
+    g.quadraticCurveTo(hx + 12, hy - 8, hx + 42, hy - 44);
+    g.quadraticCurveTo(hx + 76, hy - 10, hx + 102, hy - 42);
+    g.quadraticCurveTo(hx + rx - 6, hy - 20, hx + rx - 2, hy - 54);
+    g.arc(hx, hy - 16, rx + 2, -0.25, Math.PI + 0.25, true);
+    g.closePath();
+    g.fill(); g.stroke();
   }
 
   drawRefFace(g, L, S, hx + (S.turn || 0) * 30, hy);
@@ -520,6 +533,62 @@ function drawRefPattern(g, L, bx, top, bot, bw) {
     g.fillStyle = '#E7C5A8'; g.fillRect(bx - 52, top + 40, 104, 10);
     g.fillStyle = '#FFFDF5'; g.lineWidth = 3.5;
     [90, 145, 200].forEach((dy) => { g.beginPath(); g.arc(bx, top + dy, 7, 0, Math.PI * 2); g.fill(); g.stroke(); });
+  } else if (L.pattern === 'plaid_suspenders') {
+    // Red flannel plaid + tan leather suspenders with brass buttons (reference miner look)
+    g.fillStyle = 'rgba(72, 16, 14, 0.45)';
+    for (let x = bx - 120; x <= bx + 120; x += 36) g.fillRect(x, top - 10, 10, bot - top + 40);
+    for (let y = top + 16; y <= bot + 20; y += 38) g.fillRect(bx - 130, y, 260, 10);
+    g.strokeStyle = 'rgba(28, 12, 14, 0.35)'; g.lineWidth = 2.5;
+    for (let x = bx - 102; x <= bx + 120; x += 36) { g.beginPath(); g.moveTo(x, top); g.lineTo(x, bot + 20); g.stroke(); }
+    belt(g, bx, bot - 54, '#5A3A22', '#E8B848');
+    g.strokeStyle = INK; g.lineWidth = 5;
+    [-46, 46].forEach((dx) => {
+      g.fillStyle = '#C8924C';
+      g.fillRect(bx + dx - 11, top - 8, 22, bot - top - 40);
+      g.strokeRect(bx + dx - 11, top - 8, 22, bot - top - 40);
+      g.fillStyle = '#F2C652';
+      g.beginPath(); g.arc(bx + dx, bot - 58, 7, 0, Math.PI * 2); g.fill(); g.stroke();
+    });
+  } else if (L.pattern === 'hoodie') {
+    // Teal pullover hoodie with kangaroo pocket & yellow collar/drawstring
+    g.strokeStyle = INK; g.lineWidth = 5.5;
+    g.fillStyle = shadeOf(L.body, 0.88);
+    g.beginPath(); g.roundRect(bx - 56, bot - 118, 112, 74, 18); g.fill(); g.stroke();
+    g.fillStyle = L.patCol || '#E6B63A';
+    g.beginPath(); g.ellipse(bx, top + 10, 56, 20, 0, 0, Math.PI); g.fill(); g.stroke();
+    g.strokeStyle = '#FFF2C2'; g.lineWidth = 4.5;
+    [-18, 18].forEach((dx) => { g.beginPath(); g.moveTo(bx + dx, top + 24); g.lineTo(bx + dx * 1.1, top + 74); g.stroke(); });
+  } else if (L.pattern === 'double_breasted') {
+    // Spotless white double-breasted suit/vest with 2 columns of 3 charcoal buttons + optional lapel rose
+    g.strokeStyle = INK; g.lineWidth = 4.5;
+    g.beginPath(); g.moveTo(bx, top + 68); g.lineTo(bx, bot + 20); g.stroke();
+    g.fillStyle = tintOf(L.body, 0.35);
+    [-1, 1].forEach((s) => {
+      g.beginPath(); g.moveTo(bx, top + 72); g.lineTo(bx + s * 56, top + 6); g.lineTo(bx + s * 66, top + 66); g.closePath(); g.fill(); g.stroke();
+    });
+    g.fillStyle = '#25212C';
+    [-32, 32].forEach((dx) => [118, 174, 230].forEach((dy) => {
+      g.beginPath(); g.arc(bx + dx, top + dy, 8, 0, Math.PI * 2); g.fill(); g.stroke();
+    }));
+    if (L.lapelRose) {
+      g.fillStyle = '#2E9A4E'; g.lineWidth = 3.5;
+      g.beginPath(); g.ellipse(bx + 44, top + 72, 16, 8, 0.55, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = '#D92B38';
+      g.beginPath(); g.arc(bx + 36, top + 58, 16, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.strokeStyle = '#7A121C'; g.lineWidth = 3;
+      g.beginPath(); g.arc(bx + 36, top + 58, 7, 0.3, Math.PI * 1.7); g.stroke();
+    }
+  } else if (L.pattern === 'waistcoat_chain') {
+    // Victorian burgundy waistcoat with white V-shirt & gold pocket-watch chain
+    g.fillStyle = '#FFFFFF'; g.lineWidth = 5;
+    g.beginPath(); g.moveTo(bx - 38, top - 6); g.lineTo(bx, top + 76); g.lineTo(bx + 38, top - 6); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(bx, top + 76); g.lineTo(bx, bot + 20); g.stroke();
+    g.fillStyle = '#E8BE48';
+    [106, 152, 198, 240].forEach((dy) => { g.beginPath(); g.arc(bx, top + dy, 6.5, 0, Math.PI * 2); g.fill(); g.stroke(); });
+    g.strokeStyle = INK; g.lineWidth = 8.5;
+    g.beginPath(); g.moveTo(bx, top + 154); g.quadraticCurveTo(bx - 38, top + 216, bx - 76, top + 178); g.stroke();
+    g.strokeStyle = '#F2C64E'; g.lineWidth = 4.5;
+    g.beginPath(); g.moveTo(bx, top + 154); g.quadraticCurveTo(bx - 38, top + 216, bx - 76, top + 178); g.stroke();
   }
 }
 
@@ -676,10 +745,16 @@ function drawRefEye(g, x, y, S, side, L) {
   const bl = S.blink || 0;
   g.strokeStyle = INK;
 
-  if (m === 'laugh' || m === 'cry') {
+  if (m === 'laugh' || m === 'cry' || m === 'wince') {
     g.lineWidth = 9.5;
     const s = side;
     g.beginPath(); g.moveTo(x - s * 22, y - 16); g.lineTo(x + s * 14, y + 2); g.lineTo(x - s * 22, y + 18); g.stroke();
+    return;
+  }
+
+  if (m === 'wink' && side > 0) {
+    g.lineWidth = 8.5;
+    g.beginPath(); g.moveTo(x - 18, y + 4); g.quadraticCurveTo(x, y - 10, x + 18, y + 4); g.stroke();
     return;
   }
 
@@ -711,8 +786,8 @@ function drawRefEye(g, x, y, S, side, L) {
   eyeShape.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
   g.fillStyle = '#FFFFFF'; g.fill(eyeShape);
 
-  const lidLevel = (m === 'deadpan' || m === 'smug' || m === 'angry' || m === 'sly' || m === 'tired' || m === 'proud' || m === 'neutral') ? 1 : 0.35;
-  const lidY = y - ry * 0.15 + (m === 'tired' ? 5 : 0);
+  const lidLevel = (m === 'deadpan' || m === 'skeptical' || m === 'smug' || m === 'angry' || m === 'sly' || m === 'tired' || m === 'proud' || m === 'neutral') ? 1 : 0.35;
+  const lidY = y - ry * 0.15 + (m === 'tired' || m === 'skeptical' ? 6 : 0);
   const slant = (m === 'deadpan' || m === 'smug' || m === 'angry' || m === 'sly') ? side * -9 : 0;
 
   g.save();
@@ -741,14 +816,14 @@ function drawRefFace(g, L, S, hx, hy) {
 
   // Calligraphic brush-tapered eyebrows (thicker inner brow, tapered outer tip!)
   const browMap = {
-    neutral: [4, -4], deadpan: [2, 14], smug: [2, 14], happy: [10, -4], laugh: [14, -8],
-    shock: [22, -4], panic: [24, -14], worried: [12, -16], angry: [-4, 24],
+    neutral: [4, -4], deadpan: [2, 14], skeptical: [4, 2], smug: [2, 14], happy: [10, -4], laugh: [14, -8],
+    wink: [8, -2], wince: [-6, 22], shock: [22, -4], panic: [24, -14], worried: [12, -16], angry: [-4, 24],
     rage: [-6, 28], sad: [10, -18], cry: [14, -14], sly: [2, 16], proud: [8, 2], ko: [10, -12],
   };
   const brow = browMap[m] || [4, 0];
   [-1, 1].forEach((s) => {
     let lift = brow[0], tilt = brow[1] * s;
-    if ((m === 'smug' || m === 'sly') && s > 0) { lift = 10; tilt = -6; }
+    if ((m === 'smug' || m === 'sly' || m === 'skeptical') && s > 0) { lift = 12; tilt = -8; }
     const by2 = ey - 40 - lift;
     const pts = sampleQuad(
       [hx + s * (tight - 22), by2 + tilt * 0.45],
@@ -797,6 +872,13 @@ function drawRefFace(g, L, S, hx, hy) {
     g.moveTo(hx - mw / 2 + 4, my - 12 + mh / 2); g.lineTo(hx + mw / 2 - 4, my - 12 + mh / 2);
     [-14, 14].forEach((dx) => { g.moveTo(hx + dx, my - 10); g.lineTo(hx + dx, my - 14 + mh); });
     g.stroke();
+  } else if (m === 'wince') {
+    if (t > 0.12) {
+      g.fillStyle = '#4B1C2E';
+      g.beginPath(); g.ellipse(hx, my + 8, 28, 22 + t * 14, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    } else {
+      g.beginPath(); g.moveTo(hx - 26, my + 12); g.quadraticCurveTo(hx, my - 12, hx + 26, my + 12); g.stroke();
+    }
   } else if (m === 'laugh' || m === 'cry' || m === 'smug' || t > 0.15) {
     const mw = m === 'laugh' || m === 'cry' ? 42 : 44;
     const mh = m === 'cry' ? 44 : m === 'laugh' ? 36 : 26 + t * 18;
@@ -815,9 +897,9 @@ function drawRefFace(g, L, S, hx, hy) {
     g.strokeStyle = INK; g.lineWidth = 4; g.beginPath(); g.moveTo(hx - mw, my); g.lineTo(hx + mw, my); g.stroke();
     g.restore();
     g.strokeStyle = INK; g.lineWidth = 7.5; g.stroke(mouth);
-  } else if (m === 'deadpan') {
+  } else if (m === 'deadpan' || m === 'skeptical') {
     g.beginPath(); g.moveTo(hx - 18, my + 2); g.lineTo(hx + 18, my + 2); g.stroke();
-  } else if (m === 'happy' || m === 'proud') {
+  } else if (m === 'happy' || m === 'proud' || m === 'wink') {
     g.beginPath(); g.moveTo(hx - 24, my); g.quadraticCurveTo(hx, my + 20, hx + 24, my); g.stroke();
   } else if (m === 'sly') {
     g.beginPath(); g.moveTo(hx - 20, my + 4); g.quadraticCurveTo(hx + 6, my + 16, hx + 24, my - 6); g.stroke();
@@ -843,13 +925,23 @@ function drawRefFace(g, L, S, hx, hy) {
     g.fill(); g.stroke();
   }
   if (L.extra.includes('mustache')) {
-    g.fillStyle = L.mustacheCol || '#342B38'; g.strokeStyle = INK; g.lineWidth = 4.5;
+    g.fillStyle = L.mustacheCol || '#342B38'; g.strokeStyle = INK; g.lineWidth = L.handlebar ? 6 : 4.5;
     g.beginPath();
-    g.moveTo(hx, my - 18);
-    g.bezierCurveTo(hx - 22, my - 34, hx - 62, my - 20, hx - 64, my + 2);
-    g.bezierCurveTo(hx - 42, my - 6, hx - 18, my - 4, hx, my - 10);
-    g.bezierCurveTo(hx + 18, my - 4, hx + 42, my - 6, hx + 64, my + 2);
-    g.bezierCurveTo(hx + 62, my - 20, hx + 22, my - 34, hx, my - 18);
+    if (L.handlebar) {
+      g.moveTo(hx, my - 22);
+      g.bezierCurveTo(hx - 30, my - 44, hx - 76, my - 28, hx - 86, my - 6);
+      g.bezierCurveTo(hx - 98, my + 14, hx - 74, my + 24, hx - 66, my + 8);
+      g.bezierCurveTo(hx - 46, my + 12, hx - 20, my + 4, hx, my - 6);
+      g.bezierCurveTo(hx + 20, my + 4, hx + 46, my + 12, hx + 66, my + 8);
+      g.bezierCurveTo(hx + 74, my + 24, hx + 98, my + 14, hx + 86, my - 6);
+      g.bezierCurveTo(hx + 76, my - 28, hx + 30, my - 44, hx, my - 22);
+    } else {
+      g.moveTo(hx, my - 18);
+      g.bezierCurveTo(hx - 22, my - 34, hx - 62, my - 20, hx - 64, my + 2);
+      g.bezierCurveTo(hx - 42, my - 6, hx - 18, my - 4, hx, my - 10);
+      g.bezierCurveTo(hx + 18, my - 4, hx + 42, my - 6, hx + 64, my + 2);
+      g.bezierCurveTo(hx + 62, my - 20, hx + 22, my - 34, hx, my - 18);
+    }
     g.fill(); g.stroke();
   }
   if (L.extra.includes('straw')) {
@@ -885,11 +977,52 @@ function drawRefHat(g, L, hx, hy, rxTop, ryTop) {
   if (L.hat === 'tophat') {
     g.fillStyle = gradHat(c, hx - rxTop, hx + rxTop);
     g.beginPath(); g.ellipse(hx, top + 24, rxTop * 1.24, 22, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-    g.beginPath(); g.roundRect(hx - rxTop * 0.65, top - 122, rxTop * 1.3, 145, 8); g.fill(); g.stroke();
+    g.beginPath(); g.roundRect(hx - rxTop * 0.68, top - 134, rxTop * 1.36, 157, 8); g.fill(); g.stroke();
     g.fillStyle = L.band || '#D9A73E';
-    g.fillRect(hx - rxTop * 0.65, top - 6, rxTop * 1.3, 24); g.strokeRect(hx - rxTop * 0.65, top - 6, rxTop * 1.3, 24);
-    g.fillStyle = '#F7D259';
-    g.fillRect(hx - 16, top - 10, 32, 32); g.strokeRect(hx - 16, top - 10, 32, 32);
+    g.fillRect(hx - rxTop * 0.68, top - 6, rxTop * 1.36, 24); g.strokeRect(hx - rxTop * 0.68, top - 6, rxTop * 1.36, 24);
+    if (!L.noBuckle) {
+      g.fillStyle = '#F7D259';
+      g.fillRect(hx - 16, top - 10, 32, 32); g.strokeRect(hx - 16, top - 10, 32, 32);
+    }
+  } else if (L.hat === 'minerhat') {
+    g.fillStyle = gradHat(c, hx - rxTop * 1.45, hx + rxTop * 1.45);
+    g.beginPath(); g.ellipse(hx, top + 34, rxTop * 1.46, 26, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.beginPath();
+    g.moveTo(hx - rxTop * 0.78, top + 30);
+    g.bezierCurveTo(hx - rxTop * 0.74, top - 78, hx - 22, top - 92, hx, top - 88);
+    g.bezierCurveTo(hx + 22, top - 92, hx + rxTop * 0.74, top - 78, hx + rxTop * 0.78, top + 30);
+    g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = L.band || '#4B311E';
+    g.fillRect(hx - rxTop * 0.76, top + 6, rxTop * 1.52, 20); g.strokeRect(hx - rxTop * 0.76, top + 6, rxTop * 1.52, 20);
+    g.fillStyle = '#52443A'; g.lineWidth = 7;
+    g.beginPath(); g.arc(hx, top - 20, 30, 0, Math.PI * 2); g.fill(); g.stroke();
+    const lg = g.createRadialGradient(hx - 4, top - 24, 3, hx, top - 20, 24);
+    lg.addColorStop(0, '#FFFFFF'); lg.addColorStop(0.55, '#FFF29C'); lg.addColorStop(1, '#F2B830');
+    g.fillStyle = lg; g.lineWidth = 4.5;
+    g.beginPath(); g.arc(hx, top - 20, 21, 0, Math.PI * 2); g.fill(); g.stroke();
+  } else if (L.hat === 'beanie') {
+    g.fillStyle = gradHat(c, hx - rxTop, hx + rxTop);
+    g.beginPath(); g.ellipse(hx, top + 34, rxTop * 1.02, 92, 0, Math.PI, 0); g.closePath(); g.fill(); g.stroke();
+    g.lineWidth = 4.5; g.strokeStyle = 'rgba(32,29,43,0.45)';
+    for (let dx = -88; dx <= 88; dx += 22) {
+      g.beginPath(); g.moveTo(hx + dx * 0.45, top - 52); g.quadraticCurveTo(hx + dx, top - 10, hx + dx * 1.05, top + 16); g.stroke();
+    }
+    g.strokeStyle = INK; g.lineWidth = 9.5; g.fillStyle = shadeOf(c, 0.92);
+    g.beginPath(); g.roundRect(hx - rxTop * 1.04, top + 8, rxTop * 2.08, 34, 14); g.fill(); g.stroke();
+    g.lineWidth = 4; g.strokeStyle = 'rgba(32,29,43,0.4)';
+    for (let dx = -110; dx <= 110; dx += 20) { g.beginPath(); g.moveTo(hx + dx, top + 10); g.lineTo(hx + dx, top + 40); g.stroke(); }
+  } else if (L.hat === 'bowler') {
+    g.fillStyle = gradHat(c, hx - rxTop * 1.25, hx + rxTop * 1.25);
+    g.beginPath(); g.ellipse(hx, top + 30, rxTop * 1.22, 22, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.beginPath(); g.ellipse(hx, top + 24, rxTop * 0.88, 92, 0, Math.PI, 0); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = L.band || '#1A1722';
+    g.fillRect(hx - rxTop * 0.86, top + 2, rxTop * 1.72, 18); g.strokeRect(hx - rxTop * 0.86, top + 2, rxTop * 1.72, 18);
+    g.fillStyle = 'rgba(255,255,255,0.22)'; g.beginPath(); g.ellipse(hx - 36, top - 28, 22, 10, -0.4, 0, Math.PI * 2); g.fill();
+  } else if (L.hat === 'visor') {
+    g.fillStyle = gradHat('#2C2836', hx - rxTop, hx + rxTop);
+    g.beginPath(); g.ellipse(hx, top + 30, rxTop * 0.98, 52, 0, Math.PI, 0); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = 'rgba(46, 178, 94, 0.84)'; g.lineWidth = 7;
+    g.beginPath(); g.moveTo(hx - rxTop * 1.05, top + 24); g.quadraticCurveTo(hx, top + 72, hx + rxTop * 1.05, top + 24); g.quadraticCurveTo(hx, top + 10, hx - rxTop * 1.05, top + 24); g.fill(); g.stroke();
   } else if (L.hat === 'cowboy') {
     g.fillStyle = gradHat(c, hx - rxTop * 1.3, hx + rxTop * 1.3);
     g.beginPath(); g.ellipse(hx, top + 34, rxTop * 1.48, 20, -0.02, 0, Math.PI * 2); g.fill(); g.stroke();

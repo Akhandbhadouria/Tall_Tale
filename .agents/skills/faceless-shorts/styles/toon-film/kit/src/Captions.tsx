@@ -11,13 +11,13 @@ import { CaptionStyle, Word } from './types';
 export const DEFAULT_CAPTIONS: CaptionStyle = {
   words: 1,
   minHold: 0.65,
-  y: 0.704,
+  y: 0.84,
   lead: 0.13,
   font: 'CapSans',
   weight: 900,
   size: 74,
   color: '#FCFCFA',
-  stroke: 6,
+  stroke: 10,
   strokeColor: '#080606',
   shadow: '0px 4px 8px rgba(0,0,0,0.55)',
 };

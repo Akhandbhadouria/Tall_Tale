@@ -30,9 +30,13 @@ Then run Steps 2–7 end to end without stopping.
 ## Step 2 — Treatment and script
 1. Scaffold the project: `.venv/bin/python world3d-pipeline/tools/new_world3d.py <slug> --title "<Title>" --topic "<topic>"`.
 2. Follow `.agents/skills/world3d/SKILL.md` §1:
-   - Turn the topic into an underdog story with one teachable idea. Read the Lemo-Opuscar library
-     (`bash tools/get_lemo_opuscar.sh` once) and fill in `TREATMENT.md`.
-   - Write `script.json`: narrator only, 9–12 lines of 10–16 words, 2–3 explainer lines with real numbers.
+   - Turn the topic into a story built from **Stakes** (a character to root for, something at risk, urgency),
+     **the Big question** (enough context that a question pops up), **the Head fake** (lead them to expect A,
+     snap to B) and **the Re-hook** (open the next loop as soon as the last one closes). Read the Lemo-Opuscar
+     library (`bash tools/get_lemo_opuscar.sh` once) and fill in `TREATMENT.md`.
+   - Write `script.json`: narrator only, 9–12 lines of 10–16 words. The script is story-driven, not
+     explanation-driven: add 1–3 explaining lines only when the payoff needs a piece of logic, and draw them with
+     the Tablet Sketch Explainer (`"style": "tablet"`).
    - Write `sfx.json`, including `silence` cues before the turn and before the stamp.
    - Also read `channel/voice.md` and `.agents/skills/yt-script/SKILL.md`.
 
@@ -106,7 +110,7 @@ Read before writing `script.json`:
 - If Boss & Assistant: `series/boss-and-assistant/SERIES_BIBLE.md` & `series/boss-and-assistant/episodes.json`
 
 Script rules:
-- Use **Stakes -> Escalation -> Surprise -> Payoff** + strong hook in first 3 seconds.
+- Use **Stakes -> Big question -> Head fake -> Re-hook** (open the next loop as soon as one closes) + a strong hook in the first 3 seconds. Story first; explain only when the logic is needed.
 - **Narrator-only English (default):** every line `"speaker": "narrator"`, no `"lines_hi"` unless requested.
 - Keep brisk storytime pacing (`speed: 1.14`, narrator `1.26`, `gap: 0.10`, `lead: 0.12`, `outro: 0.60`, pauses ≤ 0.3s, short 10–16 word lines).
 

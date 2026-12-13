@@ -10,6 +10,11 @@ track, any format ffmpeg reads). The music ducks under the voice.
 Sound rules (STYLE.md): every effect is soft and rounded, nothing above ~5 kHz, no ticks / hats / glitches / beeps.
 Cue types: whoosh slide pop plop gulp boing bubbles sizzle sparkle thud slam tock zip alarm ding chirp chug stamp inhale
 heartbeat hum groan crack rewind shutter wind  (+ gain, dur)
+"es" (earshot, github.com/Leonxlnx/earshot, MIT): any cue may instead carry "es": "<the sound in words>" and/or
+"sound": "<earshot id>" (e.g. break/crate, gate/metal, shot/heavy, waves/rocks), with optional dur, seed, level
+(peak dB, default -11), len (cut to len s with a fade) and loop:false. Each is rendered once by earshot (a real
+recorded-and-rebuilt take, no AI audio) into audio/sfx/ and cached; the binary is $EARSHOT or the nearest
+.venv-earshot/bin/earshot above the project. Without earshot installed those cues are skipped with a note.
 "silence" (+ dur) is not a sound: the music drops out for dur s (Lemo-Opuscar's near-silence before a turn; voice and
 effects stay), fading out/in over 0.12 s.
 """
@@ -195,6 +200,36 @@ def music_tension():
     x = lp(x, 2200); fade = np.ones(N); fo = int(1.5 * SR); fade[-fo:] = np.linspace(1, 0, fo); fi = int(0.8 * SR); fade[:fi] *= np.linspace(0, 1, fi)
     return x / (np.abs(x).max() + 1e-9) * fade
 
+def earshot_bin():
+    if os.environ.get('EARSHOT'): return os.environ['EARSHOT']
+    for d in [P.resolve(), *P.resolve().parents]:
+        b = d / '.venv-earshot/bin/earshot'
+        if b.exists(): return str(b)
+    return None
+
+def earshot_take(c):
+    """render (once) and load an earshot cue: {"es": words, "sound": id, "dur", "seed", "loop"}"""
+    import hashlib, re
+    key = json.dumps({k: c.get(k) for k in ('es', 'sound', 'dur', 'seed', 'loop')}, sort_keys=True)
+    name = re.sub(r'[^a-z0-9]+', '_', (c.get('sound') or c.get('es') or 'fx').lower())[:40] + '_' + hashlib.md5(key.encode()).hexdigest()[:6]
+    f = P / 'audio/sfx' / (name + '.wav')
+    if not f.exists():
+        b = earshot_bin()
+        if not b: print('earshot not installed (bash tools/setup_earshot.sh), skipped:', c.get('sound') or c.get('es')); return None
+        f.parent.mkdir(parents=True, exist_ok=True)
+        cmd = [b, 'make', c.get('es') or c['sound'].replace('/', ' '), '-o', str(f)]
+        if c.get('sound'): cmd += ['--sound', c['sound']]
+        if c.get('dur'): cmd += ['--dur', str(c['dur'])]
+        if c.get('seed') is not None: cmd += ['--seed', str(c['seed'])]
+        if c.get('loop') is False: cmd += ['--no-loop']
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        if r.returncode or not f.exists(): print('earshot failed:', ' '.join(cmd[1:]), r.stderr.strip()[:200]); return None
+        print('earshot:', r.stdout.strip().splitlines()[0][:150])
+    a = load_audio(f)
+    if c.get('len'):
+        n = int(c['len'] * SR); a = a[:n].copy(); fl = min(len(a), int(0.08 * SR)); a[-fl:] *= np.linspace(1, 0, fl)[:, None]
+    return a
+
 def load_audio(f):
     out = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(f), '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-'], capture_output=True, check=True).stdout
     a = np.frombuffer(out, dtype=np.float32).reshape(-1, 2).astype(np.float64); return a
@@ -226,7 +261,14 @@ if mus and mus != 'none':
     mix += m
 # effects
 for c in cj['cues']:
-    if c['type'] == 'silence': continue
+    if c.get('type') == 'silence': continue
+    if c.get('es') or c.get('sound'):                                            # an earshot take: real, stereo, full band
+        a = earshot_take(c)
+        if a is None: continue
+        a = a * db(c.get('level', -11)) * c.get('gain', 1.0) / (np.abs(a).max() + 1e-9)
+        i = int(c['t'] * SR); n = min(len(a), N - i); pan = c.get('pan', 0.0)
+        if n > 0 and i >= 0: mix[i:i + n, 0] += a[:n, 0] * (1 - max(0, pan)); mix[i:i + n, 1] += a[:n, 1] * (1 + min(0, pan))
+        continue
     fn = FX.get(c['type'])
     if not fn: print('unknown cue type, skipped:', c['type']); continue
     x = fn(**({'d': c['dur']} if c.get('dur') else {}))

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Cinema 2.5D — Story Film</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #000; overflow: hidden; width: 100%; height: 100%; }
+  canvas { display: block; width: 100vw; height: 100vh; object-fit: contain; }
+</style>
+</head>
+<body>
+<canvas id="c" width="720" height="1280"></canvas>
+<script src="rigs.js"></script>
+<script src="vfx.js"></script>
+<script>
+/**
+ * Cinema 2.5D Starter Film (720x1280 @ 30fps)
+ * Reference implementation: ../../cinema25d-pipeline/film_full.html
+ *
+ * Replace PLATE_COUNT and direct each story beat inside renderAtTime(sec)
+ * using:
+ *   - drawPlate(plateImg, cam) for smooth multi-layer 2.5D camera motion
+ *   - rigs.js character & vehicle rigs with script-synced expressions/actions
+ *   - vfx.js dust motes, sparks, smoke, explosions, light shafts, and vignettes
+ *   - drawWordCaption(sec) for lower-third one-word narration captions
+ */
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const W = 720, H = 1280;
+
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, u) => a + (b - a) * u;
+const ease = (u) => { const x = clamp(u); return x * x * (3 - 2 * x); };
+const smooth = (a, b, t) => ease((t - a) / (b - a));
+
+// Configure how many painted clean plates live in assets/plate_1.jpg..plate_N.jpg
+const PLATE_COUNT = 1;
+const plates = {};
+let words = [];
+
+function drawPlate(img, { zoom = 1.04, panX = 0, panY = 0, rot = 0 } = {}) {
+  ctx.save();
+  ctx.translate(W * 0.5 + panX, H * 0.5 + panY);
+  if (rot) ctx.rotate(rot);
+  ctx.scale(zoom, zoom);
+  if (img && img.complete && img.naturalWidth > 0) {
+    ctx.drawImage(img, -W * 0.5, -H * 0.5, W, H);
+  } else {
+    const g = ctx.createLinearGradient(0, -H * 0.5, 0, H * 0.5);
+    g.addColorStop(0, '#2a1d14');
+    g.addColorStop(1, '#120c08');
+    ctx.fillStyle = g;
+    ctx.fillRect(-W * 0.5, -H * 0.5, W, H);
+  }
+  ctx.restore();
+}
+
+function drawWordCaption(sec) {
+  if (!words.length) return;
+  let active = null;
+  for (let i = 0; i < words.length; i++) {
+    if (sec >= words[i].s && sec <= words[i].e) { active = words[i]; break; }
+  }
+  if (!active) return;
+  const text = (active.w || '').toUpperCase();
+  if (!text) return;
+  ctx.save();
+  ctx.font = '900 58px "Inter", "Arial Black", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 12;
+  ctx.strokeStyle = '#000000';
+  ctx.strokeText(text, W * 0.5, H * 0.84);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, W * 0.5, H * 0.84);
+  ctx.restore();
+}
+
+window.renderAtTime = function renderAtTime(sec) {
+  ctx.clearRect(0, 0, W, H);
+  const u = clamp(sec / 10);
+  drawPlate(plates[1], {
+    zoom: lerp(1.02, 1.12, ease(u)),
+    panX: lerp(-18, 18, ease(u)),
+    panY: lerp(10, -8, ease(u)),
+  });
+
+  // Replace with your script-synced rigs.js character choreography & vfx.js layers!
+  if (typeof drawDustMotes === 'function') {
+    drawDustMotes(ctx, W, H, sec, 24, 'rgba(255,230,170,0.45)');
+  }
+  if (typeof drawCinemaVignette === 'function') {
+    drawCinemaVignette(ctx, W, H, 0.34);
+  }
+  drawWordCaption(sec);
+};
+
+async function init() {
+  const loads = [];
+  for (let i = 1; i <= PLATE_COUNT; i++) {
+    loads.push(new Promise((res) => {
+      const img = new Image();
+      img.onload = () => { plates[i] = img; res(); };
+      img.onerror = () => res();
+      img.src = `assets/plate_${i}.jpg`;
+    }));
+  }
+  try {
+    const r = await fetch('data/words.json');
+    if (r.ok) words = await r.json();
+  } catch {}
+  await Promise.all(loads);
+  window.__CINEMA_READY__ = true;
+  window.renderAtTime(0);
+}
+
+init();
+</script>
+</body>
+</html>

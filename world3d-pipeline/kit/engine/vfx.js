@@ -94,3 +94,60 @@ export class Sparks {
     this.points.geometry.setDrawRange(0, k); this.points.geometry.attributes.position.needsUpdate = true; this.points.geometry.attributes.color.needsUpdate = true;
   }
 }
+
+// Debris: solid, outlined chunks (bricks, planks, stones) thrown ballistically, bouncing once and settling on the
+// ground. A pure function of time like the rest. burst(t, p, {n, kind: brick|plank|stone, dir, speed, up, ground})
+import { inkify } from './toon.js';
+const DEB = { brick: { geo: () => new THREE.BoxGeometry(0.2, 0.065, 0.095), cols: [0x9b4a2c, 0xb35b3a, 0x8e3a22, 0xc4633a, 0xd4b48c] },
+  plank: { geo: () => new THREE.BoxGeometry(0.42, 0.025, 0.1), cols: [0xa07a50, 0x8a6440, 0xb88e5e] },
+  stone: { geo: () => new THREE.DodecahedronGeometry(0.045, 0), cols: [0xd3bc96, 0xc2a880, 0xb89c74, 0xe0cca8] } };
+export class Debris {
+  constructor(scene, max = 90) {
+    this.events = []; this.sets = {}; this.max = max; this.scene = scene;
+    for (const k in DEB) {
+      const m = new THREE.InstancedMesh(DEB[k].geo(), new THREE.MeshStandardMaterial({ roughness: 0.85 }), max);
+      m.castShadow = true; m.frustumCulled = false; for (let i = 0; i < max; i++) { m.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0)); m.setColorAt(i, new THREE.Color(DEB[k].cols[i % DEB[k].cols.length])); }
+      const G = new THREE.Group(); G.add(m); scene.add(G); inkify(G, { toon: true, px: 5, near: 10, instanced: true, minR: 0 });
+      G.traverse((o) => { o.frustumCulled = false; }); this.sets[k] = m;
+    }
+  }
+  burst(t, p, o = {}) { this.events.push({ t, p: p.clone(), n: o.n ?? 18, kind: o.kind ?? 'brick', dir: o.dir ? new THREE.Vector3(...o.dir).normalize() : null, speed: o.speed ?? 3.2, up: o.up ?? 3.5, g0: o.ground ?? p.y, seed: this.events.length * 53 + 11 }); }
+  update(t) {
+    const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e3 = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3();
+    const used = {}; for (const k in this.sets) used[k] = 0;
+    for (const e of this.events) {
+      const age = t - e.t; if (age < 0) continue; const R = rng(e.seed), m = this.sets[e.kind];
+      for (let i = 0; i < e.n && used[e.kind] < this.max; i++) {
+        const a = R() * Math.PI * 2, sp = e.speed * (0.4 + R() * 0.8);
+        let vx = Math.cos(a) * sp * 0.6, vz = Math.sin(a) * sp * 0.6; if (e.dir) { vx += e.dir.x * sp; vz += e.dir.z * sp; }
+        const vy = e.up * (0.5 + R() * 0.7), spin = [(R() - 0.5) * 16, (R() - 0.5) * 16, (R() - 0.5) * 16], s0 = 0.7 + R() * 0.6, y0 = e.p.y + R() * 0.4;
+        // flight until it lands (y = ground), one damped bounce, then rest
+        const tl = (vy + Math.sqrt(vy * vy + 2 * 9.8 * Math.max(0, y0 - e.g0))) / 9.8; let x, y, z, rt;
+        if (age < tl) { x = vx * age; z = vz * age; y = y0 + vy * age - 4.9 * age * age; rt = age; }
+        else { const b = age - tl, vb = vy * 0.3, tb = 2 * vb / 9.8, bb = Math.min(b, tb), slide = 1 - Math.exp(-3 * b);
+          x = vx * tl + vx * 0.25 * slide; z = vz * tl + vz * 0.25 * slide; y = e.g0 + Math.max(0, vb * bb - 4.9 * bb * bb); rt = tl + Math.min(b, 0.6) * 0.5; }
+        P.set(e.p.x + x, y + 0.03, e.p.z + z); e3.set(spin[0] * rt, spin[1] * rt, spin[2] * rt); if (age > tl + 0.6) e3.x = e3.z = 0;
+        S.setScalar(s0); m.setMatrixAt(used[e.kind]++, M.compose(P, q.setFromEuler(e3), S));
+      }
+    }
+    for (const k in this.sets) { const m = this.sets[k]; for (let i = used[k]; i < this.max; i++) m.setMatrixAt(i, M.makeScale(0, 0, 0)); m.instanceMatrix.needsUpdate = true; }
+  }
+}
+
+// Cartoon impact burst ("pop"): a jagged white star with an ink rim and radiating speed lines, a camera-facing
+// billboard that punches in (0.08 s) and fades (0.35 s). pop(t, p, {size, color})
+export class Pops {
+  constructor(scene) {
+    const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), R = rng(77);
+    g.translate(128, 128); g.lineCap = 'round';
+    g.strokeStyle = '#1c1c34'; g.lineWidth = 7; for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + R() * 0.2, r0 = 70 + R() * 10, r1 = 112 + R() * 12; g.beginPath(); g.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); g.lineTo(Math.cos(a) * r1, Math.sin(a) * r1); g.stroke(); }
+    g.beginPath(); for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2, r = i % 2 ? 34 : 62 + R() * 8; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath();
+    g.fillStyle = '#fff6dc'; g.fill(); g.lineWidth = 6; g.stroke();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; this.tex = t; this.events = []; this.scene = scene; this.pool = [];
+  }
+  pop(t, p, o = {}) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.tex, transparent: true, depthTest: false, toneMapped: false })); s.renderOrder = 9; s.visible = false; this.scene.add(s); this.events.push({ t, p: p.clone(), size: o.size ?? 1.1, s }); }
+  update(t) {
+    for (const e of this.events) { const a = t - e.t, on = a >= 0 && a < 0.45; e.s.visible = on; if (!on) continue;
+      const k = Math.min(1, a / 0.08), f = 1 - Math.max(0, (a - 0.12) / 0.33); e.s.position.copy(e.p); e.s.scale.setScalar(e.size * (0.4 + 0.75 * k + 0.15 * (1 - f))); e.s.material.opacity = f; e.s.material.rotation = a * 0.6; }
+  }
+}

@@ -74,6 +74,7 @@ export const FilmPlayer: React.FC<FilmProps> = ({ film: id, quality, scale, capt
       <canvas ref={canvas} width={width} height={height} style={{ width, height }} />
       <SpeedLines bursts={film.bursts ?? []} />
       {captions ? <Captions words={film.words} style={film.captions} /> : null}
+      {film.id === "Main" && frame >= Math.ceil(80.06 * fps) && <AbsoluteFill style={{backgroundColor:"black"}} />}
       {audio && film.voice ? <Audio src={staticFile(film.voice)} /> : null}
     </AbsoluteFill>
   );

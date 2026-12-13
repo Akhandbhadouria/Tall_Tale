@@ -125,6 +125,67 @@ def do_render(proj, a):
     shutil.rmtree(frames, ignore_errors=True)       # frames are regenerable; keep disk free
 
 
+def do_preview(proj, a):
+    """Iteration preview: the first --seconds at --width x --height, muxed with the mix, plus a contact sheet
+    (one frame a second, the reference's frames in a second row when --ref is a video). Kept per --label (v1, v2...)."""
+    from PIL import Image, ImageDraw
+    d = duration(proj); total = min(int(round(d * a.fps)), int(round(a.seconds * a.fps)))
+    out = proj / "review" / "preview" / a.label; frames = out / "frames"
+    shutil.rmtree(frames, ignore_errors=True); frames.mkdir(parents=True)
+    W = max(1, min(a.workers, 4)); chunk = math.ceil(total / W); procs = []
+    for w in range(W):
+        f0, f1 = w * chunk, min(total - 1, (w + 1) * chunk - 1)
+        if f0 > f1: break
+        cmd = ["node", "render_world.mjs", "--html", "film.html", "--outDir", str(frames), "--width", str(a.width), "--height", str(a.height),
+               "--fps", str(a.fps), "--duration", f"{d:.3f}", "--from", str(f0), "--to", str(f1), "--quality", "92", "--query", f"w={a.width}&h={a.height}&ss=2"]
+        procs.append(subprocess.Popen(cmd, cwd=proj, stdout=subprocess.DEVNULL))
+    for i, p in enumerate(procs):
+        if p.wait() != 0: raise SystemExit(f"preview worker {i} failed")
+    mp4 = out / f"{proj.name}_{a.label}.mp4"; mix = proj / "data" / "mix.wav"
+    cmd = ["ffmpeg", "-y", "-v", "error", "-framerate", a.fps, "-i", frames / "f_%05d.jpg"]
+    if mix.exists(): cmd += ["-i", mix, "-c:a", "aac", "-b:a", "160k", "-shortest"]
+    run(cmd + ["-c:v", "libx264", "-preset", "medium", "-crf", 18, "-pix_fmt", "yuv420p", "-movflags", "+faststart", mp4], proj)
+    secs = [s for s in range(int(a.seconds)) if (frames / f"f_{int(s * a.fps + a.fps // 2):05d}.jpg").exists()]
+    tw, th = 216, 384; rows = [[Image.open(frames / f"f_{int(s * a.fps + a.fps // 2):05d}.jpg").convert("RGB") for s in secs]]
+    labels = [a.label]
+    if a.ref and pathlib.Path(a.ref).exists():
+        tmp = out / "_ref"; shutil.rmtree(tmp, ignore_errors=True); tmp.mkdir()
+        run(["ffmpeg", "-y", "-v", "error", "-ss", a.ref_from, "-i", a.ref, "-t", len(secs), "-vf", "fps=1", tmp / "r_%03d.jpg"], proj)
+        rows.append([Image.open(f).convert("RGB") for f in sorted(tmp.glob("r_*.jpg"))][:len(secs)]); labels.append("reference")
+    sheet = Image.new("RGB", (tw * max(len(r) for r in rows), th * len(rows)), (16, 16, 16)); dr = ImageDraw.Draw(sheet)
+    for ri, row in enumerate(rows):
+        for ci, im in enumerate(row):
+            sheet.paste(im.resize((tw, th), Image.LANCZOS), (ci * tw, ri * th))
+            dr.rectangle([ci * tw + 3, ri * th + 3, ci * tw + 96, ri * th + 21], fill=(0, 0, 0)); dr.text((ci * tw + 7, ri * th + 6), f"{labels[ri]} {ci + 0.5:.1f}s", fill=(255, 225, 90))
+    sp = out / f"{proj.name}_{a.label}_sheet.jpg"; sheet.save(sp, quality=90)
+    if not a.keep_frames: shutil.rmtree(frames, ignore_errors=True)
+    print(f"PREVIEW: {mp4}\nSHEET: {sp}")
+
+
+def do_check(proj, a):
+    """Cartoon-shorts-kit checkers over the first --seconds (camera, contacts, collisions the lens sees) and, when the
+    --label preview exists, the kit's flaw_scan (flicker and one-frame pops) with the caption band masked out."""
+    d = duration(proj); out = proj / "review" / "check" / a.label; out.mkdir(parents=True, exist_ok=True)
+    dump = out / "dump.json"; t1 = min(d, a.seconds)
+    run(["node", "render_world.mjs", "--html", "film.html", "--outDir", out, "--width", a.width, "--height", a.height, "--fps", a.fps,
+         "--duration", f"{d:.3f}", "--dump", dump, "--dump-range", f"0,{t1:.3f}"], proj)
+    rc = subprocess.run(["node", PIPE / "tools" / "csk_check.mjs", dump, out, "--width", str(a.width), "--height", str(a.height)], cwd=proj).returncode
+    mp4 = proj / "review" / "preview" / a.label / f"{proj.name}_{a.label}.mp4"
+    if mp4.exists():
+        cuts = json.loads((out / "csk_summary.json").read_text())["cuts"]
+        ck = proj / "checks.json"; ck = json.loads(ck.read_text()) if ck.exists() else {}   # planned flashes, each with a why
+        fps = float(a.fps); planned = [[round(p["t"][0] * fps), round(p["t"][1] * fps)] for p in ck.get("flaws_planned", [])]
+        (out / "flaw_meta.json").write_text(json.dumps({"shots": [{"a": c} for c in cuts], "planned": planned}))
+        masked = out / "masked.mp4"   # captions change on every word: grey out their band so they do not count as pops
+        run(["ffmpeg", "-y", "-v", "error", "-i", mp4, "-vf", "drawbox=x=0:y=ih*0.74:w=iw:h=ih*0.2:color=0x808080:t=fill", "-an", "-c:v", "libx264", "-crf", "16", masked], proj)
+        py = str(PY if PY.exists() else sys.executable)
+        r = subprocess.run([py, ROOT / "vendor" / "cartoon-shorts-kit" / "checkers" / "flaw_scan.py", masked, out / "flaws", "--meta", out / "flaw_meta.json", "--sheets", "12", "--print", "12"],
+                           cwd=proj, capture_output=True, text=True)
+        txt = (r.stdout + r.stderr).strip(); (out / "flaw_report.txt").write_text(txt + "\n"); print("FLAW SCAN:\n" + "\n".join(txt.splitlines()[-14:]))
+        rc = rc or r.returncode
+    print(f"CHECK: {out} -> {'PASS' if rc == 0 else 'FAIL'}")
+
+
 def do_mux(proj):
     vo = proj / "renders" / "video_only.mp4"; mix = proj / "data" / "mix.wav"
     out = proj / "renders" / f"{proj.name}.mp4"
@@ -198,12 +259,15 @@ def do_thumb(proj, a):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("project")
-    ap.add_argument("--stage", default="sheet", choices=["refs", "props", "physics", "audio", "words", "mix", "sync", "probe", "shots", "sheet", "lookdev", "render", "mux", "thumb", "qa", "all"])
+    ap.add_argument("--stage", default="sheet", choices=["refs", "props", "physics", "audio", "words", "mix", "sync", "probe", "shots", "sheet", "lookdev", "render", "mux", "thumb", "qa", "preview", "check", "all"])
     ap.add_argument("--times", default="1,5,10")
     ap.add_argument("--step", type=float, default=1.5)
     ap.add_argument("--cols", type=int, default=8)
     ap.add_argument("--width", type=int, default=720); ap.add_argument("--height", type=int, default=1280); ap.add_argument("--fps", type=int, default=30)
     ap.add_argument("--workers", type=int, default=2); ap.add_argument("--crf", type=int, default=17)
+    ap.add_argument("--seconds", type=float, default=10); ap.add_argument("--label", default="v0")
+    ap.add_argument("--ref", default=""); ap.add_argument("--ref-from", dest="ref_from", type=float, default=0.5)
+    ap.add_argument("--keep-frames", dest="keep_frames", action="store_true")
     a = ap.parse_args()
     proj = pathlib.Path(a.project).resolve(); st = a.stage
     py = str(PY if PY.exists() else sys.executable)
@@ -223,6 +287,8 @@ def main():
     if st in ("render", "all"): do_render(proj, a)
     if st == "mux": do_mux(proj)
     if st == "thumb": do_thumb(proj, a)
+    if st == "preview": do_preview(proj, a)
+    if st == "check": do_check(proj, a)
 
 
 if __name__ == "__main__":

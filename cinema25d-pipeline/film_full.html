@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Cinema25D — Full 80.28s Voiceover-Synchronized Film</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; background: #000; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+</style>
+</head>
+<body>
+<canvas id="stage" width="1080" height="1920"></canvas>
+<script src="rigs.js"></script>
+<script src="vfx.js"></script>
+<script>
+(() => {
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  const W = 1080, H = 1920;
+
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, u) => a + (b - a) * u;
+  const smoothstep = (a, b, x) => {
+    const u = clamp((x - a) / (b - a));
+    return u * u * (3 - 2 * u);
+  };
+  const easeInOut = (u) => {
+    const t = clamp(u);
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  };
+  const kick = (s) => (s >= 0 ? Math.exp(-s * 11) * Math.sin(s * 52) : 0);
+  const blinkAt = (t, times) => {
+    for (const bt of times) {
+      const d = Math.abs(t - bt);
+      if (d < 0.085) return 1 - d / 0.085;
+    }
+    return 0;
+  };
+  // Natural syllable-paced lip-sync envelope inside a speaking interval [a, b]
+  const talkEnv = (t, a, b, freq = 15.5) => {
+    if (t < a || t > b) return 0;
+    const edge = Math.min(smoothstep(a, a + 0.08, t), 1 - smoothstep(b - 0.08, b, t));
+    const syl = 0.5 + 0.5 * Math.sin(t * freq) * Math.cos(t * freq * 0.43);
+    return edge * (0.25 + 0.75 * syl);
+  };
+
+  // Load all 8 clean diorama plates
+  const plateUrls = [
+    'assets/plate_1.jpg', 'assets/plate_2.jpg', 'assets/plate_3.jpg', 'assets/plate_4.jpg',
+    'assets/plate_5.jpg', 'assets/plate_6.jpg', 'assets/plate_7.jpg', 'assets/plate_8.jpg',
+  ];
+  const plates = [];
+  let loaded = 0;
+  plateUrls.forEach((url, i) => {
+    const img = new Image();
+    img.onload = () => {
+      plates[i] = img;
+      loaded++;
+      if (loaded === plateUrls.length) {
+        window.__CINEMA_READY__ = true;
+        renderAtTime(0);
+      }
+    };
+    img.src = url;
+  });
+
+  // Safe clamped 2.5D virtual camera (never exposes black borders)
+  function applyCamera(cam, parallax = 1.0) {
+    const z = Math.max(1.01, 1 + (cam.zoom - 1) * parallax);
+    const halfW = W / (2 * z);
+    const halfH = H / (2 * z);
+    const fx = clamp(cam.focusX + (cam.panX || 0) * parallax, halfW, W - halfW);
+    const fy = clamp(cam.focusY + (cam.panY || 0) * parallax, halfH, H - halfH);
+    ctx.translate(W * 0.5, H * 0.5);
+    ctx.rotate((cam.roll || 0) * parallax);
+    ctx.scale(z, z);
+    ctx.translate(-fx, -fy);
+  }
+
+  // ==========================================================================
+  // BEAT 1 (0.00 - 6.00s): "James fired a shotgun at the walls of a gold mine,
+  //                         sending golden particles flying everywhere."
+  // ==========================================================================
+  function beat1_shotgun(t) {
+    const lt = t;
+    const shotAge = lt - 1.55;
+    const rec = kick(shotAge);
+    const zoom = lerp(1.04, 1.32, smoothstep(0.0, 2.2, lt)) - 0.10 * smoothstep(2.8, 5.8, lt) + Math.max(0, rec) * 0.04;
+    const focusX = lerp(W * 0.40, W * 0.52, smoothstep(0.0, 1.5, lt)) + lerp(0, W * 0.16, smoothstep(1.55, 4.5, lt));
+    const focusY = lerp(H * 0.58, H * 0.51, smoothstep(0.0, 2.4, lt));
+    const cam = { zoom, focusX, focusY, panX: rec * 28 + Math.sin(lt * 2) * 4, panY: Math.abs(rec) * 20, roll: rec * 0.018 };
+
+    ctx.save(); applyCamera(cam, 1.0);
+    ctx.drawImage(plates[0], 0, 0, W, H);
+    drawSunbeam(ctx, W, H, t);
+    drawLanternGlow(ctx, W * 0.11, H * 0.42, 165, t, 0.5, 0.55);
+    drawDustMotes(ctx, { x: W * 0.14, y: H * 0.18, w: W * 0.55, h: H * 0.55 }, 42, t, 101);
+    ctx.restore();
+
+    ctx.save(); applyCamera(cam, 1.05);
+    let expr = 'determined';
+    if (lt > 0.9 && lt < 1.85) expr = 'squint';
+    else if (lt >= 3.2) expr = 'smirk';
+    const aimRaise = smoothstep(0.2, 1.1, lt);
+    const recoilX = -Math.max(0, rec) * 32;
+    drawMinerJames(ctx, {
+      x: W * 0.335, y: H * 0.745, scale: 1.32,
+      lean: 0.08 * aimRaise - rec * 0.30, recoilX, dipY: Math.max(0, rec) * 16 + Math.sin(lt * 2.8) * 3,
+      headTilt: -0.05 + rec * 0.12, expression: expr, blink: blinkAt(lt, [0.55, 2.75, 4.9]),
+      mode: 'shotgun', gunAngle: lerp(-0.14, -0.22, aimRaise) - rec * 0.24, headlampBeam: -0.18 - rec * 0.15,
+    });
+    drawShotgunBlast(ctx, W * 0.655 + recoilX, H * 0.505, W * 0.86, H * 0.50, shotAge);
+    ctx.restore();
+    drawVignette(ctx, W, H, 0.32);
+  }
+
+  // ==========================================================================
+  // BEAT 2 (6.00 - 8.05s): Buddy: "Wait... we're shooting gold into a gold mine?"
+  // ==========================================================================
+  function beat2_buddyWait(t) {
+    const lt = t - 6.00;
+    const zoom = lerp(1.32, 1.16, smoothstep(0.0, 0.7, lt)) + lerp(0, 0.22, smoothstep(0.8, 2.0, lt));
+    const focusX = lerp(W * 0.68, W * 0.43, smoothstep(0.0, 0.9, lt));
+    const focusY = lerp(H * 0.48, H * 0.49, smoothstep(0.0, 1.5, lt));
+    const cam = { zoom, focusX, focusY, panX: Math.sin(lt * 1.8) * 3, panY: 0, roll: 0 };
+
+    ctx.save(); applyCamera(cam, 1.0);
+    ctx.drawImage(plates[1], 0, 0, W, H);
+    drawLanternGlow(ctx, W * 0.69, H * 0.27, 220, t, 1.4, 0.62);
+    drawKettleSteam(ctx, W * 0.165, H * 0.635, t);
+    drawGoldShimmers(ctx, [[W * 0.74, H * 0.52, 0.2], [W * 0.89, H * 0.41, 1.6], [W * 0.85, H * 0.57, 2.9]], t);
+    ctx.restore();
+
+    ctx.save(); applyCamera(cam, 1.05);
+    const shrug = smoothstep(0.35, 0.85, lt);
+    drawBuddy(ctx, {
+      x: W * 0.41, y: H * 0.685, scale: 1.28,
+      breath: Math.sin(lt * 2.5), headTilt: 0.04 - shrug * 0.10,
+      eyeShiftX: lerp(0.7, -0.3, smoothstep(0.2, 1.2, lt)),
+      browRaise: 0.2 + shrug * 0.75, blink: blinkAt(lt, [0.45, 1.65]),
+      shrug, chinTap: 0, talk: talkEnv(t, 6.14, 7.96, 16.5),
+    });
+    ctx.restore();
+    drawVignette(ctx, W, H, 0.34);
+  }
+
+  // ==========================================================================
+  // BEAT 3 (8.05 - 10.22s): "It's an old mining scam called salting."
+  // ==========================================================================
+  function beat3_salting(t) {
+    const lt = t - 8.05;
+    const cam = {
+      zoom: lerp(1.38, 1.22, smoothstep(0.0, 2.1, lt)),
+      focusX: lerp(W * 0.44, W * 0.56, smoothstep(0.0, 2.1, lt)),
+      focusY: H * 0.52, panX: 0, panY: Math.sin(lt * 2) * 3, roll: 0,
+    };
+    ctx.save(); applyCamera(cam, 1.0);
+    ctx.drawImage(plates[0], 0, 0, W, H);
+    drawSunbeam(ctx, W, H, t);
+    drawLanternGlow(ctx, W * 0.11, H * 0.42, 165, t, 0.5, 0.55);
+    drawDustMotes(ctx, { x: W * 0.14, y: H * 0.18, w: W * 0.55, h: H * 0.55 }, 42, t, 101);
+    ctx.restore();
+
+    ctx.save(); applyCamera(cam, 1.05);
+    drawMinerJames(ctx, {
+      x: W * 0.35, y: H * 0.745, scale: 1.32,
+      lean: 0.05 + Math.sin(lt * 2.4) * 0.04, dipY: Math.sin(lt * 2.8) * 3,
+      headTilt: 0.04 * Math.sin(lt * 2), expression: 'smirk', blink: blinkAt(lt, [1.1]),
+      mode: 'shotgun', gunAngle: -0.05, headlampBeam: -0.10,
+    });
+    drawGoldShimmers(ctx, [[W * 0.84, H * 0.47, 0.4], [W * 0.88, H * 0.55, 1.9], [W * 0.79, H * 0.71, 3.1]], t);
+    ctx.restore();
+    drawVignette(ctx, W, H, 0.32);
+  }
+
+  // ==========================================================================
+  // BEAT 4 (10.22 - 14.48s): "He'd spent ten years digging this mine and found
+  //                           nothing but worthless rock."
+  // ==========================================================================
+  function beat4_digging(t) {
+    const lt = t - 10.22;
+    const s1 = 1.05, s2 = 2.35;
+    const thud = kick(lt - s1) + kick(lt - s2);
+    const slump = smoothstep(2.95, 3.65, lt);
+    let pickSwing = -0.75, pickSmear = 0;
+    if (lt < 0.85) pickSwing = lerp(-0.55, -1.0, easeInOut(lt / 0.85));
+    else if (lt < 1.12) { const k = (lt - 0.85) / 0.27; pickSwing = lerp(-1.0, 0.85, k * k); pickSmear = 1; }
+    else if (lt < 2.12) pickSwing = lerp(0.85, -1.0, easeInOut((lt - 1.12) / 1.0));
+    else if (lt < 2.40) { const k = (lt - 2.12) / 0.28; pickSwing = lerp(-1.0, 0.88, k * k); pickSmear = 1; }
+    else pickSwing = lerp(0.88, 0.25, smoothstep(2.40, 3.55, lt));
+
+    const cam = {
+      zoom: lerp(1.04, 1.32, smoothstep(0.0, 2.4, lt)) - lerp(0, 0.22, smoothstep(2.9, 4.2, lt)),
+      focusX: lerp(W * 0.48, W * 0.66, smoothstep(0.0, 2.2, lt)) - lerp(0, W * 0.14, smoothstep(3.0, 4.2, lt)),
+      focusY: lerp(H * 0.57, H * 0.49, smoothstep(0.0, 2.0, lt)) + pickSwing * -14,
+      panX: thud * 20, panY: thud * 24, roll: thud * 0.015,
+    };
+
+    ctx.save(); applyCamera(cam, 1.0);
+    ctx.drawImage(plates[2], 0, 0, W, H);
+    drawLanternGlow(ctx, W * 0.425, H * 0.32, 185, t, 0.3, 0.58);
+    drawLanternGlow(ctx, W * 0.20, H * 0.415, 115, t, 1.8, 0.46);
+    drawDustMotes(ctx, { x: W * 0.12, y: H * 0.22, w: W * 0.78, h: H * 0.55 }, 36, t, 303);
+    ctx.restore();
+
+    ctx.save(); applyCamera(cam, 1.05);
+    drawMinerJames(ctx, {
+      x: W * 0.68, y: H * 0.742, scale: 1.16,
+      lean: pickSwing * 0.22 * (1 - slump) + slump * 0.22,
+      dipY: Math.max(0, pickSwing) * 18 * (1 - slump) + slump * 26 + Math.sin(lt * 5.2) * slump * 5,
+      headTilt: pickSwing * 0.12 * (1 - slump) + slump * 0.16,
+      expression: slump > 0.45 ? 'tired' : 'grit', blink: blinkAt(lt, [0.7, 2.0, 3.4]),
+      sweat: (lt > 0.3 && lt < 3.8) ? ((lt * 0.9) % 1) : 0,
+      mode: 'pickaxe', pickSwing, pickSmear, headlampBeam: -0.22 + pickSwing * 0.26,
+    });
+    drawPickaxeSparks(ctx, W * 0.86, H * 0.49, lt - s1);
+    drawPickaxeSparks(ctx, W * 0.86, H * 0.49, lt - s2);
+    ctx.restore();
+    drawVignette(ctx, W, H, 0.36);
+  }
+
+  // ==========================================================================
+  // BEAT 5 (14.48 - 17.58s): "And tomorrow, a rich businessman was coming to buy it."
+  // ==========================================================================
+  function beat5_tomorrowBuyer(t) {
+    const lt = t - 14.48;
+    const u = easeInOut(clamp(lt / 3.1));
+    const cam = {
+      zoom: lerp(1.52, 1.12, u),
+      focusX: lerp(W * 0.38, W * 0.54, u),
+      focusY: lerp(H * 0.24, H * 0.55, u),
+      panX: 0, panY: 0, roll: 0,
+    };
+    ctx.save(); applyCamera(cam, 1.0);
+    ctx.drawImage(plates[5], 0, 0, W, H); // Clean canyon road plate!
+    ctx.restore();
+
+    ctx.save(); applyCamera(cam, 1.04);
+    // Distant touring car rolling down the winding canyon road toward the mine!
+    const carU = smoothstep(0.2, 3.0, lt);
+    const carX = lerp(W * 0.26, W * 0.34, carU);
+    const carY = lerp(H * 0.53, H * 0.62, carU);
+    const carSc = lerp(0.28, 0.46, carU);
+    drawTouringCar(ctx, { x: carX, y: carY, scale: carSc, wheelAngle: lt * 8.5, bounceY: Math.sin(lt * 16) * 2.5 });
+    ctx.restore();
+    drawVignette(ctx, W, H, 0.16);
+  }
+
+  // ==========================================================================
+  // BEAT 6 (17.58 - 21.25s): "So James spent his last hundred dollars on a
+  //                           handful of gold."
+  // ==========================================================================
+  function beat6_goldShop(t) {
+    const lt = t - 17.58;
+    const cam = {
+      zoom: lerp(1.06, 1.28, smoothstep(0.0, 3.4, lt)),
+      focusX: lerp(W * 0.45, W * 0.58, smoothstep(0.0, 3.4, lt)),
+      focusY: lerp(H * 0.54, H * 0.64, smoothstep(0.0, 3.4, lt)),
+      panX: Math.sin(lt * 1.5) * 3, panY: 0, roll: 0,
+    };
+    ctx.save(); applyCamera(cam, 1.0);
+    ctx.drawImage(plates[4], 0, 0, W, H); // Gold Exchange counter!
+    drawLanternGlow(ctx, W * 0.27, H * 0.26, 195, t, 0.9, 0.55);
+    drawGoldShimmers(ctx, [[W * 0.66, H * 0.74, 0.3], [W * 0.72, H * 0.76, 1.8], [W * 0.60, H * 0.75, 3.1]], t);
+    drawDustMotes(ctx, { x: W * 0.05, y: H * 0.2, w: W * 0.55, h: H * 0.45 }, 28, t, 505);
+    ctx.restore();
+
+    ctx.save(); applyCamera(cam, 1.05);
+    const walkIn = smoothstep(0.0, 1.1, lt);
+    const handProg = smoothstep(1.0, 2.1, lt);
+    drawMinerJames(ctx, {
+      x: lerp(W * 0.10, W * 0.25, walkIn), y: H * 0.90, scale: 1.32,
+      lean: 0.12 * handProg, dipY: Math.sin(lt * 3) * 3,
+      expression: lt > 2.2 ? 'smirk' : 'determined', blink: blinkAt(lt, [0.9, 2.6]),
+      mode: 'shop', handProgress: handProg, headlampGlow: 0.25,
+    });
+    ctx.restore();
+    drawVignette(ctx, W, H, 0.30);
+  }
+
+  // ==========================================================================
+  // BEAT 7 (21.25 - 25.05s): "The next morning, the rich guy arrived wearing
+  //                           a spotless white suit."
+  // FULL DRIVING -> BRAKING -> OPENING DOOR -> STEPPING OUT SEQUENCE!
+  // ==========================================================================
+  function beat7_carArrival(t) {
+    const lt = t - 21.25;
+    // Car drives in (0..1.65s) -> brakes & pitches (1.65..1.95s) -> door swings open (1.95..2.45s) -> Rich Man steps out & struts (2.35..3.8s)
+    const driveU = easeInOut(clamp(lt / 1.65));
+    const carX = lerp(W * -0.18, W * 0.33, driveU);
+    const carY = lerp(H * 0.83, H * 0.73, driveU);
+    const carScale = lerp(1.18, 0.98, driveU);
+    const brakeKick = kick(lt - 1.65);
+    const wheelAngle = driveU * 16.5;
+    const doorOpen = smoothstep(1.92, 2.42, lt);
+    const stepOutU = smoothstep(2.25, 3.75, lt);
+
+    const cam = {
+      zoom: lerp(1.12, 1.24, smoothstep(0.0, 3.6, lt)),
+      focusX: lerp(W * 0.36, W * 0.56, smoothstep(0.4, 3.6, lt)),
+      focusY: lerp(H * 0.66, H * 0.60, smoothstep(0.0, 3.6, lt)),
+      panX: brakeKick * 12, panY: 0, roll: 0,
+    };
+
+    ctx.save(); applyCamera(cam, 1.0);
+    ctx.drawImage(plates[5], 0, 0, W, H);
+    ctx.restore();
+
+    ctx.save(); applyCamera(cam, 1.05);
+    // Trailing road dust behind wheels as car drives & brakes!
+    const carPuffs = [
+      { x: W * 0.05, y: H * 0.81, t0: 0.35, r: 22, a: 0.42 },
+      { x: W * 0.14, y: H * 0.78, t0: 0.75, r: 24, a: 0.44 },
+      { x: W * 0.22, y: H * 0.75, t0: 1.15, r: 26, a: 0.46 },
+      { x: W * 0.28, y: H * 0.74, t0: 1.62, r: 30, a: 0.48 },
+    ];
+    drawFootDust(ctx, carPuffs, lt);
+
+    // Rich Man sitting in driver/passenger seat while car drives, then stepping out & striding to mine portal!
+    if (lt < 2.25) {
+      drawRichMan(ctx, {
+        x: carX - 36 * carScale, y: carY - 22 * carScale, scale: 0.76 * carScale,
+        walkAmp: 0, pose: 'hips', expression: 'smug',
+      });
+    }
+
+    drawTouringCar(ctx, {
+      x: carX, y: carY, scale: carScale,
+      wheelAngle,
+      bounceY: (lt < 1.65 ? Math.sin(lt * 22) * 3.5 : 0) + Math.abs(brakeKick) * 6,
+      pitch: brakeKick * 0.06,
+      doorOpen,
+      headlightGlow: 0.7,
+    });
+
+    // Once door opens, Rich Man steps out cleanly in front of car and struts toward mine portal!
+    if (lt >= 2.25) {
+      const rx = lerp(carX + 18, W * 0.62, stepOutU);
+      const ry = lerp(carY + 12, H * 0.68, stepOutU);
+      drawRichMan(ctx, {
+        x: rx, y: ry, scale: lerp(0.95, 1.04, stepOutU),
+        walkPhase: (lt - 2.25) * 6.8,
+        walkAmp: smoothstep(2.3, 2.55, lt),
+        pose: 'hips', expression: 'smug', blink: blinkAt(lt, [3.1]),
+      });
+    }
+    ctx.restore();
+    drawVignette(ctx, W, H, 0.16);
+  }
+
+  // ==========================================================================
+  // BEAT 8 (25.05 - 28.45s): "And immediately banged his head on the first
+  //                           wooden beam." Rich Man: "Ow!" (28.00-28.20s)
+  // ==========================================================================
+  function beat8_beamBonk(t) {
+    const lt = t - 25.05;
+    const bonkT = 1.45; // 26.50s — right on "banged his head"!
+    const bonkAge = lt - bonkT;
+    const jolt = kick(bonkAge);
+
+    const cam = {
+      zoom: lerp(1.12, 1.38, smoothstep(0.0, 1.6, lt)),
+      focusX: lerp(W * 0.68, W * 0.62, smoothstep(0.0, 2.2, lt)),
+      focusY: lerp(H * 0.52, H * 0.46, smoothstep(0.0, 1.6, lt)),
+      panX: jolt * 32, panY: jolt * 28, roll: jolt * 0.025,
+    };
+
+    ctx.save(); applyCamera(cam, 1.0);
+    ctx.drawImage(plates[2], 0, 0, W, H);
+    drawLanternGlow(ctx, W * 0.425, H * 0.32, 185, t, 0.3, 0.58);
+    ctx.restore();
+
+    ctx.save(); applyCamera(cam, 1.05);
+    const walkU = smoothstep(0.0, bonkT, lt);
+    const rx = lerp(W * 0.78, W * 0.65, walkU) + (bonkAge > 0 ? Math.min(35, bonkAge * 40) : 0);
+    const ry = H * 0.74;
+    // Top hat pops up in a parabolic arc on impact!
+    const hatPop = bonkAge > 0 && bonkAge < 0.95 ? Math.sin((bonkAge / 0.95) * Math.PI) : 0;
+
+    drawRichMan(ctx, {
+      x: rx, y: ry, scale: 1.25, flipX: -1,
+      walkPhase: lt * 6.5, walkAmp: bonkAge < 0 ? 1 : 0,
+      pose: bonkAge >= 0 ? 'bonk' : 'hips',
+      expression: bonkAge >= 0 ? 'pain' : 'smug',
+      talk: talkEnv(t, 27.95, 28.35, 18),
+      hatPop, bonkTime: Math.max(0, bonkAge),
+    });
+
+    // Comic impact flash burst at forehead/beam!
+    if (bonkAge >= 0 && bonkAge < 0.35) {
+      drawPickaxeSparks(ctx, rx - 15, ry - 365, bonkAge);
+    }
+    ctx.restore();
+    drawVignette(ctx, W, H, 0.34);
+  }
+
+  // ==========================================================================
+  // BEAT 9 (28.45 - 31.78s): "But he'd brought a mining expert, and this guy
+  //                           wasn't stupid."
+  // ==========================================================================
+  function beat9_expertIntro(t) {
+    const lt = t - 28.45;
+    const cam = {
+      zoom: lerp(1.08, 1.34, smoothstep(0.0, 3.1, lt)),
+      focusX: lerp(W * 0.45, W * 0.58, smoothstep(0.0, 3.0, lt)),
+      focusY: lerp(H * 0.54, H * 0.49, smoothstep(0.0, 3.0, lt)),
+      panX: 0, panY: 0, roll: 0,
+    };
+    ctx.save(); applyCamera(cam, 1.0);
+    ctx.drawImage(plates[2], 0, 0, W, H);
+    drawLanternGlow(ctx, W * 0.425, H * 0.32, 185, t, 0.3, 0.58);
+    drawDustMotes(ctx, { x: W * 0.12, y: H * 0.22, w: W * 0.78, h: H * 0.55 }, 30, t, 309);
+    ctx.restore();
+
+    ctx.save(); applyCamera(cam, 1.05);
+    // Rich Man rubbing head in background-left
+    drawRichMan(ctx, {
+      x: W * 0.30, y: H * 0.74, scale: 1.04, pose: 'bonk', expression: 'pain', bonkTime: 0,
+    });
+    // Mining Expert striding confidently into frame on right, raising magnifying glass!
+    const walkU = smoothstep(0.0, 1.65, lt);
+    drawMiningExpert(ctx, {
+      x: lerp(W * 0.88, W * 0.62, walkU), y: H * 0.75, scale: 1.24, flipX: -1,
+      walkPhase: lt * 6.4, walkAmp: 1 - smoothstep(1.4, 1.75, lt),
+      pose: lt > 1.7 ? 'inspect' : 'walk', blink: blinkAt(lt, [1.1, 2.5]), browFurrow: 0.8,
+    });
+    ctx.restore();
+    drawVignette(ctx, W, H, 0.35);
+  }
+
+  // ==========================================================================
+  // BEATS 10-12 (31.78 - 42.90s): Macro Gold Rock Inspection + "Gold!" + Suspicion
+  // ==========================================================================
+  function beat10_12_macroInspect(t) {
+    const lt = t - 31.78;
+    // 31.78-35.48: Sweeping optical magnifying glass over sandstone rock
+    // 35.48-38.45: Tight on glittering gold flecks -> Rich Man pops in shouting "Gold!" (37.87s)
+    // 38.45-42.90: Deep dramatic zoom into unnatural gold pellets under magnifying lens!
+    const isRichPop = t >= 37.1 && t < 38.55;
+    const zoom = t < 35.48
+      ? lerp(1.04, 1.24, smoothstep(31.78, 35.4, t))
+      : (t < 38.45 ? lerp(1.24, 1.38, smoothstep(35.48, 37.5, t)) : lerp(1.32, 1.56, smoothstep(38.45, 42.8, t)));
+    const focusX = lerp(W * 0.48, W * 0.54, smoothstep(31.78, 42.8, t));
+    const focusY = lerp(H * 0.56, H * 0.60, smoothstep(31.78, 42.8, t));
+    const cam = { zoom, focusX, focusY, panX: Math.sin(lt * 1.4) * 4, panY: Math.cos(lt * 1.2) * 3, roll: 0 };
+
+    ctx.save(); applyCamera(cam, 1.0);
+    ctx.drawImage(plates[6], 0, 0, W, H); // Macro rock plate!
+    drawLanternGlow(ctx, W * 0.30, H * 0.26, 175, t, 0.4, 0.55);
+    // Glittering gold flecks on rock surface!
+    drawGoldShimmers(ctx, [
+      [W * 0.44, H * 0.56, 0.3], [W * 0.61, H * 0.61, 1.5],
+      [W * 0.65, H * 0.58, 2.7], [W * 0.52, H * 0.68, 3.8],
+    ], t);
+
+    // Sweeping Optical Brass Magnifying Glass (with REAL zoomed rock view inside lens!)
+    const magX = lerp(W * 0.38, W * 0.62, smoothstep(32.0, 35.6, t)) + Math.sin(lt * 1.6) * 26;
+    const magY = lerp(H * 0.56, H * 0.61, smoothstep(32.0, 36.0, t)) + Math.cos(lt * 1.9) * 14;
+    if (!isRichPop) {
+      drawMagnifyingGlass(ctx, magX, magY, 138, -0.58, plates[6], W, H);
+    }
+    ctx.restore();
+
+    // Rich Man pops eagerly into bottom-left shouting "Gold!" (37.1-38.55s)
+    if (isRichPop) {
+      const popU = smoothstep(37.1, 37.45, t) * (1 - smoothstep(38.25, 38.55, t));
+      ctx.save();
+      drawRichMan(ctx, {
+        x: W * 0.36, y: lerp(H * 1.28, H * 0.99, popU), scale: 1.78,
+        pose: 'excited', expression: 'shock', talk: talkEnv(t, 37.82, 38.22, 18),
+      });
+      ctx.restore();
+    }
+    drawVignette(ctx, W, H, 0.36);
+  }
+
+  // ==========================================================================
+  // BEATS 13-14 (42.90 - 50.05s): Expert: "This gold isn't natural..."
+  //                               Rich Man: "Why would anyone shoot gold... That's insane!"
+  // ==========================================================================
+  function beat13_14_argument(t) {
+    const isRichTurn = t >= 46.18;
+    const cam = {
+      zoom: isRichTurn ? lerp(1.18, 1.32, smoothstep(46.18, 49.8, t)) : lerp(1.16, 1.28, smoothstep(42.90, 46.0, t)),
+      focusX: isRichTurn ? lerp(W * 0.52, W * 0.66, smoothstep(46.18, 47.4, t)) : lerp(W * 0.45, W * 0.36, smoothstep(42.90, 45.8, t)),
+      focusY: H * 0.54,
+      panX: Math.sin(t * 1.6) * 4, panY: 0, roll: 0,
+    };
+
+    ctx.save(); applyCamera(cam, 1.0);
+    ctx.drawImage(plates[2], 0, 0, W, H);
+    drawLanternGlow(ctx, W * 0.425, H * 0.32, 185, t, 0.3, 0.58);
+    ctx.restore();
+
+    ctx.save(); applyCamera(cam, 1.05);
+    // Expert on left pointing sharply at rock
+    drawMiningExpert(ctx, {
+      x: W * 0.32, y: H * 0.75, scale: 1.24,
+      pose: isRichTurn ? 'inspect' : 'point',
+      talk: talkEnv(t, 43.02, 46.08, 16),
+      blink: blinkAt(t, [44.2, 47.8]), browFurrow: 1.0,
+    });
+    // Rich Man on right dismissing him & gesturing wildly ("That's insane!")
+    drawRichMan(ctx, {
+      x: W * 0.70, y: H * 0.75, scale: 1.24, flipX: -1,
+      pose: isRichTurn ? 'argue' : 'hips',
+      expression: isRichTurn ? 'argue' : 'smug',
+      talk: talkEnv(t, 46.26, 49.88, 17),
+      blink: blinkAt(t, [45.0, 48.6]), shakePhase: t,
+    });
+    ctx.restore();
+    drawVignette(ctx, W, H, 0.34);
+  }
+
+  // ==========================================================================
+  // BEAT 15 (50.05 - 51.38s): Buddy: "Yeah. Completely insane."
+  // ==========================================================================
+  function beat15_buddyDeadpan(t) {
+    const lt = t - 50.05;
+    const cam = { zoom: lerp(1.36, 1.48, smoothstep(0.0, 1.3, lt)), focusX: W * 0.42, focusY: H * 0.47, panX: 0, panY: 0, roll: 0 };
+    ctx.save(); applyCamera(cam, 1.0);
+    ctx.drawImage(plates[1], 0, 0, W, H);
+    drawLanternGlow(ctx, W * 0.69, H * 0.27, 220, t, 1.4, 0.62);
+    drawKettleSteam(ctx, W * 0.165, H * 0.635, t);
+    ctx.restore();
+
+    ctx.save(); applyCamera(cam, 1.05);
+    drawBuddy(ctx, {
+      x: W * 0.41, y: H * 0.685, scale: 1.28,
+      breath: Math.sin(lt * 2.5), headTilt: 0.06 + Math.sin(lt * 6) * 0.04,
+      eyeShiftX: -0.4, browRaise: -0.35, blink: blinkAt(lt, [0.55]),
+      shrug: 0, chinTap: Math.sin(lt * 8), talk: talkEnv(t, 50.18, 51.24, 15),
+    });
+    ctx.restore();
+    drawVignette(ctx, W, H, 0.34);
+  }
+
+  // ==========================================================================
+  // BEAT 16 (51.38 - 54.95s): "Ignoring his expert, the rich guy bought the entire mine."
+  // ==========================================================================
+  function beat16_dealHandshake(t) {
+    const lt = t - 51.38;
+    const cam = {
+      zoom: lerp(1.06, 1.26, smoothstep(0.0, 3.4, lt)),
+      focusX: lerp(W * 0.50, W * 0.58, smoothstep(0.0, 3.4, lt)),
+      focusY: lerp(H * 0.55, H * 0.58, smoothstep(0.0, 3.4, lt)),
+      panX: 0, panY: 0, roll: 0,
+    };
+    ctx.save(); applyCamera(cam, 1.0);
+    ctx.drawImage(plates[3], 0, 0, W, H); // Sunny exterior with touring car & mine portal!
+    ctx.restore();
+
+    ctx.save(); applyCamera(cam, 1.05);
+    // Protesting Expert on far left
+    drawMiningExpert(ctx, { x: W * 0.18, y: H * 0.67, scale: 0.88, pose: 'point', browFurrow: 1.0 });
+    // James & Rich Man shaking hands right outside the mine portal with cash sack!
+    drawMinerJames(ctx, {
+      x: W * 0.46, y: H * 0.68, scale: 1.02, expression: 'happy',
+      mode: 'handshake', handProgress: lt, headlampGlow: 0.15, blink: blinkAt(lt, [1.5]),
+    });
+    drawRichMan(ctx, {
+      x: W * 0.69, y: H * 0.68, scale: 1.04, flipX: -1,
+      pose: 'handshake', expression: 'happy', shakePhase: lt, blink: blinkAt(lt, [2.2]),
+    });
+    ctx.restore();
+    drawVignette(ctx, W, H, 0.16);
+  }
+
+  // ==========================================================================
+  // BEAT 17 (54.95 - 58.55s): "James and his buddy immediately disappeared with the money."
+  // ==========================================================================
+  function beat17_getawaySprint(t) {
+    const lt = t - 54.95;
+    const u = smoothstep(0.0, 3.45, lt);
+    const cam = {
+      zoom: lerp(1.16, 1.04, u),
+      focusX: lerp(W * 0.58, W * 0.34, u),
+      focusY: lerp(H * 0.66, H * 0.58, u),
+      panX: 0, panY: 0, roll: 0,
+    };
+    ctx.save(); applyCamera(cam, 1.0);
+    ctx.drawImage(plates[5], 0, 0, W, H);
+    ctx.restore();
+
+    ctx.save(); applyCamera(cam, 1.05);
+    // Clouds of road dust behind the sprinting duo!
+    const dust = [
+      { x: W * 0.62, y: H * 0.72, t0: 0.3, r: 18, a: 0.42 },
+      { x: W * 0.48, y: H * 0.75, t0: 0.8, r: 22, a: 0.44 },
+      { x: W * 0.34, y: H * 0.78, t0: 1.3, r: 24, a: 0.44 },
+      { x: W * 0.20, y: H * 0.80, t0: 1.8, r: 24, a: 0.44 },
+    ];
+    drawFootDust(ctx, dust, lt);
+
+    // James sprinting left with bulging $ sack!
+    const jx = lerp(W * 0.68, W * -0.18, u);
+    const jy = lerp(H * 0.69, H * 0.84, u);
+    drawMinerJames(ctx, {
+      x: jx, y: jy, scale: lerp(0.95, 1.15, u), flipX: -1,
+      mode: 'run', runPhase: lt * 14.5, expression: 'happy', headlampGlow: 0.1,
+    });
+    // Buddy sprinting right behind him with another bulging $ sack!
+    const bx = lerp(W * 0.84, W * -0.02, u);
+    const by = lerp(H * 0.67, H * 0.81, u);
+    drawBuddy(ctx, {
+      x: bx, y: by, scale: lerp(0.92, 1.12, u), flipX: -1,
+      mode: 'run', runPhase: lt * 14.5 + 1.4,
+    });
+    ctx.restore();
+    drawVignette(ctx, W, H, 0.16);
+  }
+
+  // ==========================================================================
+  // BEAT 18-19 (58.55 - 67.12s): Deeper exploration -> planting dynamite ->
+  //                              running for cover -> MASSIVE CAVERN BLAST!
+  // ==========================================================================
+  function beat18_19_dynamiteBlast(t) {
+    const lt = t - 58.55;
+    const blastT = 65.35; // Right on "a blast shook the entire mine"!
+    const blastAge = t - blastT;
+    const shake = blastAge >= 0 ? Math.exp(-blastAge * 2.2) * Math.sin(blastAge * 58) : 0;
+
+    const cam = {
+      zoom: lerp(1.04, 1.28, smoothstep(58.55, 63.5, t)) - lerp(0, 0.18, smoothstep(63.8, 65.3, t)),
+      focusX: lerp(W * 0.56, W * 0.34, smoothstep(58.55, 63.6, t)) + lerp(0, W * 0.18, smoothstep(63.8, 65.4, t)),
+      focusY: H * 0.54,
+      panX: shake * 48, panY: shake * 42, roll: shake * 0.035,
+    };
+
+    ctx.save(); applyCamera(cam, 1.0);
+    ctx.drawImage(plates[2], 0, 0, W, H);
+    drawLanternGlow(ctx, W * 0.425, H * 0.32, 185, t, 0.3, 0.58);
+    drawLanternGlow(ctx, W * 0.20, H * 0.415, 115, t, 1.8, 0.46);
+    drawDustMotes(ctx, { x: W * 0.12, y: H * 0.22, w: W * 0.78, h: H * 0.55 }, 32, t, 319);
+    ctx.restore();
+
+    ctx.save(); applyCamera(cam, 1.05);
+    // Dynamite bundle planted on back tunnel wall from 62.2s until detonation at 65.35s!
+    if (t >= 62.2 && t < blastT + 0.12) {
+      const fuseP = clamp((t - 63.2) / (blastT - 63.2));
+      drawDynamite(ctx, W * 0.78, H * 0.58, fuseP, 1.05, t);
+    }
+
+    // Rich Man walks deeper (58.55-62.6s) -> plants & lights dynamite (62.6-63.7s) -> sprints back & crouches behind cart (63.7-67.12s)
+    if (t < 63.7) {
+      const wU = smoothstep(58.55, 62.3, t);
+      drawRichMan(ctx, {
+        x: lerp(W * 0.78, W * 0.68, wU), y: lerp(H * 0.78, H * 0.72, wU),
+        scale: lerp(1.18, 1.02, wU), flipX: 1,
+        walkPhase: t * 6.5, walkAmp: t < 62.3 ? 1 : 0,
+        pose: t >= 62.3 ? 'wave' : 'hips', expression: 'happy',
+      });
+    } else {
+      const runU = smoothstep(63.7, 65.0, t);
+      const crouched = t >= 65.0;
+      drawRichMan(ctx, {
+        x: lerp(W * 0.68, W * 0.24, runU), y: lerp(H * 0.72, H * 0.78, runU),
+        scale: lerp(1.02, 1.14, runU), flipX: -1,
+        walkPhase: t * 14.0, walkAmp: crouched ? 0 : 1,
+        pose: crouched ? 'crouch' : 'hips',
+        expression: crouched ? 'pain' : 'shock',
+      });
+    }
+
+    // MASSIVE CAVERN EXPLOSION at 65.35s!
+    drawBigExplosion(ctx, W * 0.72, H * 0.54, blastAge, W, H);
+    ctx.restore();
+    drawVignette(ctx, W, H, 0.36);
+  }
+
+  // ==========================================================================
+  // BEATS 20-22 (67.12 - 80.28s): Dust clears -> Massive vein of real gold! ->
+  //                               Rich Man: "Oh... my... God!" -> Grand reveal!
+  // ==========================================================================
+  function beat20_22_motherlode(t) {
+    const clearU = smoothstep(67.2, 69.8, t);
+    // Dramatic slow tilt-up & push-in on the massive gold vein -> majestic pull-back for finale!
+    const zoom = t < 75.5
+      ? lerp(1.12, 1.30, smoothstep(68.5, 74.8, t))
+      : lerp(1.30, 1.03, smoothstep(75.5, 80.1, t));
+    const focusX = lerp(W * 0.48, W * 0.52, smoothstep(67.2, 75.0, t));
+    const focusY = t < 75.5
+      ? lerp(H * 0.64, H * 0.44, smoothstep(69.5, 74.8, t))
+      : lerp(H * 0.44, H * 0.50, smoothstep(75.5, 80.1, t));
+    const cam = { zoom, focusX, focusY, panX: Math.sin(t * 0.9) * 4, panY: Math.cos(t * 0.8) * 3, roll: 0 };
+
+    ctx.save(); applyCamera(cam, 1.0);
+    ctx.drawImage(plates[7], 0, 0, W, H); // Massive glowing real gold motherlode plate!
+    // Radiant pulsing gold motherlode sparkles!
+    drawGoldShimmers(ctx, [
+      [W * 0.78, H * 0.24, 0.1], [W * 0.64, H * 0.38, 1.2], [W * 0.50, H * 0.49, 2.3],
+      [W * 0.38, H * 0.58, 3.4], [W * 0.26, H * 0.69, 4.5], [W * 0.56, H * 0.44, 5.1],
+    ], t);
+    drawDustMotes(ctx, { x: W * 0.1, y: H * 0.12, w: W * 0.8, h: H * 0.76 }, 55, t, 808, '255,238,150');
+    ctx.restore();
+
+    ctx.save(); applyCamera(cam, 1.05);
+    // Rich Man stumbles back in sheer jaw-dropping awe ("Oh... my... God!" at 74.12-75.28s)
+    const stepBack = smoothstep(70.0, 74.2, t);
+    drawRichMan(ctx, {
+      x: lerp(W * 0.36, W * 0.28, stepBack), y: H * 0.87, scale: 1.24,
+      walkPhase: t * 4.5, walkAmp: (t > 70.0 && t < 72.2) ? 0.5 : 0,
+      pose: t > 70.2 ? 'awe' : 'hips',
+      expression: t > 69.4 ? 'awe' : 'shock',
+      talk: talkEnv(t, 74.12, 75.28, 12),
+    });
+    ctx.restore();
+
+    // Clearing dust curtain (67.12-69.8s)
+    drawDustCurtain(ctx, W, H, clearU, t);
+    drawVignette(ctx, W, H, 0.28);
+
+    // Gentle poetic fade-out on final 0.55s (79.7-80.28s)
+    if (t > 79.65) {
+      const fo = smoothstep(79.65, 80.28, t);
+      ctx.save(); ctx.fillStyle = `rgba(8,5,2,${fo.toFixed(3)})`; ctx.fillRect(0, 0, W, H); ctx.restore();
+    }
+  }
+
+  // ==========================================================================
+  // MASTER 80.28-SECOND TIMELINE ROUTER (with snappy cinematic cut dips)
+  // ==========================================================================
+  const CUTS = [0, 6.00, 8.05, 10.22, 14.48, 17.58, 21.25, 25.05, 28.45, 31.78, 42.90, 50.05, 51.38, 54.95, 58.55, 67.12];
+
+  function renderAtTime(t) {
+    ctx.clearRect(0, 0, W, H);
+    if (t < 6.00) beat1_shotgun(t);
+    else if (t < 8.05) beat2_buddyWait(t);
+    else if (t < 10.22) beat3_salting(t);
+    else if (t < 14.48) beat4_digging(t);
+    else if (t < 17.58) beat5_tomorrowBuyer(t);
+    else if (t < 21.25) beat6_goldShop(t);
+    else if (t < 25.05) beat7_carArrival(t);
+    else if (t < 28.45) beat8_beamBonk(t);
+    else if (t < 31.78) beat9_expertIntro(t);
+    else if (t < 42.90) beat10_12_macroInspect(t);
+    else if (t < 50.05) beat13_14_argument(t);
+    else if (t < 51.38) beat15_buddyDeadpan(t);
+    else if (t < 54.95) beat16_dealHandshake(t);
+    else if (t < 58.55) beat17_getawaySprint(t);
+    else if (t < 67.12) beat18_19_dynamiteBlast(t);
+    else beat20_22_motherlode(t);
+
+    // Subtle 0.12s smooth dark cross-dip on major scene cuts (keeps pace snappy, zero jarring flashes)
+    let dip = 0;
+    for (const c of CUTS) {
+      if (c === 0) continue;
+      const d = Math.abs(t - c);
+      if (d < 0.11) dip = Math.max(dip, 1 - d / 0.11);
+    }
+    if (dip > 0.01) {
+      ctx.save();
+      ctx.fillStyle = `rgba(10, 7, 4, ${(dip * 0.72).toFixed(3)})`;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+  }
+
+  window.renderAtTime = renderAtTime;
+})();
+</script>
+</body>
+</html>

@@ -8,6 +8,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildTextures } from './textures.js';
 import { Captions } from './captions.js';
 import { DofPass } from './dof.js';
+import { OUTLINE_U } from './toon.js';
 
 const getJSON = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error('fetch ' + u + ' ' + r.status); return r.json(); };
 
@@ -38,16 +39,18 @@ const GradeShader = {
 };
 
 export async function boot(film) {
+  window.__logs = []; for (const k of ['error', 'warn']) { const f0 = console[k].bind(console); console[k] = (...a) => { window.__logs.push(k + ': ' + a.map(String).join(' ').slice(0, 600)); f0(...a); }; }
   const q = new URLSearchParams(location.search);
   const W = +(q.get('w') || 720), H = +(q.get('h') || 1280), SS = +(q.get('ss') || 1.5);
   document.body.style.cssText = 'margin:0;background:#000;overflow:hidden';
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(SS); renderer.setSize(W, H);
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;   // r180+: PCF is soft through light.shadow.radius
   renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0;   // Neutral keeps cartoon colours saturated (AgX greys them)
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   Object.assign(renderer.domElement.style, { position: 'absolute', left: 0, top: 0, width: W + 'px', height: H + 'px' });
   document.body.appendChild(renderer.domElement);
+  OUTLINE_U.uAspect.value = W / H; OUTLINE_U.uScale.value = H * SS / 1920;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(40, W / H, 0.05, 6000);
   const [lines, words, physics, mechanics] = await Promise.all([getJSON('data/lines.json'), getJSON('data/words.json'), getJSON('data/physics.json').catch(() => null), getJSON('mechanics.json').catch(() => null)]);
@@ -107,6 +110,43 @@ export async function boot(film) {
       out.push(rec);
     }
     return out;
+  };
+  // Cartoon-shorts-kit checkers (csk/): one pass over the frames dumps what the kit's camera, contact and collision
+  // checkers measure: the camera (pos, target, fov), the declared cuts, each character's soles and body column, and the
+  // set pieces near them. Measured on the real meshes, never by eye.
+  window.__dump = (fps = 30, t0 = 0, t1 = 1e9) => {
+    const qw = ctx.qaWorld || {}, W = qw.W, out = { fps, frames: [], cuts: [], pieces: [] }, box = new THREE.Box3(), v = new THREE.Vector3();
+    const end = Math.min(t1, ctx.storyFilm?.END ?? t1), F0 = Math.round(t0 * fps), F1 = Math.floor(end * fps);
+    // set pieces: world boxes of the solid meshes (walls, sheds, tower, props), named after their solid
+    const pieces = []; (qw.propSolids || []).forEach((o, i) => { o.traverse((m) => { if (!m.isMesh || m.userData.isOutline || m.userData.keep || m.material?.transparent || [].concat(m.material).some((x) => x.side === THREE.BackSide)) return; pieces.push({ m, tag: (o.name || o.userData?.kind || 'solid' + i) + '/' + (m.name || m.geometry.type.replace('Geometry', '')) }); }); });
+    const lowY = (o) => { box.makeEmpty(); o.traverse((m) => { if (m.isMesh && m.visible && !m.userData.isOutline) { m.updateMatrixWorld(true); const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); box.union(g.boundingBox.clone().applyMatrix4(m.matrixWorld)); } }); return box; };
+    let lastShot = null;
+    for (let F = F0; F <= F1; F++) {
+      const t = F / fps; film.frame(t, ctx); camera.updateMatrixWorld(true);
+      const p = camera.getWorldPosition(new THREE.Vector3()), L = W?.director?.last, tg = L?.look ? L.look.clone() : p.clone().addScaledVector(camera.getWorldDirection(new THREE.Vector3()), 6), shot = W?.director ? W.director.indexAt(t) : 0;
+      if (lastShot !== null && shot !== lastShot) out.cuts.push(F - F0); lastShot = shot;
+      const rec = { f: F - F0, sf: F, cam: { pos: p.toArray(), target: tg.toArray(), fov: camera.fov }, whip: (L?.r?.whip ?? 0) > 0.02, cast: [] };
+      for (const id in (qw.cast || {})) {
+        const C = qw.cast[id], ch = C.ch; if (!ch.root.visible) continue; ch.root.updateMatrixWorld(true);
+        const feet = {}; for (const s of ['L', 'R']) { const j = ch.j?.['foot' + s]; if (!j) continue; const b = lowY(j), c = b.getCenter(v.clone()); feet[s] = [c.x, b.min.y - qw.terrain.height(c.x, c.z), c.z]; }
+        const rp = ch.root.getWorldPosition(v.clone()), g = qw.terrain.height(rp.x, rp.z), k = ch.k ?? 1;
+        rec.cast.push({ id, feet, root: [rp.x, rp.y, rp.z], body: { x: rp.x, z: rp.z, y0: g + 0.35 * k, y1: g + 1.75 * k, r: 0.2 * k * Math.sqrt(ch.o?.bulk ?? 1) } });
+      }
+      out.frames.push(rec);
+    }
+    // piece boxes once per 15 frames is enough for static sets; moving props (the falling shed wall) get every frame
+    out.hits = [];
+    const capBox = (c, b) => { const y = Math.min(c.y1, Math.max(c.y0, (b.min.y + b.max.y) / 2)), q = new THREE.Vector3(c.x, y, c.z); return b.distanceToPoint(q) - c.r; };
+    for (const rec of out.frames) {
+      if (!rec.cast.length) continue; film.frame(rec.sf / fps, ctx);
+      for (const P of pieces) {
+        if (!P.m.visible) continue; let vis = true; P.m.traverseAncestors((a) => { if (!a.visible) vis = false; }); if (!vis) continue;
+        P.m.updateMatrixWorld(true); const g = P.m.geometry; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox.clone().applyMatrix4(P.m.matrixWorld);
+        const sz = b.getSize(v.clone()); if (sz.x > 30 || sz.z > 30 || sz.y < 0.05 || Math.max(sz.x, sz.y, sz.z) < 0.5) continue;   // ground slabs, decals and fist-sized rubble are not obstacles
+        for (const c of rec.cast) if (capBox(c.body, b) < 0) out.hits.push(`HIT f${rec.sf} ${c.id} @${c.root.map((x) => x.toFixed(2)).join(',')} <- ${P.tag.replace(/\s/g, '_')} [${b.min.toArray().map((x) => x.toFixed(2)).join(',')}]..[${b.max.toArray().map((x) => x.toFixed(2)).join(',')}]`);
+      }
+    }
+    return JSON.stringify(out);
   };
   // Lookdev export: the posed world at t as binary glTF (camera included), for Jolteon path tracing.
   // Dense instanced vegetation (grass) is dropped: it is shading noise for a lighting/material check.

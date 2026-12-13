@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Cinema25D — Standalone Reference-Driven Film Engine</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; background: #000; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+</style>
+</head>
+<body>
+<canvas id="stage" width="1080" height="1920"></canvas>
+<script src="rigs.js"></script>
+<script src="vfx.js"></script>
+<script>
+(() => {
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  const W = 1080, H = 1920;
+
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, u) => a + (b - a) * u;
+  const smoothstep = (a, b, x) => {
+    const u = clamp((x - a) / (b - a));
+    return u * u * (3 - 2 * u);
+  };
+  const easeInOut = (u) => {
+    const t = clamp(u);
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  };
+  const kick = (s) => (s >= 0 ? Math.exp(-s * 11) * Math.sin(s * 52) : 0);
+  const blinkAt = (t, times) => {
+    for (const bt of times) {
+      const d = Math.abs(t - bt);
+      if (d < 0.09) return 1 - d / 0.09;
+    }
+    return 0;
+  };
+
+  // Load the 4 spotless clean background plates
+  const plateUrls = ['assets/plate_1.jpg', 'assets/plate_2.jpg', 'assets/plate_3.jpg', 'assets/plate_4.jpg'];
+  const plates = [];
+  let loaded = 0;
+
+  plateUrls.forEach((url, i) => {
+    const img = new Image();
+    img.onload = () => {
+      plates[i] = img;
+      loaded++;
+      if (loaded === plateUrls.length) {
+        window.__CINEMA_READY__ = true;
+        renderAtTime(0);
+      }
+    };
+    img.src = url;
+  });
+
+  // Safe clamped 2.5D virtual camera: centers smoothly on (focusX, focusY) at zoom z without ever exposing black edges!
+  function applyCamera(cam, parallax = 1.0) {
+    const z = Math.max(1.01, 1 + (cam.zoom - 1) * parallax);
+    const halfW = W / (2 * z);
+    const halfH = H / (2 * z);
+    const fx = clamp(cam.focusX + (cam.panX || 0) * parallax, halfW, W - halfW);
+    const fy = clamp(cam.focusY + (cam.panY || 0) * parallax, halfH, H - halfH);
+    ctx.translate(W * 0.5, H * 0.5);
+    ctx.rotate((cam.roll || 0) * parallax);
+    ctx.scale(z, z);
+    ctx.translate(-fx, -fy);
+  }
+
+  // ==========================================================================
+  // SCENE 1 (0.0s - 4.5s): THE SPOTLIGHT SHOT
+  // Camera: Dramatic low-angle push-in along diagonal rails -> anticipation hold ->
+  //         shotgun blast recoil shockwave & micro-shake -> smooth drift right
+  // ==========================================================================
+  function renderScene1(lt, t) {
+    const shotT = 1.65;
+    const shotAge = lt - shotT;
+    const rec = kick(shotAge);
+
+    const zoom = lerp(1.04, 1.32, smoothstep(0.0, 2.2, lt)) - 0.08 * smoothstep(2.5, 4.4, lt) + Math.max(0, rec) * 0.04;
+    const focusX = lerp(W * 0.40, W * 0.52, smoothstep(0.0, 1.5, lt)) + lerp(0, W * 0.14, smoothstep(1.65, 3.8, lt));
+    const focusY = lerp(H * 0.58, H * 0.51, smoothstep(0.0, 2.4, lt));
+    const cam = {
+      zoom,
+      focusX,
+      focusY,
+      panX: rec * 28 + Math.sin(lt * 2.1) * 4,
+      panY: Math.abs(rec) * 20 + Math.cos(lt * 1.7) * 4,
+      roll: rec * 0.018,
+    };
+
+    // 1) Background Plate (parallax 1.0)
+    ctx.save();
+    applyCamera(cam, 1.0);
+    ctx.drawImage(plates[0], 0, 0, W, H);
+    drawSunbeam(ctx, W, H, t);
+    drawLanternGlow(ctx, W * 0.11, H * 0.42, 165, t, 0.5, 0.55);
+    drawDustMotes(ctx, { x: W * 0.14, y: H * 0.18, w: W * 0.55, h: H * 0.55 }, 42, t, 101);
+    ctx.restore();
+
+    // 2) Midground Character & Shotgun Blast VFX (parallax 1.05 for true 2.5D depth)
+    ctx.save();
+    applyCamera(cam, 1.05);
+
+    let expr = 'determined';
+    if (lt > 0.95 && lt < 1.85) expr = 'squint';
+    else if (lt >= 2.55) expr = 'smirk';
+
+    const aimRaise = smoothstep(0.25, 1.15, lt);
+    const gunAngle = lerp(-0.14, -0.22, aimRaise) - rec * 0.24;
+    const recoilX = -Math.max(0, rec) * 32;
+    const lean = 0.08 * aimRaise - rec * 0.30 + Math.sin(lt * 2.4) * 0.025;
+    const dipY = Math.max(0, rec) * 16 + Math.sin(lt * 2.8) * 3;
+    const blink = blinkAt(lt, [0.55, 2.35, 3.85]);
+
+    drawMinerJames(ctx, {
+      x: W * 0.335,
+      y: H * 0.745,
+      scale: 1.32,
+      lean,
+      recoilX,
+      dipY,
+      headTilt: -0.05 + rec * 0.12,
+      expression: expr,
+      blink,
+      mode: 'shotgun',
+      gunAngle,
+      headlampBeam: -0.18 - rec * 0.15,
+    });
+
+    const muzzleX = W * 0.655 + recoilX;
+    const muzzleY = H * 0.505 + dipY;
+    drawShotgunBlast(ctx, muzzleX, muzzleY, W * 0.86, H * 0.50, shotAge);
+    ctx.restore();
+
+    drawVignette(ctx, W, H, 0.32);
+  }
+
+  // ==========================================================================
+  // SCENE 2 (4.5s - 9.0s): THE SKEPTICAL WITNESS
+  // Camera: Starts framed tight on glowing gold-veined blast crater & lantern ->
+  //         smooth panoramic sweep left onto Buddy -> tight comedic close-up!
+  // ==========================================================================
+  function renderScene2(lt, t) {
+    const zoom = lerp(1.42, 1.12, smoothstep(0.0, 1.6, lt)) + lerp(0, 0.28, smoothstep(2.0, 4.35, lt));
+    const focusX = lerp(W * 0.78, W * 0.43, smoothstep(0.0, 1.9, lt));
+    const focusY = lerp(H * 0.46, H * 0.52, smoothstep(0.0, 1.9, lt)) - lerp(0, H * 0.07, smoothstep(2.1, 4.4, lt));
+    const cam = {
+      zoom,
+      focusX,
+      focusY,
+      panX: Math.sin(lt * 1.4) * 4,
+      panY: Math.cos(lt * 1.2) * 3,
+      roll: Math.sin(lt * 0.9) * 0.004,
+    };
+
+    // 1) Background plate + glowing lantern + kettle steam + gold crater glints
+    ctx.save();
+    applyCamera(cam, 1.0);
+    ctx.drawImage(plates[1], 0, 0, W, H);
+    drawLanternGlow(ctx, W * 0.69, H * 0.27, 220, t, 1.4, 0.62);
+    drawKettleSteam(ctx, W * 0.165, H * 0.635, t);
+    drawGoldShimmers(ctx, [
+      [W * 0.74, H * 0.52, 0.2],
+      [W * 0.89, H * 0.41, 1.6],
+      [W * 0.85, H * 0.57, 2.9],
+      [W * 0.72, H * 0.44, 4.1],
+      [W * 0.68, H * 0.61, 5.2],
+    ], t);
+    drawDustMotes(ctx, { x: W * 0.15, y: H * 0.15, w: W * 0.7, h: H * 0.55 }, 30, t, 202);
+    ctx.restore();
+
+    // 2) Midground Buddy seated firmly on tree stump (parallax 1.05)
+    ctx.save();
+    applyCamera(cam, 1.05);
+    const breath = Math.sin(lt * 2.1);
+    const eyeShiftX = lerp(0.8, -0.35, smoothstep(1.2, 2.2, lt)) + lerp(0, 0.55, smoothstep(3.1, 3.9, lt));
+    const shrug = smoothstep(2.35, 2.85, lt) * (1 - smoothstep(3.35, 3.85, lt));
+    const browRaise = shrug * 0.9 - 0.15 * smoothstep(0.6, 1.6, lt);
+    const headTilt = 0.04 + Math.sin(lt * 1.2) * 0.03 - shrug * 0.08;
+    const chinTap = Math.sin(lt * 7.5) * (1 - shrug);
+    const blink = blinkAt(lt, [0.85, 2.25, 3.65]);
+
+    drawBuddy(ctx, {
+      x: W * 0.41,
+      y: H * 0.685,
+      scale: 1.28,
+      breath,
+      headTilt,
+      eyeShiftX,
+      browRaise,
+      blink,
+      shrug,
+      chinTap,
+    });
+    ctx.restore();
+
+    drawVignette(ctx, W, H, 0.34);
+  }
+
+  // ==========================================================================
+  // SCENE 3 (9.0s - 13.5s): THE TEN-YEAR GRIND
+  // Camera: Deep tunnel dolly push-in past red ore cart -> upward tilt tracking
+  //         pickaxe wind-up -> strike thud shake -> slow pull-back on slump
+  // ==========================================================================
+  function renderScene3(lt, t) {
+    const strike1 = 1.25;
+    const strike2 = 2.65;
+    const thud = kick(lt - strike1) + kick(lt - strike2);
+    const slump = smoothstep(3.15, 3.85, lt);
+
+    let pickSwing = -0.75;
+    let pickSmear = 0;
+    if (lt < 1.05) {
+      pickSwing = lerp(-0.55, -1.0, easeInOut(lt / 1.05));
+    } else if (lt < 1.32) {
+      const k = (lt - 1.05) / 0.27;
+      pickSwing = lerp(-1.0, 0.85, k * k);
+      pickSmear = 1.0;
+    } else if (lt < 2.42) {
+      pickSwing = lerp(0.85, -1.0, easeInOut((lt - 1.32) / 1.1));
+    } else if (lt < 2.70) {
+      const k = (lt - 2.42) / 0.28;
+      pickSwing = lerp(-1.0, 0.88, k * k);
+      pickSmear = 1.0;
+    } else {
+      pickSwing = lerp(0.88, 0.25, smoothstep(2.70, 3.85, lt));
+    }
+
+    const zoom = lerp(1.04, 1.34, smoothstep(0.0, 2.35, lt)) - lerp(0, 0.20, smoothstep(3.0, 4.4, lt));
+    const focusX = lerp(W * 0.46, W * 0.66, smoothstep(0.0, 2.2, lt)) - lerp(0, W * 0.14, smoothstep(3.1, 4.4, lt));
+    const focusY = lerp(H * 0.57, H * 0.49, smoothstep(0.0, 2.0, lt)) + pickSwing * -16;
+    const cam = {
+      zoom,
+      focusX,
+      focusY,
+      panX: thud * 20,
+      panY: thud * 24 + Math.sin(lt * 2.0) * 4,
+      roll: thud * 0.016,
+    };
+
+    // 1) Background plate + 4 receding flickering lanterns + tunnel dust
+    ctx.save();
+    applyCamera(cam, 1.0);
+    ctx.drawImage(plates[2], 0, 0, W, H);
+    drawLanternGlow(ctx, W * 0.425, H * 0.32, 185, t, 0.3, 0.58);
+    drawLanternGlow(ctx, W * 0.20, H * 0.415, 115, t, 1.8, 0.46);
+    drawLanternGlow(ctx, W * 0.135, H * 0.45, 80, t, 3.1, 0.40);
+    drawLanternGlow(ctx, W * 0.225, H * 0.48, 60, t, 4.5, 0.34);
+    drawDustMotes(ctx, { x: W * 0.12, y: H * 0.22, w: W * 0.78, h: H * 0.55 }, 36, t, 303);
+    ctx.restore();
+
+    // 2) Midground James swinging pickaxe + wall strike sparks (parallax 1.05)
+    ctx.save();
+    applyCamera(cam, 1.05);
+    const lean = (pickSwing * 0.22) * (1 - slump) + slump * 0.22;
+    const dipY = Math.max(0, pickSwing) * 18 * (1 - slump) + slump * 26 + Math.sin(lt * 5.2) * slump * 5;
+    const expr = slump > 0.45 ? 'tired' : 'grit';
+    const sweat = (lt > 0.4 && lt < 3.9) ? ((lt * 0.85) % 1) : 0;
+    const blink = blinkAt(lt, [0.7, 2.1, 3.5]);
+
+    drawMinerJames(ctx, {
+      x: W * 0.68,
+      y: H * 0.742,
+      scale: 1.16,
+      lean,
+      recoilX: 0,
+      dipY,
+      headTilt: pickSwing * 0.12 * (1 - slump) + slump * 0.16,
+      expression: expr,
+      blink,
+      sweat,
+      mode: 'pickaxe',
+      pickSwing,
+      pickSmear,
+      headlampBeam: -0.22 + pickSwing * 0.26,
+    });
+
+    drawPickaxeSparks(ctx, W * 0.86, H * 0.49, lt - strike1);
+    drawPickaxeSparks(ctx, W * 0.86, H * 0.49, lt - strike2);
+    ctx.restore();
+
+    drawVignette(ctx, W, H, 0.36);
+  }
+
+  // ==========================================================================
+  // SCENE 4 (13.5s - 18.0s): THE ARRIVAL (SUNNY DAYLIGHT EXTERIOR)
+  // Camera: Sweeping high crane-down starting PURELY on blue sky, clouds & cliff
+  //         pines -> descending smoothly to vintage touring car & Rich Man ->
+  //         hero push-in as he reaches the mine portal and gestures proudly!
+  // ==========================================================================
+  function renderScene4(lt, t) {
+    const crane = easeInOut(clamp(lt / 2.25));
+    const zoom = lerp(1.68, 1.04, crane) + lerp(0, 0.24, smoothstep(2.3, 4.4, lt));
+    const focusX = lerp(W * 0.48, W * 0.48, crane) + lerp(0, W * 0.14, smoothstep(2.3, 4.4, lt));
+    const focusY = lerp(H * 0.18, H * 0.56, crane);
+    const cam = {
+      zoom,
+      focusX,
+      focusY,
+      panX: Math.sin(lt * 1.1) * 3,
+      panY: Math.cos(lt * 1.3) * 3,
+      roll: 0,
+    };
+
+    // 1) Daylight background plate + warm sun bloom + subtle portal lanterns
+    ctx.save();
+    applyCamera(cam, 1.0);
+    ctx.drawImage(plates[3], 0, 0, W, H);
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    const sunG = ctx.createRadialGradient(W * 0.15, H * 0.08, 10, W * 0.15, H * 0.08, W * 0.65);
+    sunG.addColorStop(0, 'rgba(255, 250, 225, 0.18)');
+    sunG.addColorStop(1, 'rgba(255, 245, 210, 0)');
+    ctx.fillStyle = sunG;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+    drawLanternGlow(ctx, W * 0.565, H * 0.485, 55, t, 0.7, 0.35);
+    drawLanternGlow(ctx, W * 0.855, H * 0.495, 55, t, 2.2, 0.35);
+    ctx.restore();
+
+    // 2) Midground Rich Man strutting proudly across dirt road toward portal (parallax 1.04)
+    ctx.save();
+    applyCamera(cam, 1.04);
+    const walkU = smoothstep(0.55, 3.3, lt);
+    const richX = lerp(W * 0.37, W * 0.62, walkU);
+    const richY = lerp(H * 0.67, H * 0.642, walkU);
+    const walkAmp = (lt > 0.5 && lt < 3.35) ? (1 - smoothstep(2.98, 3.35, lt)) : 0;
+    const walkPhase = lt * 6.8;
+    const wave = smoothstep(3.2, 3.68, lt);
+    const eyesOpen = smoothstep(2.9, 3.25, lt);
+    const blink = blinkAt(lt, [3.9]);
+
+    const puffs = [
+      { x: W * 0.39, y: H * 0.668, t0: 0.85 },
+      { x: W * 0.44, y: H * 0.662, t0: 1.35 },
+      { x: W * 0.49, y: H * 0.656, t0: 1.85 },
+      { x: W * 0.54, y: H * 0.650, t0: 2.35 },
+      { x: W * 0.59, y: H * 0.645, t0: 2.85 },
+    ];
+    drawFootDust(ctx, puffs, lt);
+
+    drawRichMan(ctx, {
+      x: richX,
+      y: richY,
+      scale: lerp(1.06, 0.96, walkU),
+      walkPhase,
+      walkAmp,
+      wave,
+      eyesOpen,
+      blink,
+    });
+    ctx.restore();
+
+    drawVignette(ctx, W, H, 0.16);
+  }
+
+  // ==========================================================================
+  // MASTER TIMELINE DIRECTOR (18.0 seconds, 4 scenes x 4.5s, smooth transitions)
+  // ==========================================================================
+  const SCENE_DUR = 4.5;
+  const renderers = [renderScene1, renderScene2, renderScene3, renderScene4];
+
+  function renderAtTime(t) {
+    ctx.clearRect(0, 0, W, H);
+    const idx = Math.min(3, Math.max(0, Math.floor(t / SCENE_DUR)));
+    const lt = t - idx * SCENE_DUR;
+
+    renderers[idx](lt, t);
+
+    const fadeIn = smoothstep(0.0, 0.24, lt);
+    const fadeOut = 1 - smoothstep(SCENE_DUR - 0.22, SCENE_DUR, lt);
+    let dark = 1 - Math.min(fadeIn, fadeOut);
+
+    if (idx === 3 && lt < 0.35) {
+      const flash = 1 - smoothstep(0.0, 0.35, lt);
+      ctx.save();
+      ctx.fillStyle = `rgba(255, 246, 224, ${(flash * 0.82).toFixed(3)})`;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    } else if (dark > 0.005) {
+      ctx.save();
+      ctx.fillStyle = `rgba(12, 8, 5, ${(dark * 0.88).toFixed(3)})`;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+  }
+
+  window.renderAtTime = renderAtTime;
+})();
+</script>
+</body>
+</html>

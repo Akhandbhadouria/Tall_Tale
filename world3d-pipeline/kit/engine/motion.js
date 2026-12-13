@@ -50,9 +50,9 @@ export function gait(path, dist, terrain, { stride = 0.72, width = 0.11, lift = 
       const prev = dist > dPlant ? dPlant : dPlant - C, next = prev + C;
       const s0 = prev + stanceHalf, s1 = next - stanceHalf; const u = clamp((dist - s0) / (s1 - s0));
       const A = plantAt(Math.min(prev, path.len)), B = plantAt(Math.min(next, path.len));
-      const ue = u * u * (3 - 2 * u);
+      const uh = clamp(u / 0.85), ue = uh * uh * (3 - 2 * uh);   // the foot arrives over its mark first, then drops straight down (no landing skid)
       fpos = V().lerpVectors(A.p, B.p, ue); fdir = A.dir.clone().lerp(B.dir, ue).normalize();
-      fl = Math.sin(Math.PI * u) * lift * clamp(B.p.distanceTo(A.p) / C * 2);
+      fl = Math.sin(Math.PI * Math.pow(u, 0.8)) * lift * clamp(B.p.distanceTo(A.p) / C * 2);   // cartoon-shorts-kit swing: the foot leaves the ground early, so it never skates
     }
     fpos.y = terrain.height(fpos.x, fpos.z) + fl;
     feet[side] = { p: fpos, lift: fl, heading: Math.atan2(fdir.x, fdir.z) };
@@ -65,7 +65,7 @@ export function gait(path, dist, terrain, { stride = 0.72, width = 0.11, lift = 
 
 // ---------- state blending ----------
 // A "state" = {pos, heading, hipDrop, hipShift:V, pose:{joint:[x,y,z]}, hands:{L,R:{p,bend,grip}}, feet:{L,R:{p,heading}}, face:{...}}
-export function blendStates(a, b, t) {
+export function blendStates(a, b, t, k = 1) {
   if (t <= 0) return a; if (t >= 1) return b;
   const o = { pos: V().lerpVectors(a.pos, b.pos, t), heading: a.heading + wrapA(b.heading - a.heading) * t,
     hipDrop: lerp(a.hipDrop || 0, b.hipDrop || 0, t), hipShift: V().lerpVectors(a.hipShift || V(), b.hipShift || V(), t), pose: {}, hands: {}, feet: {}, face: {} };
@@ -75,27 +75,55 @@ export function blendStates(a, b, t) {
     const ha = a.hands?.[s], hb = b.hands?.[s];
     if (ha && hb) o.hands[s] = { p: V().lerpVectors(ha.p, hb.p, t), bend: V().lerpVectors(ha.bend, hb.bend, t).normalize(), grip: lerp(ha.grip ?? 0.3, hb.grip ?? 0.3, t) };
     else if (ha || hb) { o.hands[s] = (t < 0.5 ? ha : hb) || null; o.handW = o.handW || {}; o.handW[s] = ha ? 1 - t : t; }
-    const fa = a.feet?.[s], fb = b.feet?.[s];
-    if (fa && fb) o.feet[s] = { p: V().lerpVectors(fa.p, fb.p, t), heading: fa.heading + wrapA(fb.heading - fa.heading) * t };
-    else o.feet[s] = fa || fb;
+    // planted feet (cartoon-shorts-kit motion rule): a state without feet stands in its default stance, and a foot that
+    // has to move more than 3 cm between two states STEPS there (lifts on an arc and lands), it never slides
+    const fa = a.feet?.[s] || stanceFoot(a, s, k), fb = b.feet?.[s] || stanceFoot(b, s, k);
+    // the two feet step one after the other (L first), and each foot finishes travelling before it sets down: no skate on landing
+    const d = Math.hypot(fb.p.x - fa.p.x, fb.p.z - fa.p.z), st = d > 0.03 ? clamp(s === 'L' ? t / 0.65 : (t - 0.35) / 0.65, 0, 1) : t;
+    const q = d > 0.03 ? smooth01(Math.min(1, st / 0.8)) : st;
+    const p = V().lerpVectors(fa.p, fb.p, q); if (d > 0.03) p.y += Math.sin(Math.PI * st) * Math.min(0.12, 0.04 + d * 0.35);
+    o.feet[s] = { p, heading: fa.heading + wrapA(fb.heading - fa.heading) * q, pitch: lerp(fa.pitch ?? 0, fb.pitch ?? 0, q) };
   }
+  // face change (cartoon-shorts-kit faceChange): when the eyes change a lot, they switch INSIDE a quick blink and the
+  // mouth follows a beat later, instead of a soft cross-fade of every feature at once
+  const EYE = ['wideEyes', 'lid', 'squint', 'brow', 'browWorry', 'anger'], MOUTH = ['smile', 'open', 'wide', 'grit', 'smirk'];
+  const eyeJump = EYE.reduce((m, k) => Math.max(m, Math.abs((b.face?.[k] ?? 0) - (a.face?.[k] ?? 0))), 0) > 0.35;
   const fk = new Set([...Object.keys(a.face || {}), ...Object.keys(b.face || {})]);
   for (const k of fk) {
     const x = a.face?.[k], y = b.face?.[k];
-    if (x instanceof THREE.Vector3 || y instanceof THREE.Vector3) o.face[k] = x && y ? V().lerpVectors(x, y, t) : (y || x);
-    else o.face[k] = lerp(x ?? 0, y ?? 0, t);
+    if (x instanceof THREE.Vector3 || y instanceof THREE.Vector3) { o.face[k] = x && y ? V().lerpVectors(x, y, t) : (y || x); continue; }
+    let w = t;
+    if (eyeJump && EYE.includes(k)) w = t < 0.42 ? 0 : 1;                                   // eyes swap behind the lids
+    else if (eyeJump && MOUTH.includes(k)) w = smooth01(clamp((t - 0.5) / 0.35));            // the mouth lands after the eyes
+    o.face[k] = lerp(x ?? 0, y ?? 0, w);
   }
+  if (eyeJump) o.face.blink = Math.max(o.face.blink ?? 0, t < 0.25 ? 0 : t < 0.42 ? (t - 0.25) / 0.17 : t < 0.6 ? 1 - (t - 0.42) / 0.18 : 0);
   o.props = t < 0.5 ? a.props : b.props;
   return o;
 }
 
+// the default stance of a state (the same feet applyState draws when a state gives none)
+const smooth01 = (x) => x * x * (3 - 2 * x);
+export function stanceFoot(st, s, k = 1) {
+  const sx = s === 'L' ? 1 : -1, h = st.heading || 0, left = V(Math.cos(h), 0, -Math.sin(h));
+  const p = st.pos.clone().addScaledVector(left, sx * 0.12 * k); return { p, heading: h + sx * 0.12, stance: true };
+}
+// planted feet for acts that give none (cartoon-shorts-kit: the feet stay where the act started while the hips lean,
+// shift and lunge over them). The anchor is the act's own state at its key time: a pure function, cached on the key.
+// A body that travels more than 30 cm from the anchor (a shove that carries it) falls back to the stance under it.
+function planted(key, st, k) {
+  if (!st || st.feet?.L || st.feet?.R || !st.pos) return st;
+  const a = key._anchor || (key._anchor = (() => { const s0 = typeof key.s === 'function' ? key.s(Math.max(0, key.t), 0) : key.s; return s0?.pos ? { pos: s0.pos.clone(), L: stanceFoot(s0, 'L', k), R: stanceFoot(s0, 'R', k) } : null; })());
+  if (!a || Math.hypot(st.pos.x - a.pos.x, st.pos.z - a.pos.z) > 0.3) return st;
+  return { ...st, feet: { L: a.L, R: a.R } };
+}
 // timeline of keyed states for a character: [{t, state(fn or obj)}]; blends over `blend` seconds
-export function sampleTimeline(keys, t, blend = 0.35) {
+export function sampleTimeline(keys, t, blend = 0.35, k = 1) {
   let i = 0; while (i < keys.length - 1 && keys[i + 1].t <= t) i++;
-  const cur = keys[i], sA = typeof cur.s === 'function' ? cur.s(t, t - cur.t) : cur.s;
+  const cur = keys[i], sA = planted(cur, typeof cur.s === 'function' ? cur.s(t, t - cur.t) : cur.s, k);
   if (i > 0) {
     const prev = keys[i - 1], bl = cur.blend ?? blend, u = (t - cur.t) / bl;
-    if (u < 1) { const sP = typeof prev.s === 'function' ? prev.s(t, t - prev.t) : prev.s; return blendStates(sP, sA, ease(u)); }
+    if (u < 1) { const sP = planted(prev, typeof prev.s === 'function' ? prev.s(t, t - prev.t) : prev.s, k); return blendStates(sP, sA, ease(u), k); }
   }
   return sA;
 }

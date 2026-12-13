@@ -1,0 +1,39 @@
+{
+  "name": "tall_tale",
+  "version": "2.0.0",
+  "description": "Cinema 2.5D animated Shorts studio: script -> Kokoro narrator voice -> painted AI clean plates + articulated rigs.js cast + vfx.js + script-synced 2.5D camera (720x1280 @ 30fps) -> one-word captions -> music + SFX mix -> MP4 -> YouTube package.",
+  "main": "index.js",
+  "scripts": {
+    "new": ".venv/bin/python tools/new_cinema25d.py",
+    "render": ".venv/bin/python tools/render_cinema25d.py",
+    "test": "node --check .agents/skills/faceless-shorts/styles/cinema25d/kit/render_film.mjs && node --check .agents/skills/faceless-shorts/styles/cinema25d/kit/rigs.js && node --check .agents/skills/faceless-shorts/styles/cinema25d/kit/vfx.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Akhandbhadouria/Tall_Tale.git"
+  },
+  "keywords": [
+    "cinema25d",
+    "youtube-shorts",
+    "animation",
+    "html5-canvas",
+    "headless-chrome"
+  ],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Akhandbhadouria/Tall_Tale/issues"
+  },
+  "homepage": "https://github.com/Akhandbhadouria/Tall_Tale#readme",
+  "dependencies": {
+    "@remotion/bundler": "^4.0.549",
+    "@remotion/cli": "^4.0.549",
+    "@remotion/renderer": "^4.0.549",
+    "hyperframes": "^0.10.35",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.549",
+    "three": "^0.187.0"
+  }
+}

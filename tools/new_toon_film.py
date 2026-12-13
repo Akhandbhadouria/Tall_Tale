@@ -5,6 +5,8 @@ as Tall Tale (script.json and youtube_package.json come from tools/new_tall_tale
 
   .venv/bin/python tools/new_toon_film.py --title "The Shadow Thief" [--slug shadow-thief-2] [--series boss-and-assistant]
 
+Add --scene-script path/to/SCENES.txt for the timed, script-directed anime and cinematic-camera template.
+
 Makes projects/<slug>/ from .agents/skills/faceless-shorts/styles/toon-film/kit:
   src/ scripts/ public/ tools/ (build_dual_audio.py, mix.py)  the kit, films/main is the project's film (a template that
                                                                cuts once per script line until you write the story's shots)
@@ -23,6 +25,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 KIT = ROOT / ".agents" / "skills" / "faceless-shorts" / "styles" / "toon-film" / "kit"
 sys.path.insert(0, str(ROOT / "tools"))
+import scene_directions as directions
 import new_tall_tale as tt  # noqa: E402  (same voice settings + YouTube package as Tall Tale)
 
 
@@ -32,7 +35,13 @@ def main():
     ap.add_argument("--title", required=True, help="Working title")
     ap.add_argument("--series", default="", help="Optional series under series/ (e.g. boss-and-assistant)")
     ap.add_argument("--genre", default="comedy-adventure", help="Genre tag for youtube_package.json")
+    ap.add_argument("--scene-script", type=pathlib.Path, help="Timed SCENE blocks; installs the directed renderer and compiles voice and picture")
+    ap.add_argument("--projects-dir", type=pathlib.Path, default=ROOT / "projects", help="Parent directory for the new project")
     a = ap.parse_args()
+    if a.scene_script:
+        scene_text=a.scene_script.read_text(encoding="utf-8")
+        directions.parse(scene_text)
+
 
     series_dir = ROOT / "series" / a.series if a.series else None
     ep_num = None
@@ -41,7 +50,7 @@ def main():
     else:
         slug = tt.slugify(a.slug or a.title)
 
-    proj = ROOT / "projects" / slug
+    proj = a.projects_dir.resolve() / slug
     if proj.exists():
         raise SystemExit(f"Project folder already exists (refusing to overwrite): {proj}")
     if not (KIT / "node_modules").is_dir():
@@ -61,6 +70,11 @@ def main():
                                        "(.agents/skills/faceless-shorts/styles/toon-film/reference/), the fix, the numbers before and after.\n",
                                        encoding="utf-8")
 
+    shutil.copy2(directions.TEMPLATE / "SCENES.txt", proj / "SCENES.example.txt")
+    if a.scene_script:
+        (proj / "SCENES.txt").write_text(scene_text, encoding="utf-8")
+        directions.install_template(proj)
+        directions.compile_project(proj)
     print(f"Created Toon Film project: {proj}")
     if ep_num is not None:
         print(f"Next series episode: #{ep_num}")

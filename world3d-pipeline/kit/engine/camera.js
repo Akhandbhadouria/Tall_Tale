@@ -21,6 +21,14 @@ export class Director {
     const r = s.fn(k, t, u);
     const cam = this.cam;
     let pos = r.pos.clone(), look = r.look.clone();
+    // never a dead frame (cartoon-shorts-kit camera rule, measured by csk camera_check STILL): a slow arc around the
+    // subject. One continuous function of time (two slow sines, 14 s and 9.3 s), so it never jumps inside a take and its
+    // speed is almost never zero; ±4° at most. Off with spec.drift: 0 (or director.drift = 0).
+    const dr = s.drift ?? s.spec?.drift ?? this.drift ?? 1;
+    if (dr && !s.bp) {
+      const a = dr * (Math.PI / 180) * (2.5 * Math.sin(2 * Math.PI * t / 14 + 0.7) + 1.5 * Math.sin(2 * Math.PI * t / 9.3 + 2.1));
+      const off = pos.clone().sub(look).applyAxisAngle(new THREE.Vector3(0, 1, 0), a); pos = look.clone().add(off);
+    }
     // handheld drift (subtle, filmic); it fades out while the camera settles on an expression or a reveal
     const settled = s.settle ? smooth(clamp((u - s.settle) / 0.15)) : 0;
     const hh = (r.handheld ?? 0.18) * (1 - 0.8 * settled);
@@ -44,7 +52,7 @@ export class Director {
     if (r.roll) cam.rotateZ(r.roll);
     cam.fov = r.fov ?? 40; cam.updateProjectionMatrix();
     r.whip = Math.max(whip, r.whip || 0); r.focus = r.focus ?? r.pos.distanceTo(r.look);
-    return { shot: s, look, r };
+    return (this.last = { shot: s, look: look.clone(), r });
   }
 }
 const smooth = (x) => x * x * (3 - 2 * x);

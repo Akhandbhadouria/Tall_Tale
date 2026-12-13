@@ -1,5 +1,5 @@
 // Story runtime: turns projects/<slug>/story.json into a World3D film (one spec -> any topic, any location).
-//   sets       script-driven locations built in code: village (anime-scenes nature), western town, mine, room.
+//   sets       script-driven locations built in code: village (anime-scenes nature), western town, mine, room, WWI trench.
 //              A story can visit several; each lives in its own area of the world (sets[].id, beats[].set).
 //   cast       BeanStick characters (bean body, big drawn face, hats, outfits) - see bean.js
 //   beats      per narrator line: what each character does (action library incl. props in hand: hold, draw, load,
@@ -11,14 +11,17 @@ import * as THREE from 'three';
 import { Terrain, buildSky, buildLights, buildDetail, loadProps, dressMaterials } from './world.js';
 import { BeanStick } from './bean.js';
 import { AnimeWind, buildAnimeSky, buildAnimeClouds, buildAnimeTrees, buildAnimeGrass, buildAnimePoles, buildAnimeHills } from './animeNature.js';
-import { buildWestern, buildMine, buildRoom } from './sets.js';
+import { buildWestern, buildMine, buildRoom, buildTrench, deadTree } from './sets.js';
+import { buildYard, buildCellhouse, buildBay, prisonProp } from './prison.js';
+import { inkify } from './toon.js';
 import { Path, walkingState, sampleTimeline, applyState, standPose, headingTo } from './motion.js';
-import { Dust, Motes, Sparks } from './vfx.js';
+import { Dust, Motes, Sparks, Debris, Pops } from './vfx.js';
 import { Director, orbit, lerpV } from './camera.js';
 import { LENS, lensFov, easeOf, withMove, takeFn, moveName } from './cinema.js';
-import { wood, metal, ink, barrelMesh, crateMesh } from './matlib.js';
+import { wood, metal, ink, barrelMesh, crateMesh, soften } from './matlib.js';
 import { Blueprint } from './blueprint.js';
 import { Scope } from './scope.js';
+import { Tablet } from './tablet.js';
 import { CLOUD_U, SKY_CLOUDS, cloudShadow } from './clouds.js';
 import { clamp, lerp, smoothstep, ease, rng } from './noise.js';
 
@@ -40,7 +43,7 @@ export const FACES = {
   chew: { smile: 0.3, lid: 0.45, brow: -0.1 },
 };
 const face = (f, extra = {}) => ({ ...(typeof f === 'string' ? FACES[f] || {} : f || {}), ...extra });
-const HANDHELD = new Set(['revolver', 'rifle', 'bread', 'bottle', 'mug', 'bullet', 'pickaxe', 'lantern', 'moneybag', 'dynamite', 'book', 'apple', 'letter', 'coin']);
+const HANDHELD = new Set(['revolver', 'rifle', 'bread', 'bottle', 'mug', 'bullet', 'pickaxe', 'lantern', 'moneybag', 'dynamite', 'book', 'apple', 'letter', 'coin', 'hacksaw', 'knife', 'spoon']);
 const UPRIGHT = new Set(['bread', 'apple', 'mug', 'bottle', 'book', 'moneybag', 'lantern', 'letter', 'dynamite']);
 
 export class StoryFilm {
@@ -57,9 +60,9 @@ export class StoryFilm {
     this.firstSet = specs[0].id;
 
     // ---- sky, light, wind (shared by every set) ----
-    const sp0 = specs[0], anySky = specs.some((s) => ['village', 'western'].includes(s.preset));
+    const sp0 = specs[0], anySky = specs.some((s) => ['village', 'western', 'yard', 'bay'].includes(s.preset) || (s.preset === 'trench' && !s.night));
     scene.fog = new THREE.FogExp2(0xd4d6d2, 0.0021);
-    const { sky, sunDir } = buildSky(scene, renderer, { sunEl: sp0.sunEl ?? (sp0.preset === 'western' ? 30 : 17), sunAz: sp0.sunAz ?? -140 });
+    const { sky, sunDir } = buildSky(scene, renderer, { sunEl: sp0.sunEl ?? ({ western: 30, yard: 40, cellhouse: 40 }[sp0.preset] ?? 17), sunAz: sp0.sunAz ?? -140 });
     sky.visible = false; W.sunDir = sunDir;
     W.skyDome = anySky ? buildAnimeSky(scene, sunDir) : null;
     W.lights = buildLights(scene, sunDir);
@@ -81,6 +84,10 @@ export class StoryFilm {
       else if (sp.preset === 'western') set = buildWestern(scene, origin, sp);
       else if (sp.preset === 'mine') set = buildMine(scene, origin, sp);
       else if (sp.preset === 'room') set = buildRoom(scene, origin, sp);
+      else if (sp.preset === 'trench') set = buildTrench(scene, origin, { ...sp, dawnT: sp.dawn != null ? this.time(sp.dawn) : undefined });
+      else if (sp.preset === 'yard') set = buildYard(scene, origin, sp);
+      else if (sp.preset === 'cellhouse') set = buildCellhouse(scene, origin, sp);
+      else if (sp.preset === 'bay') set = buildBay(scene, origin, sp);
       else throw new Error('story: unknown set preset ' + sp.preset);
       set.id = sp.id; set.spec = sp; W.sets[sp.id] = set; W.solids.push(...set.solids);
     }
@@ -100,6 +107,7 @@ export class StoryFilm {
       scene.add(o); if (pr.solid !== false && !pr.small && !HANDHELD.has(pr.kind)) W.solids.push(o);
       W.props[pr.id] = { o, spec: pr, home: o.position.clone(), rot0: o.rotation.clone(), muzzle: o.userData.muzzle,
         keys: (pr.keys || []).map((k) => ({ ...k, t: this.time(k.at) })).sort((a, b) => a.t - b.t) };
+      if (pr.outline !== false && S.look?.propOutline !== false) inkify(o, { toon: false, px: pr.outlinePx ?? 6, near: 14, minR: 0.02, instanced: true });   // outlined props (toon.js)
       if (pr.hidden) o.visible = false;
     }
     for (const pr of S.props || []) if (pr.parent && W.props[pr.parent]) {
@@ -112,23 +120,34 @@ export class StoryFilm {
     W.cast = {}; W.castList = [];
     for (const [i, c] of (S.cast || []).entries()) {
       const oc = c.outfit || {}, accent = col(oc.color ?? c.accent, PALETTE[i % PALETTE.length]);
-      const ch = new BeanStick({ name: c.id, height: c.height ?? 1.8, bulk: c.bulk ?? 1.0, belly: c.belly ?? 0, seed: 3 + i * 7, shirt: accent,
+      const styled = c.style ? (() => {   // a wardrobe style (S01..S15, PRISONER, GUARD, WARDEN): pass only what the entry sets itself
+        const o = { name: c.id, height: c.height ?? 1.8, bulk: c.bulk ?? 1.0, belly: c.belly ?? 0, seed: 3 + i * 7, style: c.style, head: c.head, body: c.body };
+        if (c.wear) o.wear = JSON.parse(JSON.stringify(c.wear), (k, v) => (typeof v === 'string' && v[0] === '#' ? col(v) : v));
+        for (const k of ['hat', 'hair', 'mustache', 'goatee', 'beard', 'stubble', 'glasses', 'goggles', 'eyepatch', 'scar', 'visor', 'wide', 'skull', 'fringe']) if (c[k] !== undefined) o[k] = c[k];
+        for (const k of ['hatColor', 'hatBand', 'hairColor']) if (c[k] != null) o[k] = col(c[k]);
+        return new BeanStick(o); })() : null;
+      const ch = styled || new BeanStick({ name: c.id, height: c.height ?? 1.8, bulk: c.bulk ?? 1.0, belly: c.belly ?? 0, seed: 3 + i * 7, shirt: accent,
         outfit: { ...oc, color: accent, color2: oc.color2 != null ? col(oc.color2) : undefined, tie: oc.tie != null ? col(oc.tie) : undefined, bandana: oc.bandana != null ? col(oc.bandana) : undefined, suspColor: oc.suspColor != null ? col(oc.suspColor) : undefined, beltColor: oc.beltColor != null ? col(oc.beltColor) : undefined },
         hat: c.hat ?? 'none', hatColor: col(c.hatColor, 0xd9a52e), hatBand: c.hatBand != null ? col(c.hatBand) : undefined,
         hair: c.hair, hairColor: c.hairColor != null ? col(c.hairColor) : undefined, mustache: !!c.mustache, goatee: !!c.goatee, beard: !!c.beard, stubble: !!c.stubble,
         head: c.head, body: c.body, bow: !!c.bow, bowColor: c.bowColor != null ? col(c.bowColor) : undefined, spurs: !!c.spurs, fringe: c.fringe });
+      if (c.toon !== false && S.look?.toon !== false) inkify(ch.root, { px: c.outline ?? S.look?.outline ?? 8, near: 9 });   // hybrid toon cast (toon.js)
       scene.add(ch.root);
+      if (S.look?.contact !== false) {   // contact shadow (toon.js look): grounds the cast where the sun shadow is soft or off-screen
+        const bl = new THREE.Mesh(new THREE.CircleGeometry(0.42 * (c.height ?? 1.8) / 1.8, 40).rotateX(-Math.PI / 2), contactMat()); bl.renderOrder = 2; scene.add(bl); this._blob = bl;
+      }
       const setId = c.set || this.firstSet, [x, z] = this.toW(c.at || [i * 1.2 - 1, 0], setId);
-      W.cast[c.id] = { ch, spec: c, home: V(x, gy(x, z), z), set: setId };
+      W.cast[c.id] = { ch, spec: c, home: V(x, gy(x, z), z), set: setId, blob: this._blob }; this._blob = null;
       W.castList.push(ch);
     }
-    ctx.qaWorld = { terrain: W.ground, solids: [...W.solids, ...W.castList.map((c) => c.root)] };
+    ctx.qaWorld = { terrain: W.ground, solids: [...W.solids, ...W.castList.map((c) => c.root)], cast: W.cast, propSolids: W.solids, W };
 
     // ---- explainer sheet ----
     if (S.explainer) {
       const set = W.sets[S.explainer.set || this.firstSet];
       const E = S.explainer, [bx, bz] = this.toW(E.at || E.sheet || set.sheet || [0.2, 8.5], set.id);
       if ((E.style || 'scope') === 'blueprint') W.bp = new Blueprint(scene, { center: V(bx, gy(bx, bz) + 0.045, bz), tiltZ: 0 });
+      else if (E.style === 'tablet') W.bp = new Tablet(scene, { screen: [ctx.W, ctx.H] });   // Tablet Sketch Explainer: a full-frame drawing page
       else {   // Oscilloscope Math: a CRT instrument standing in the set, facing the action (or explainer.face, degrees)
         let hd = E.face != null ? deg(E.face) : null;
         if (hd == null) { const near = Object.values(W.cast).filter((c) => c.set === set.id).sort((a, b) => a.home.distanceTo(V(bx, 0, bz)) - b.home.distanceTo(V(bx, 0, bz)))[0];
@@ -141,7 +160,7 @@ export class StoryFilm {
     }
 
     // ---- fx ----
-    W.dust = new Dust(scene); W.sparks = new Sparks(scene);
+    W.dust = new Dust(scene); W.sparks = new Sparks(scene); W.debris = new Debris(scene); W.pops = new Pops(scene);
     const a0 = W.sets[this.firstSet]; W.motes = new Motes(scene, V(a0.origin[0] - 1, 0.2, a0.origin[1]));
     this.cues = (await fetch('data/cues.json').then((r) => (r.ok ? r.json() : null)).catch(() => null))?.cues || [];
     this.timelines(); this.timelines();   // pass 2 sees where everyone moved in pass 1
@@ -154,9 +173,42 @@ export class StoryFilm {
       const t = this.time(f.at);
       if (f.kind === 'shake') W.director.shake(t, f.amp ?? 0.05, f.dur ?? 0.5);
       if (f.kind === 'dust') { const [x, z] = this.where(f.pos || [0, 0], f.set); W.dust.burst(t, V(x, gy(x, z) + 0.05, z), { n: f.n ?? 120, speed: 1.2, up: 0.8, size: 1.0, life: 2.6 }); }
+      if (f.kind === 'debris') { const [x, z] = this.where(f.pos || [0, 0], f.set), g0 = gy(x, z); W.debris.burst(t, V(x, g0 + (f.y ?? 0.6), z), { n: f.n ?? 16, kind: f.type ?? 'brick', dir: f.dir, speed: f.speed, up: f.up, ground: g0 }); }
+      if (f.kind === 'pop') { const [x, z] = this.where(f.pos || [0, 0], f.set); W.pops.pop(t, V(x, gy(x, z) + (f.y ?? 1.2), z), { size: f.size }); }
       if (f.kind === 'sparks') { const [x, z] = this.where(f.pos || [0, 0], f.set); W.sparks.burst(t, V(x, f.y ?? 1.2, z), V(0, 1, 0), { n: f.n ?? 60 }); }
     }
     if (this.hooks.afterBuild) await this.hooks.afterBuild(W, ctx, this);
+    if (S.reflections !== false) this.bakeEnvs();
+  }
+
+  // Reflections: each location bakes its own environment map from inside itself (a cube camera at the action area,
+  // the set's own light, fog and sky), so steel, brass, glass, water and glossy cloth reflect the walls, ground,
+  // props and sky around them instead of one generic sky. The map switches with the camera's set every frame.
+  bakeEnvs() {
+    const { renderer, scene } = this.ctx, W = this.W, pm = new THREE.PMREMGenerator(renderer);
+    const rt = new THREE.WebGLCubeRenderTarget(this.S.envSize ?? 256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+    const cc = new THREE.CubeCamera(0.05, 3000, rt); scene.add(cc);
+    W.baseEnv = scene.environment;
+    const hidden = [...W.castList.map((c) => c.root), ...Object.values(W.props).filter((p) => HANDHELD.has(p.spec.kind)).map((p) => p.o)].filter((o) => o.visible);
+    hidden.forEach((o) => { o.visible = false; });
+    const keep = { fog: scene.fog.color.clone(), dens: scene.fog.density, bg: scene.background };
+    for (const set of W.setList) {
+      const m = set.mood, sp = set.spec || {};
+      const at = sp.envAt || set.envAt || set.area || [0, 0], [x, z] = this.toW(at, set.id), y = (sp.envY ?? set.envY ?? 1.4) + W.ground.height(x, z);
+      W.lights.sun.intensity = m.sun; W.lights.hemi.intensity = m.hemi; W.lights.sun.color.set(m.sunColor ?? 0xffe0b0);
+      if (m.hemiSky != null) { W.lights.hemi.color.set(m.hemiSky); W.lights.hemi.groundColor.set(m.hemiGround); }
+      scene.fog.color.set(m.fog[0]); scene.fog.density = m.fog[1]; scene.background = m.sky ? null : new THREE.Color(m.fog[0]);
+      W.lights.follow(V(x, 0, z));
+      if (W.skyDome) { W.skyDome.visible = m.sky; W.skyDome.position.set(x, 0, z); const U = W.skyDome.material.uniforms, sc = m.skyCols || [0x1b5fbe, 0x4c98dc, 0x9fd3e6, 0xcdeae2, 0xe8f2dc]; ['uTop', 'uMid', 'uCy', 'uPale', 'uHor'].forEach((k, i) => U[k].value.set(sc[Math.min(i, sc.length - 1)])); }
+      W.clouds.update(0); for (const c of W.clouds.cards) { c.mesh.visible = m.sky; c.mesh.position.x += x; c.mesh.position.z += z; }
+      set.update?.(0);
+      scene.environment = W.baseEnv; scene.environmentIntensity = m.env ?? (m.sky ? 0.95 : 0.3);
+      cc.position.set(x, y, z); cc.update(renderer, scene);
+      set.envMap = pm.fromCubemap(rt.texture).texture;
+    }
+    hidden.forEach((o) => { o.visible = true; });
+    scene.fog.color.copy(keep.fog); scene.fog.density = keep.dens; scene.background = keep.bg;
+    scene.remove(cc); rt.dispose(); pm.dispose();
   }
 
   // the anime village (the boulder film's world)
@@ -242,7 +294,7 @@ export class StoryFilm {
     for (const b of S.beats || []) {
       curSet = b.set || curSet; b._set = curSet;
       const base = this.line(b.line).start;
-      for (const [id, pl] of Object.entries(b.place || {})) if (per[id]) { per[id].push({ do: 'place', who: id, t: base - 0.02, tw: base, pos: pl, set: curSet }); W.cast[id].set = W.cast[id].set || curSet; }
+      for (const [id, pl] of Object.entries(b.place || {})) if (per[id]) { per[id].push({ do: 'place', who: id, t: base - 1e-5, tw: base, pos: pl, set: curSet }); W.cast[id].set = W.cast[id].set || curSet; }   // place lands on the same frame as the line's cut (csk contact checker: no one-frame pop)
       for (const a of b.acts || []) for (const who of [].concat(a.who)) {
         if (!per[who]) { console.warn('story: unknown cast id', who); continue; }
         const lead = a.lead ?? (a.do === 'shoot' ? 0.55 : a.do === 'throw' ? 0.35 : 0.15);
@@ -376,6 +428,17 @@ export class StoryFilm {
       case 'cheer': case 'celebrate': return (t) => { const s = Math.sin((t - t0) * 8), hop = Math.max(0, Math.sin((t - t0) * 8)) * 0.07; const st = stand(t, { lean: -0.12 }, 'excited'); st.hipDrop = -hop; st.hands = { R: { p: at(heading, 1.95 + 0.05 * s, 0.1, -0.3), bend: leftOf(heading).negate(), grip: 0.9 }, L: { p: at(heading, 1.95 - 0.05 * s, 0.1, 0.3), bend: leftOf(heading), grip: 0.9 } }; st.face.open = 0.6 + 0.2 * s; return st; };
       case 'surrender': case 'hands_up': return (t) => { const u = smoothstep(t0, t0 + 0.35, t), s = Math.sin(t * 20) * 0.01; const st = stand(t, { lean: -0.05 }, 'scared'); st.hands = { R: { p: lerpV(at(heading, 0.9, 0.1, -0.22), at(heading, 1.98 + s, 0.05, -0.33), u), bend: leftOf(heading).negate().add(V(0, -0.3, 0)), grip: 0.1 }, L: { p: lerpV(at(heading, 0.9, 0.1, 0.22), at(heading, 1.98 - s, 0.05, 0.33), u), bend: leftOf(heading).add(V(0, -0.3, 0)), grip: 0.1 } }; return st; };
       case 'jump': return (t) => { const u = clamp((t - t0) / 0.7), y = Math.sin(Math.PI * u) * 0.45; const st = stand(t, { lean: -0.1 }, 'excited'); st.pos = pos.clone().add(V(0, y, 0)); st.feet = { L: { p: at(heading, 0, 0, 0.12).setY(gy(pos.x, pos.z) + y), heading }, R: { p: at(heading, 0, 0, -0.12).setY(gy(pos.x, pos.z) + y), heading } }; st.hands = { R: { p: at(heading, 1.9 + y, 0.1, -0.35), bend: leftOf(heading).negate(), grip: 0.9 }, L: { p: at(heading, 1.9 + y, 0.1, 0.35), bend: leftOf(heading), grip: 0.9 } }; return st; };
+      case 'kick': return (t) => {   // a front kick: the right leg snaps out at the word, the body leans back, arms out for balance
+        const u = smoothstep(t0, t0 + 0.16, t) * (1 - smoothstep(t0 + 0.42, t0 + 0.8, t));
+        const st = stand(t, { lean: -0.16 * u, armLz: 0.15 + 0.6 * u, armRz: 0.15 + 0.5 * u, elbL: -0.6 * u, elbR: -0.6 * u }, a.face || 'angry');
+        const g0 = gy(pos.x, pos.z);
+        st.feet = { L: { p: at(heading, 0, -0.06, 0.12).setY(g0), heading }, R: { p: at(heading, 0, 0.05 + 0.62 * u, -0.1).setY(g0 + 0.62 * u), heading, pitch: -0.9 * u } };
+        st.face.open = 0.3 + 0.4 * u; st.face.grit = u > 0.3 ? 1 : 0; return st; };
+      case 'climb': return (t) => {   // hand over hand up a rope or wall (film.js / keys lift the body); hands alternate overhead
+        const s = Math.sin((t - t0) * 7), st = stand(t, { lean: 0.08 }, a.face || 'strain');
+        st.hands = { R: { p: at(heading, 1.75 + 0.2 * s, 0.18, -0.08), bend: V(0, -1, 0), grip: 1 }, L: { p: at(heading, 1.75 - 0.2 * s, 0.18, 0.08), bend: V(0, -1, 0), grip: 1 } };
+        st.feet = { L: { p: at(heading, 0.25 + 0.15 * s, 0.14, 0.1).setY(gy(pos.x, pos.z) + 0.25 + 0.15 * s), heading }, R: { p: at(heading, 0.25 - 0.15 * s, 0.14, -0.1).setY(gy(pos.x, pos.z) + 0.25 - 0.15 * s), heading } };
+        return st; };
       case 'laugh': return (t) => {
         const s = Math.sin(t * 15 + ph);
         const st = { pos, heading, hipDrop: 0.03 * Math.abs(s), pose: { spine: [-0.15 + 0.08 * s, 0, 0], chest: [-0.12, 0, 0.05 * s], neck: [-0.3, 0, 0], head: [-0.2 + 0.06 * s, 0, 0], upperArmL: [-0.4, 0, 0.5], upperArmR: [-0.3, 0, -0.5], foreArmL: [-1.7, 0, 0], foreArmR: [-1.9, 0, 0] },
@@ -490,7 +553,7 @@ export class StoryFilm {
   }
   stateOf(id, t) {
     const W = this.W, ch = W.cast[id].ch;
-    const st = sampleTimeline(W.tl.get(ch), t);
+    const st = sampleTimeline(W.tl.get(ch), t, 0.35, ch.k ?? 1);
     const h = W.hold.find((x) => x.who === id && t >= x.t0 && t < x.t1);
     if (h) {   // a two-hand carry overrides the arms
       const f = V(Math.sin(st.heading), 0, Math.cos(st.heading)), l = V(Math.cos(st.heading), 0, -Math.sin(st.heading));
@@ -592,9 +655,9 @@ export class StoryFilm {
       sh.forEach((s, j) => { s.t0 = s.t0 ?? this.time(s.at ?? 0, L.start); if (j === 0) s.t0 = Math.min(s.t0, L.start); });
       sh.sort((a, c) => a.t0 - c.t0);
       sh.forEach((s, j) => { s.t1 = j + 1 < sh.length ? sh[j + 1].t0 : lineEnd; });
-      for (const [j, s] of sh.entries()) { if (b.line === 0 && j === 0) s.t0 = 0; list.push(this.makeShot(s)); }
+      for (const [j, s] of sh.entries()) { if (b.line === 0 && j === 0) s.t0 = 0; if (j === 0 && b.line > 0 && Object.keys(b.place || {}).length) s.placeCut = true; list.push(this.makeShot(s)); }   // a line that re-places people opens on a cut
     }
-    if (W.bp) list.push(...this.explainerShots());
+    if (W.bp && !W.bp.isTablet) list.push(...this.explainerShots());
     const ex = list.filter((s) => s.bp); let keep = list.filter((s) => s.bp || !ex.some((e) => s.t0 >= e.t0 - 1e-3 && s.t0 < e.t1 - 1e-3));
     keep.sort((a, b) => a.t0 - b.t0);
     keep.forEach((s, j) => { if (j + 1 < keep.length) s.t1 = Math.min(s.t1 ?? 1e9, keep[j + 1].t0); });
@@ -639,9 +702,28 @@ export class StoryFilm {
         if (short && L.length && setOf(L[L.length - 1]) === setOf(e)) { L[L.length - 1].t1 = e.t1; continue; }
         L.push(e);
       }
+      // collision-aware takes (csk integration): every glide of the take is sampled; a glide that would carry the
+      // camera through a wall, a shed or a cell becomes an intentional cut instead (the camera never flies through solids)
+      const splitBlocked = (r) => {
+        if (r.length < 2) return [r];
+        const T = mk(r), parts = []; let cur = [r[0]];
+        for (let j = 1; j < r.length; j++) {
+          const K = r[j]; let hit = false;
+          // blocked = the camera enters a solid, or a wall hides the subject for a third of a second (a glide that
+          // slides behind a wall shows nothing but bricks: the csk flicker scan flags it)
+          let hidden = 0;
+          for (let t = Math.max(r[0].t0, K.t0 - 1.4); t <= Math.min(T.t1, K.t0 + 1.4) && !hit; t += 0.08) {
+            const f = T.fn(0, t, 0); hit = this.insideSolid(f.pos);
+            hidden = this.wallBetween(f.pos, f.look) ? hidden + 1 : 0; if (hidden >= 4) hit = true;
+          }
+          if (hit) { parts.push(cur); cur = [K]; this.blockedGlides = (this.blockedGlides || 0) + 1; } else cur.push(K);
+        }
+        parts.push(cur); return parts;
+      };
       const out = []; let run = [];
-      for (const e of L) { if (run.length && setOf(e) !== setOf(run[0])) { out.push(mk(run)); run = []; } run.push(e); }
-      if (run.length) out.push(mk(run));
+      const flushRun = () => { for (const r of splitBlocked(run)) out.push(mk(r)); run = []; };
+      for (const e of L) { if (run.length && (setOf(e) !== setOf(run[0]) || e.spec?.placeCut)) flushRun(); run.push(e); }
+      if (run.length) flushRun();
       return out;
     }
     const FR = new Set(['full', 'medium', 'close', 'hands', 'macro', 'group', 'two', 'low', 'high', 'insert']);
@@ -656,6 +738,32 @@ export class StoryFilm {
     }
     flush();
     return out;
+  }
+  // is p inside (or within 15 cm of) a solid mesh? exact parity raycast, like the camera.outside_solids QA check
+  insideSolid(p) {
+    if (!this._solidMeshes) {
+      this._solidMeshes = []; this._ray = new THREE.Raycaster();
+      for (const o of this.W.solids) o.traverse((m) => { if (!m.isMesh || m.isInstancedMesh || m.userData.isOutline || m.userData.keep) return; m.updateMatrixWorld(true); const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox.clone().applyMatrix4(m.matrixWorld); if (b.getSize(V()).y < 0.05) return; const sz = b.getSize(V()); this._solidMeshes.push({ m, box: b.expandByScalar(0.15), thin: Math.min(sz.x, sz.z) < 0.12 || /bar|fence|rail|grill|wire/i.test(m.name + (m.parent?.name || '')) }); });
+    }
+    const dirs = [V(1, 0, 0), V(0, 1, 0), V(0, 0, 1)], probes = [p, p.clone().add(V(0.15, 0, 0)), p.clone().add(V(-0.15, 0, 0)), p.clone().add(V(0, 0, 0.15)), p.clone().add(V(0, 0, -0.15))];
+    for (const { m, box } of this._solidMeshes) {
+      if (!box.containsPoint(p)) continue;
+      const mats = [].concat(m.material), sides = mats.map((x) => x.side); mats.forEach((x) => { x.side = THREE.DoubleSide; });
+      let inside = false;
+      for (const q of probes) { const odd = dirs.filter((d) => { this._ray.set(q, d); return this._ray.intersectObject(m, false).length % 2 === 1; }).length; if (odd >= 2) { inside = true; break; } }
+      mats.forEach((x, j) => { x.side = sides[j]; });
+      if (inside) return true;
+    }
+    return false;
+  }
+  // does an opaque solid stand between the camera and what it looks at (farther than 0.4 m from both ends)?
+  wallBetween(p, look) {
+    if (!this._solidMeshes) this.insideSolid(p);
+    const d = V().subVectors(look, p), L = d.length(); if (L < 0.9) return false;
+    this._ray.set(p, d.normalize()); this._ray.near = 0.4; this._ray.far = L - 0.4;
+    const hits = this._ray.intersectObjects(this._solidMeshes.filter((o) => !o.thin).map((o) => o.m), false);
+    this._ray.near = 0; this._ray.far = Infinity;
+    return hits.some((h) => !(h.object.material?.transparent));
   }
   // Sound sync: hits from sfx cues kick the camera; a whoosh right on a cut turns that cut into a whip pan.
   syncToSound(list) {
@@ -903,7 +1011,7 @@ export class StoryFilm {
         const inside = st && !st.mood.sky, a = deg(s.az ?? (inside ? 20 : 150)) + lerp(-0.15, 0.15, k);
         return { pos: orbit(c, s.dist ?? (inside ? 5.5 : 9), a, s.height ?? (inside ? 0.6 : 2.6)), look: c.clone().add(V(0, -0.5, 0)), fov: s.fov ?? 48 };
       };
-      case 'pos': return () => { const [x, z] = this.toW([s.pos[0], s.pos[2]], s.set); const [lx, lz] = this.toW([s.look[0], s.look[2]], s.set); return { pos: V(x, s.pos[1], z), look: V(lx, s.look[1], lz), fov: s.fov ?? 42 }; };
+      case 'pos': return () => { const [x, z] = this.toW([s.pos[0], s.pos[2]], s.set); const [lx, lz] = this.toW([s.look[0], s.look[2]], s.set); return { pos: V(x, s.pos[1], z), look: V(lx, s.look[1], lz), fov: s.fov ?? 42, ...(s.tilt ? { handheld: 0, tilt: s.tilt } : {}) }; };
       default: return this.shotFn({ ...s, type: 'medium' });
     }
   }
@@ -950,7 +1058,7 @@ export class StoryFilm {
   }
   drawExplainer(t) {
     const bp = this.W.bp, B = this.BP, E = this.S.explainer;
-    if (t < B.a - 0.05) { bp.commit(0); return; }
+    if (t < B.a - (bp.isTablet ? 0.4 : 0.05)) { if (bp.isTablet) bp.present(t, null, 0); else bp.commit(0); return; }
     const P = (t0, d) => clamp((t - t0) / d);
     let unroll = ease(P(B.a, 0.9));
     if (bp.isScope) {   // CRT power-on as the explanation starts, power-off once it is over
@@ -959,10 +1067,11 @@ export class StoryFilm {
     }
     bp.begin();
     if (bp.isScope) bp.hud(t, { stop: B.stamp != null && t > B.stamp });
-    else {
+    else if (!bp.isTablet) {
       bp.line([[40, 40], [1160, 40], [1160, 1960], [40, 1960], [40, 40]], P(B.a + 0.3, 0.8), 3.2);
       bp.line([[54, 54], [1146, 54], [1146, 1946], [54, 1946], [54, 54]], P(B.a + 0.45, 0.8), 1.2);
     }
+    if (bp.isTablet) return this.drawTablet(t, P);
     if (E.title) bp.text(E.title.toUpperCase(), 600, 150, P(B.a + 0.5, 1.0), { size: E.titleSize ?? (E.title.length > 18 ? 74 : 92), align: 'center' });
     if (E.subtitle) bp.text(E.subtitle.toUpperCase(), 600, 210, P(B.a + 1.0, 0.9), { size: 34, align: 'center' });
     const notes = B.items.filter((it) => it.type === 'note');
@@ -983,12 +1092,66 @@ export class StoryFilm {
     }
     bp.commit(unroll);
   }
+  // Tablet page: title with a mustard block under its key word + coral underline, the items (line first, colour
+  // second), notes in the empty space, the verdict written last. Then the gesture camera and the pinch in / out.
+  drawTablet(t, P) {
+    const bp = this.W.bp, B = this.BP, E = this.S.explainer;
+    if (E.title) {
+      const ttl = E.title, key = (E.titleKey || ttl.split(' ').slice(-1)[0]), g = bp.g; g.save(); g.font = '700 104px BPHand';
+      const full = g.measureText(ttl).width, pre = g.measureText(ttl.slice(0, ttl.lastIndexOf(key))).width, kw = g.measureText(key).width; g.restore();
+      const x0 = 600 - full / 2 + pre;
+      bp.block([[x0 - 14, 112], [x0 + kw + 14, 112], [x0 + kw + 14, 176], [x0 - 14, 176]], '#F1C04F', P(B.a + 0.9, 0.5), 5, { sp: 30, ang: 0 });
+      bp.channel = 'beam'; bp.text(ttl, 600, 160, P(B.a + 0.15, 0.9), { size: 96, align: 'center' });
+      bp.channel = 'amber'; bp.line([[600 - full / 2, 190], [600 + full / 2, 186]], P(B.a + 1.1, 0.4), 5);
+    }
+    if (E.subtitle) { bp.channel = 'light'; bp.text(E.subtitle, 600, 250, P(B.a + 1.2, 0.8), { size: 40, align: 'center' }); }
+    for (const it of B.items) this.drawItem(it, t, P);
+    const v = E.verdict;
+    if (v) {
+      bp.channel = 'beam'; bp.text(String(v.field || 'status').toLowerCase() + ':', 150, 1790, P(B.a + 1.6, 0.5), { size: 50 });
+      bp.text(String(v.from || ''), 420, 1790, P(B.a + 1.9, 0.7), { size: 58 });
+      if (t > B.stamp - 0.1) { bp.channel = 'amber'; bp.line([[410, 1772], [430 + 26 * String(v.from || '').length, 1768]], P(B.stamp - 0.1, 0.2), 6); }
+      bp.stamp(String(v.stamp || 'done').toUpperCase(), 640, 1900, 0, P(B.stamp, 0.55));
+    }
+    bp.channel = 'beam';
+    const inS = clamp((t - (B.a - 0.35)) / 0.55), outS = 1 - clamp((t - (B.end + (E.hold ?? 0.15))) / 0.4);
+    bp.present(t, this.tabletCam(t), inS, outS);
+  }
+  tabletCam(t) {   // two fingers on the glass: one gesture per line, a punch-in on the verdict, the whole page before leaving
+    const B = this.BP, E = this.S.explainer, lines = E.lines, fit = this.ctx.W / 1200 * 1.07;
+    if (!this._tabKeys) {
+      const K = [{ t: B.a - 0.4, x: 600, y: 900, s: fit * 0.98, rot: 0 }];
+      lines.forEach((ln, j) => {
+        const t0 = this.line(ln).start, t1 = j + 1 < lines.length ? this.line(lines[j + 1]).start : (B.stamp ?? B.end);
+        const bb = bbox(B.items.filter((it) => it.t >= t0 - 0.3 && it.t < t1 && it.type !== 'note'));
+        if (!bb) return;
+        const cx = (bb[0] + bb[2]) / 2, cy = (bb[1] + bb[3]) / 2, s = Math.min(this.ctx.W * 0.86 / Math.max(260, bb[2] - bb[0]), this.ctx.H * 0.62 / Math.max(300, bb[3] - bb[1])) / 0.6;
+        K.push({ t: t0 + (j === 0 ? 0.9 : 0), x: clamp(cx, 300, 900), y: clamp(cy, 420, 1600), s: clamp(s * 0.9, fit, fit * 1.5), rot: (j % 2 ? -1 : 1) * 0.035 });
+      });
+      if (B.stamp != null) { K.push({ t: B.stamp - 0.35, x: 560, y: 1500, s: fit * 1.25, rot: 0 }); K.push({ t: B.stamp - 0.02, x: 560, y: 1560, s: fit * 1.38, rot: 0.015, punch: true }); }
+      this._tabKeys = K.sort((a, b) => a.t - b.t);
+    }
+    const K = this._tabKeys; let a = K[0], b = K[0];
+    for (const k of K) { if (k.t <= t) a = k; }
+    const i = K.indexOf(a); b = K[i + 1] && t >= a.t ? a : a; const prev = K[i - 1] || a;
+    const u = easeGesture((t - a.t) / (a.punch ? 0.16 : 0.85));
+    const drift = Math.sin(t * 0.7) * 4;
+    return { x: prev.x + (a.x - prev.x) * u + drift, y: prev.y + (a.y - prev.y) * u, s: prev.s + (a.s - prev.s) * u, rot: prev.rot + (a.rot - prev.rot) * u };
+  }
   drawItem(it, t, P) {
     const bp = this.W.bp, d = it.dur ?? DUR[it.type] ?? 0.8, p = P(it.t, d), w = it.type === 'box' ? it.lw : (it.lw ?? it.w);
     if (t < it.t - 0.01) return;
     // Oscilloscope Math colour logic: amber only for measurements and findings, beam green for the signal
     bp.channel = it.amber ?? (['dim', 'arc', 'balloon', 'cross', 'check'].includes(it.type) || (it.type === 'text' && String(it.s).length <= 3)) ? 'amber' : 'beam';
     const label = (s) => (typeof s !== 'string' ? s : s.replace(/\{([\d.]+)\}/g, (_, n) => { const dec = (n.split('.')[1] || '').length; return (parseFloat(n) * ease(clamp(p * 1.4 - 0.3))).toFixed(dec); }));
+    if (bp.isTablet) {   // colour pass after the line: a block under the shape, re-registered states via `fill` + `refill`
+      bp.channel = it.amber ?? (['dim', 'arc', 'balloon', 'cross', 'check', 'arrow'].includes(it.type)) ? 'amber' : it.light ? 'light' : 'beam';
+      const poly = it.type === 'blob' ? it.pts : it.type === 'box' ? [[it.x, it.y], [it.x + it.w, it.y], [it.x + it.w, it.y + it.h], [it.x, it.y + it.h]]
+        : it.type === 'circle' ? Array.from({ length: 40 }, (_, i) => [it.c[0] + Math.cos(i / 40 * 6.283) * it.r, it.c[1] + Math.sin(i / 40 * 6.283) * it.r]) : it.type === 'line' && it.fill ? it.pts : null;
+      if (it.fill && poly) { const cp = it.type === 'blob' ? P(it.t, it.dur ?? 0.7) : P(it.t + d * 0.7, it.colorDur ?? 0.6); bp.block(poly, it.fill, cp * (it.stop ?? 1), it.i + 3, { shade: it.shadeFill }); }
+      if (it.refill && poly) bp.block(poly, it.refill, P(this.time(it.refillAt, it.t), 0.6), it.i + 41, {});
+      if (it.type === 'blob') { if (it.outline !== false) bp.line([...it.pts, it.pts[0]], P(it.t - 0.4, 0.5), 3); return; }
+    }
     switch (it.type) {
       case 'line': return bp.line(it.pts, p, w ?? 3.2, it.dash);
       case 'circle': return bp.arc(it.c[0], it.c[1], it.r, p, w ?? 4, it.start ?? -Math.PI / 2, it.span ?? Math.PI * 2);
@@ -1035,6 +1198,10 @@ export class StoryFilm {
     }
     // characters
     for (const id in W.cast) { const ch = W.cast[id].ch; applyState(ch, this.stateOf(id, tq), W.ground, tq); ch.root.updateMatrixWorld(true); }
+    for (const id in W.cast) {   // contact shadow: a soft dark ellipse on the ground under each character, fading as they leave it
+      const C = W.cast[id], b = C.blob; if (!b) continue; const p = C.ch.root.position, gh = W.ground.height(p.x, p.z), up = Math.max(0, p.y - gh);
+      b.position.set(p.x, gh + 0.012, p.z); b.visible = C.ch.root.visible && up < 1.2; b.material.opacity = (C.spec.blob ?? 0.42) * Math.max(0, 1 - up / 1.2); b.scale.setScalar(1 + up * 0.6);
+    }
     // two-hand carries
     for (const h of W.hold) {
       const pr = W.props[h.prop], ch = W.cast[h.who]?.ch; if (!pr || !ch) continue;
@@ -1058,7 +1225,7 @@ export class StoryFilm {
     for (const f of W.flights) { if (tq < f.t0 || !f.p0) continue; const pr = W.props[f.prop], u = clamp((tq - f.t0) / f.dur); pr.o.position.copy(this.flightPos(f, u)); pr.o.rotation.set(u < 1 ? (tq - f.t0) * 9 : H90, pr.o.rotation.y, 0); pr.o.visible = true; }
     this.drawShots(t, ctx);
     for (const d of W.decals) d.m.visible = t >= d.t;
-    W.wind.set(t); W.clouds.update(t); W.poles?.update(t); W.motes.update(t); W.sparks.update(t);
+    W.wind.set(t); W.clouds.update(t); W.poles?.update(t); W.motes.update(t); W.sparks.update(t); W.debris.update(t); W.pops.update(t);
     for (const s of W.setList) s.update(t);
     // camera
     const { look, r } = W.director.apply(t);
@@ -1075,11 +1242,12 @@ export class StoryFilm {
     W.lastLook = look.clone();
     // the set's mood: light, fog, sky (sky + clouds ride with the camera so every set has them overhead)
     const m = set.mood;
-    W.lights.sun.intensity = m.sun; W.lights.hemi.intensity = m.hemi;
+    W.lights.sun.intensity = m.sun; W.lights.hemi.intensity = m.hemi; W.lights.sun.color.set(m.sunColor ?? 0xffe0b0);   // sunColor: a per-set sun tint (dusk)
     if (m.hemiSky != null) { W.lights.hemi.color.set(m.hemiSky); W.lights.hemi.groundColor.set(m.hemiGround); } else { W.lights.hemi.color.set(0xc4d8f2); W.lights.hemi.groundColor.set(0x5a6234); }
     ctx.scene.fog.color.set(m.fog[0]); ctx.scene.fog.density = m.fog[1];
     ctx.scene.background = m.sky ? null : new THREE.Color(m.fog[0]);
     ctx.scene.environmentIntensity = m.env ?? (m.sky ? 0.95 : 0.3);
+    if (set.envMap) ctx.scene.environment = set.envMap; else if (W.baseEnv) ctx.scene.environment = W.baseEnv;
     if (W.skyDome) { W.skyDome.visible = m.sky; W.skyDome.position.set(cam.position.x, 0, cam.position.z);
       const U = W.skyDome.material.uniforms, sc = m.skyCols || [0x1b5fbe, 0x4c98dc, 0x9fd3e6, 0xcdeae2, 0xe8f2dc];   // anime-clouds sky
       ['uTop', 'uMid', 'uCy', 'uPale', 'uHor'].forEach((k, i) => U[k].value.set(sc[Math.min(i, sc.length - 1)])); }
@@ -1138,6 +1306,7 @@ export class StoryFilm {
 
 // ---------------- helpers ----------------
 function flashTex() { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); const gr = g.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, '#fff'); gr.addColorStop(0.3, 'rgba(255,210,120,0.9)'); gr.addColorStop(1, 'rgba(255,140,40,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); g.fillStyle = 'rgba(255,240,200,0.9)'; for (let i = 0; i < 6; i++) { g.save(); g.translate(64, 64); g.rotate(i * Math.PI / 3); g.beginPath(); g.moveTo(0, -6); g.lineTo(60, 0); g.lineTo(0, 6); g.fill(); g.restore(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+const easeGesture = (u) => 1 - Math.pow(1 - clamp(u), 3.4);
 function isAncestor(a, o) { for (let x = o; x; x = x.parent) if (x === a) return true; return false; }
 const DUR = { line: 0.6, circle: 0.8, arc: 0.6, arrow: 0.6, text: 0.9, formula: 1.0, dim: 1.2, balloon: 0.9, hatch: 0.7, ground: 1.0, box: 0.7, note: 1.3, cross: 0.4, check: 0.4, stick: 0.9 };
 function bbox(items) {
@@ -1161,13 +1330,21 @@ function stickDraw(bp, it, p) {   // a stick figure in white ink: feet at (x, y)
   bp.line([neck, A(armP[0][0], armP[0][1]), A(armP[1][0], armP[1][1])], p, 2.6); bp.line([neck, A(armP[2][0], armP[2][1]), A(armP[3][0], armP[3][1])], p, 2.6);
   if (it.label) bp.text(String(it.label).toUpperCase(), x, y + 44, p, { size: 30, align: 'center' });
 }
+let CONTACT = null;
+function contactMat() {   // a radial soft shadow texture, multiplied onto the ground
+  if (!CONTACT) { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.fillStyle = '#000'; g.fillRect(0, 0, 128, 128); gr.addColorStop(0, '#fff'); gr.addColorStop(0.45, '#bfbfbf'); gr.addColorStop(1, '#000'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    CONTACT = new THREE.CanvasTexture(c); }
+  return new THREE.MeshBasicMaterial({ color: 0x2a1a10, alphaMap: CONTACT, transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
+}
 function makeProp(pr) {   // procedural props. Hand-held ones: grip at the origin, pointing along +z
   const c = col(pr.color, 0x9a7a52), g = new THREE.Group();
   const dim = (o) => { if (o.color != null) o.color = new THREE.Color(o.color).multiplyScalar(0.8); return o; };
   const MS = (o) => new THREE.MeshStandardMaterial(dim({ roughness: 0.85, ...o }));
   const m = MS({ color: c });
-  const mesh = (geo, mat = m, y = 0, x = 0, z = 0) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
+  const mesh = (geo, mat = m, y = 0, x = 0, z = 0) => { const o = new THREE.Mesh(soften(geo, 0.004), mat); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
   const sz = pr.size || [];
+  { const pp = prisonProp(pr); if (pp) return pp; }
   switch (pr.kind) {
     case 'box': mesh(new THREE.BoxGeometry(sz[0] ?? 0.5, sz[1] ?? 0.4, sz[2] ?? 0.4), m, (sz[1] ?? 0.4) / 2); break;
     case 'crate': g.add(crateMesh({ w: sz[0] ?? 0.9, h: sz[1] ?? 0.55, d: sz[2] ?? 0.6, text: pr.text })); break;
@@ -1183,6 +1360,7 @@ function makeProp(pr) {   // procedural props. Hand-held ones: grip at the origi
       break;
     }
     case 'bottles': { for (let i = 0; i < (pr.n ?? 3); i++) { const gm = MS({ color: [0x3a6a3a, 0x6a4a2a, 0x2a4a6a][i % 3], roughness: 0.15 }); mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.16, 12), gm, 0.08, (i - 1) * 0.16); mesh(new THREE.CylinderGeometry(0.012, 0.02, 0.08, 10), gm, 0.2, (i - 1) * 0.16); } break; }
+    case 'deadtree': case 'willow': g.add(deadTree({ h: sz[1] ?? 4.6, steel: pr.steel ?? 0, seed: pr.seed ?? 41 })); break;
     case 'coin': mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.012, 20), MS({ color: 0xe8c04a, metalness: 0.8, roughness: 0.3 }), 0.006); break;
     case 'post': mesh(new THREE.CylinderGeometry(0.06, 0.07, sz[1] ?? 1.2, 10), MS({ color: col(pr.color, 0x6e5236) }), (sz[1] ?? 1.2) / 2); break;
     case 'barrel': g.add(barrelMesh({ color: col(pr.color, 0x8f5c34), h: sz[1] ?? 0.85, r: sz[0] ?? 0.3 })); break;

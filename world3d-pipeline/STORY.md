@@ -65,7 +65,27 @@ a coloured bean-shaped body with the clothes painted on, thin dark stick limbs, 
 - Give every character a different shirt colour and hat; the hat is what the eye reads first.
 - A miner hat has a lamp; a beanie gets a hair fringe; a shot can knock a hat off (see `shoot`).
 
+**3D wardrobe (preferred for new films):** give a character `"style"` instead of `outfit` and it gets real clothes
+(engine/wear.js): a jacket or coat shell over the body with lining, lapels, collar, buttons, pockets, cuffs and fabric
+texture (twill, tweed, pinstripe, camo, leather, fur, knit, silk...), sleeves on the arm bones, trousers on the leg bones,
+boots, gloves, belts, scarves, capes, armour, satchels. Styles follow the 15-style clothing route:
+`S01` explorer · `S02` scientist · `S03` detective · `S04` tycoon · `S05` worker · `S06` soldier · `S07` king ·
+`S08` villain · `S09` professor · `S10` pilot · `S11` pirate · `S12` ninja · `S13` cowboy · `S14` monk · `S15` tech hero,
+plus `PRISONER`, `GUARD`, `WARDEN`. Fields given on the cast entry (`hat`, `hatColor`, `hair`, `mustache`, `glasses`,
+`goggles`, `eyepatch`, `scar`, `visor`, `wear: {...}`) override the style's own.
+```jsonc
+{ "id": "frankie", "style": "PRISONER", "at": [5.6, 31.6], "height": 1.72, "stubble": true }
+```
+
 ## Props
+- Prison kit (engine/prison.js): `shed`, `shedwall` (tip it over with a `rot` key), `stonecell` (barred window),
+  `cellbars` (`steel: true` for polished), `hole` (in a wall), `rope`, `bag`; hand props `hacksaw`, `knife`, `spoon`.
+- Prison sets: `yard` (walled yard, tower, wire), `cellhouse` (two-tier cell block back to back, gun gallery whose
+  floor `height()` lifts guards to 4.2 m, mess hall with tear-gas canisters), `bay` (island, lighthouse, sweeping
+  searchlight, animated water, a city across the bay; mood key `sunColor` tints the sun).
+- Framing in 9:16: the horizontal field of view is ~0.56 x the vertical one, so a two-shot needs its pair within ~2 m
+  at 6-8 m, the camera square-on to the line between them. Give `dolly-in` an `amount` (0.1-0.25), or it runs past the subject.
+- For cuts on words instead of one travelling take per set: top-level `"camera": { "cuts": "auto" }`.
 - **Kit Sculta props:** `cottage`, `fence`, `cart`, `well`, `crates`, `lever`, `fulcrum`.
 - **Procedural set props:** `box`, `crate` (with `text`), `sack`, `ball`, `rock`, `plank`/`beam` (with `pivot`),
   `weight`, `stand`, `post`, `barrel`, `orecart`, `plate` (a steel plate for ricochets), `bottles`, `coin`, `sign` (`text`).
@@ -92,6 +112,7 @@ a coloured bean-shaped body with the clothes painted on, thin dark stick limbs, 
 ```
 **Actions (`do`):**
 - **Moving:** `walk` and `run` (`to`: [x, z] or an id, which stops 0.9 m short; optional `via`, `then` to face something, `look`).
+- **Body:** `kick` (front kick at the word), `climb` (hand over hand; lift the root in a `film.js` hook).
 - **Standing:** `idle`, `look`, `talk` (`to`), `point` (`target`), `wave`, `nod`, `shake_head`, `think`, `cross`, `proud`, `shrug`, `facepalm`.
 - **Big reactions:** `cheer`, `jump`, `laugh`, `shocked`, `sad`, `angry`, `scared`, `hands_up`, `hide`/`duck`, `fall`.
 - **Sitting:** `sit` (`on`: a prop id); any upper-body action with `"on": "crate"` stays seated (eat, talk, shocked, drop...).
@@ -133,11 +154,26 @@ travel dollies along while the view leads to the new subject, and a jump to a fa
 blur, the camera turns in place). The only cuts are the changes of location (a 2-set story has 1 cut). Framings
 held under 1 s fold into their neighbour. `"cuts": "auto"` restores the older behaviour (same-subject takes of up
 to ~7 s, `"take": true` to join hand-directed shots).
+**Collision-aware takes (cartoon-shorts-kit integration):** every glide of a take is sampled every 0.08 s before
+rendering. If the camera would enter a solid, or a wall would hide the subject for 0.3 s or more, that glide becomes
+an intentional cut. A line that re-places people (`place`) opens on a cut, so nobody pops on camera. Every shot also
+gets a slow two-sine arc drift (±4°), so no frame is dead; turn it off with `"drift": 0` on a shot.
+**Checks (`--stage check --seconds 30 --label X`):** the kit's camera checker (cuts budget, still frames, roll),
+contact checker (planted feet, clearance), hit scan (cast inside solids, as the camera sees it) and flicker/pop scan
+(on `review/preview/X/*.mp4`, captions masked). Intended events go in the project's `checks.json`, each with a `why`
+(`hits_planned`, `flaws_planned`, `cuts_intended`). See `kit/engine/skills/csk-integration/SKILL.md`.
 **Sound sync:** hits in `sfx.json` (slam, thud, boom, crash, punch, pop...) kick the camera; a `whoosh` on a cut
 turns it into a whip pan. Cuts shorter than 0.9 s are merged (the bullet chain is exempt).
 **Never in the way:** before rendering, each shot picks ONE swing around its subject that keeps every character,
 prop and wall out of the line of sight for the whole shot (no mid-shot jumps); inside walls the lens widens to
 hold the framing instead of zooming in.
+
+**earshot SFX (default for new films):** `sfx.json` cues can name a real designed sound from earshot
+(github.com/Leonxlnx/earshot, MIT, installed in `.venv-earshot`): `{"word": "kicked", "n": 0, "offset": 0.1,
+"sound": "break/crate", "level": -9, "type": "slam"}`. `sound` is an earshot id (`earshot sounds` lists 900+), `es`
+is a description in words instead (pick ids: free text guesses can miss), `dur`/`len` set and trim the length (beds
+like `waves/rocks` loop), `level` is the peak in dB, and `type` still drives the camera kick. Takes are cached in
+`audio/sfx/`. Install: `uv venv .venv-earshot --python 3.12 && uv pip install -p .venv-earshot earshot`.
 
 **Shots (`type`)** when you direct by hand: `tilt`, `establish`, `wide`, `full`, `medium`, `close`, `low`, `high`,
 `hands`, `macro` (`prop`), `two`, `group`, `ots` (`on`: [from, to]), `pov` (`on`: [who, what]), `track`, `orbit`,
@@ -171,7 +207,19 @@ lenses and close subjects soften the background like the reference frames (`grad
 Sets and props use painted materials with bump (engine/matlib.js: wood grain boards, rock slabs, desert sand with
 outlined pebbles, blued / brass / iron metal) and ink outlines that match the characters.
 
-## Explainer: Lemo-Opuscar Oscilloscope Math (default) or Blueprint
+## Explainer (optional): Lemo-Opuscar Tablet Sketch (preferred), Oscilloscope Math or Blueprint
+Use an explainer only when the payoff needs a piece of logic; most films have none.
+`"style": "tablet"` (engine/tablet.js, Lemo style `ipad-sketch`, grammar only): the frame pinches in to ONE cream
+drawing page. Graphite pencil (grain-broken, slight wobble, finished marks never boil) goes down first; flat colour
+blocks follow, shifted down-right off the line, ragged, multiplied under the pencil and revealed in back-and-forth
+strokes. Coral is the explaining colour (arrows, dims, balloons, ticks), mustard sits under the title's key word
+(`titleKey`) and the verdict. The canvas moves like two fingers on glass (one gesture per line, 1–4° turns, a
+punch-in on the verdict), a clean stylus rides the mark being made, and the page dissolves back into the 3D world
+at the end (`hold` s after the last explainer line). Same items as the blueprint (1200×2000 canvas units), plus:
+`fill` (colour block under a `box` / `circle` / filled `line`), `refill` + `refillAt` (re-register the colour when
+the thing changes), `stop` (leave a block half coloured), `shadeFill` (a darker second block), `light: true`
+(construction pencil) and `{ "type": "blob", "pts": [...], "fill": "#hex", "outline": false }` (a colour block of
+any shape). The verdict is written as `status: <from>` struck through, then `<stamp>` on a mustard block, circled.
 `"style": "scope"` (default): a tall CRT oscilloscope stands in the set at `at` [x, z] (set-local), facing `face`
 degrees (default: the nearest character). Its phosphor screen draws the same items as the blueprint: beam-green
 trace with a white-hot core and bloom, dotted graticule, monospace readouts (CH1 / TIME/DIV, RUN -> STOP at the
@@ -232,3 +280,9 @@ The hooks receive `W`, which holds:
 - `cast[id]`: `.ch` is the BeanStick, `.home` its start position; `W.sets[id]` the locations, `W.shotsFired` the baked shots;
 - `props[id]`: `.o` is the 3D object;
 - `wind`, `trees`, `bp` (the Blueprint), `director` and `dust`.
+
+## Effects: debris and pop
+
+`fx` also accepts `{"kind": "debris", "at": "kicked+0.55", "pos": [x, z], "type": "brick|plank|stone", "n": 12, "dir": [0,0,1], "speed": 2.2, "up": 2.6, "y": 0.5}`
+(outlined chunks that fly, bounce and settle) and `{"kind": "pop", "at": "...", "pos": [x, z], "y": 1.0, "size": 1.2}` (a cartoon
+impact star, 0.45 s). Visual rules for sets, materials, light and framing: `kit/engine/skills/visual-quality/SKILL.md`.

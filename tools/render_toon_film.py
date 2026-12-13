@@ -3,6 +3,7 @@
 step are Tall Tale's own (tools/render_tall_tale.py); only the picture is new (Remotion + three.js, src/films/main).
 
 Stages:
+  script  - Compile SCENES.txt to the directed camera/scene plan and script.json speech lines
   audio   - Build the narration (+ Hindi if script.json has lines_hi): tools/build_dual_audio.py, as Tall Tale
   words   - data/words.json + lines.json -> src/films/<film>/words.json + timing.json (the film's clock), and
             sfx.json (effects on words) -> data/cues.json for the mixer
@@ -29,6 +30,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
+import scene_directions as directions
 import render_tall_tale as tt  # noqa: E402  (same audio, mix, mux, compact)
 
 RV = pathlib.Path.home() / ".claude" / "skills" / "reverse-video"
@@ -57,7 +59,10 @@ def do_words(proj: pathlib.Path, film: str):
     duration = float(lines["duration"])
     (fd / "timing.json").write_text(json.dumps({"duration": duration}) + "\n", encoding="utf-8")
 
-    cues = []
+    plan = fd / "directions.json"
+    if plan.exists():
+        (fd/"dialogueTimes.json").write_text(json.dumps(lines["lines"]))
+    cues = json.loads(plan.read_text())["cues"] if plan.exists() else []
     sfx_path = proj / "sfx.json"
     for c in json.loads(sfx_path.read_text(encoding="utf-8")) if sfx_path.exists() else []:
         hits = [x for x in out if x["w"].lower() == c["word"].lower()]
@@ -83,6 +88,8 @@ def do_sheet(proj: pathlib.Path, comp: str, step: float, cols: int):
     timing = json.loads((film_dir(proj, comp.lower()) / "timing.json").read_text())
     dur = timing.get("duration") or 30
     frames = [int(round(t * FPS)) for t in [x * step + step / 2 for x in range(int(dur // step))]]
+    if not frames:
+        frames = [max(0,round(dur*FPS/2)-1)]
     stills = proj / "out" / "stills"
     tt.run(["node", "scripts/stills.mjs", *map(str, frames), "--id", comp, "--out", str(stills)], proj)
     rows = (len(frames) + cols - 1) // cols
@@ -156,7 +163,7 @@ def do_measure(proj: pathlib.Path):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("project")
-    ap.add_argument("--stage", default="all", choices=["audio", "words", "check", "sheet", "mix", "render", "mux", "measure", "compact", "all"])
+    ap.add_argument("--stage", default="all", choices=["script", "audio", "words", "check", "sheet", "mix", "render", "mux", "measure", "compact", "all"])
     ap.add_argument("--comp", default="Main", help="Composition id (src/films/<id lower case>)")
     ap.add_argument("--crf", type=int, default=22)
     ap.add_argument("--step", type=float, default=3.4, help="Contact sheet frame interval (seconds)")
@@ -169,8 +176,25 @@ def main():
     if not proj.is_dir():
         raise SystemExit(f"Project folder not found: {proj}")
     st = a.stage
+    directed = (proj / "SCENES.txt").is_file()
+    if st == "script" and not directed:
+        raise SystemExit("Create SCENES.txt from SCENES.example.txt before compiling.")
+    if directed and st in ("script","audio","all"):
+        if not (proj / "src/films/main/directed.ts").exists():
+            directions.install_template(proj)
+        directions.compile_project(proj)
     if st in ("audio", "all"):
-        tt.do_audio(proj)
+        if directed and not json.loads((proj/"script.json").read_text())["lines"]:
+            import numpy as np
+            import soundfile as sf
+            duration=json.loads((proj/"src/films/main/directions.json").read_text())["duration"]
+            sf.write(proj/"data/narration.wav",np.zeros((round(48000*duration),2),dtype="float32"),48000)
+            (proj/"data/lines.json").write_text(json.dumps({"duration":duration,"lines":[]}))
+            (proj/"data/words.json").write_text("[]")
+        else:
+            tt.do_audio(proj)
+            if directed:
+                directions.align_audio(proj)
     if st in ("words", "all"):
         do_words(proj, a.comp.lower())
     if st in ("check", "all"):

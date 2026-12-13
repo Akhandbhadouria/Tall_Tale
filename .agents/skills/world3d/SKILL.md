@@ -3,7 +3,7 @@ name: world3d
 description: >-
   The channel's DEFAULT video style: a code-built 3D animated Short (World3D story pipeline) - bean-stickman cast (big drawn faces, hats, outfits), script-driven code-built locations (western town, mine,
   room, anime-scenes village (painted trees, toon grass, clouds, poles), cinematic 3D camera opening on a tilt-shift
-  miniature, and a Lemo-Opuscar blueprint sheet that explains the story's concept. One topic/description in ->
+  miniature, story-first scripts (stakes, big question, head fake, re-hook) and, only when logic needs it, a Lemo-Opuscar Tablet Sketch explainer. One topic/description in ->
   scripted, voiced, directed, QA'd, rendered Short + bespoke thumbnail out. Use for every `letsgo` / new video
   unless the user asks for Cinema 2.5D or another legacy style.
 ---
@@ -21,18 +21,21 @@ Driver: `D=".venv/bin/python world3d-pipeline/tools/render_world3d.py projects/<
 ## 1. Story (Lemo-Opuscar first)
 - If the Lemo library is missing, fetch it with `bash tools/get_lemo_opuscar.sh`, then read the relevant parts of
   `.agents/skills/lemo-opuscar/library`. Also read `channel/voice.md` and `.agents/skills/yt-script/SKILL.md`.
-- Turn the topic into **an underdog story with one teachable idea**. Shape it as:
-  1. Hook (line 0).
-  2. Stakes.
-  3. The obvious way fails, or the crowd mocks the underdog.
-  4. The odd move.
-  5. The payoff.
-  6. **2–3 explainer lines**: "Here's the trick..." plus numbers.
-  7. The consequence, then the button.
+- **Write it as a STORY, not an explanation.** Every script is built from four loops:
+  1. **Stakes** – a character the viewer can root for, something they can lose, and a clock (urgency) by line 1–2.
+  2. **The big question** – give just enough context that a question pops into the viewer's head ("how do you
+     watch the enemy without being shot?") and do not answer it yet.
+  3. **The head fake** – lead them to expect A (the obvious answer, the crowd's bet, the likely failure), then snap
+     the story to B on one word. Put a `silence` cue right before the snap.
+  4. **The re-hook** – the moment one loop closes, open the next ("...but that was the easy part."). No line may
+     end with every question answered except the last one.
 
   Aim for 9–12 lines of 10–16 words each (about 35–50 s), narrator only.
-- Choose a concept you can draw in 2D on a sheet: forces, ratios, before/after, a timeline, a comparison, or
-  a cause → effect chain. Real numbers that you compute are better than adjectives.
+- **Explain only when the story needs it.** Most films need no explainer at all: the action and the camera tell
+  it. Add one only when the payoff hangs on a piece of logic the pictures alone can't carry (a mechanism, a ratio,
+  a trick with numbers), and then keep it to **1–3 lines inside the story**, never a lecture. When you do explain,
+  use the **Tablet Sketch Explainer** (`"style": "tablet"`, see STORY.md): a pencil-and-colour page that pinches in,
+  draws the logic with real numbers, ends on a written verdict, and dissolves back to the world.
 - Fill in `TREATMENT.md`: the one-line story, the three structures, the native move, the beat sheet, and the
   sound plan.
 
@@ -73,8 +76,10 @@ Driver: `D=".venv/bin/python world3d-pipeline/tools/render_world3d.py projects/<
   whip pans, a push into the oscilloscope). Only a change of location cuts: plan 1–2 sets for 1–2 cuts.
 - **Look:** lit heads and light cloth colours, varied `head` / `body` shapes per character, anime-clouds sky and
   cloud shadows (STORY.md).
-- **Explainer:** an Oscilloscope Math CRT stands in the set (`explainer.at`, `face`); place it near the action,
-  clear of the bullet path. Its lines draw in drafting order:
+- **Explainer (optional):** default to `"style": "tablet"` (Tablet Sketch Explainer) when the story needs one;
+  plan the page for the final whole-page view (about six drawings, a dozen short notes), give drawn objects `fill`
+  colours (soft subject colours) and re-register a colour (`refill` + `refillAt`) when the thing changes. The older
+  in-world Oscilloscope Math CRT (`scope`, `explainer.at`, `face`) or Blueprint sheet stay available. Lines draw in drafting order:
   1. outline;
   2. dimensions with `{counting}` labels;
   3. balloons;
@@ -104,3 +109,17 @@ Driver: `D=".venv/bin/python world3d-pipeline/tools/render_world3d.py projects/<
 
 If you edit `world3d-pipeline/kit/engine/*`, run `$D --stage sync`. Never delete project files, renders or caches
 without the user's permission. Keep old renders by renaming them `_v1`.
+
+## Wardrobe and sound (added)
+- Dress every character in real 3D clothes: cast `"style"` = `S01`–`S15` (explorer, scientist, detective, tycoon,
+  worker, soldier, king, villain, professor, pilot, pirate, ninja, cowboy, monk, tech hero) or `PRISONER`/`GUARD`/`WARDEN`
+  (engine/wear.js); override pieces with `hat`, `hair`, `wear: {...}`. See STORY.md, Cast.
+- Sound effects come from earshot: `sfx.json` cues with `"sound": "<earshot id>"` (setup: `bash tools/setup_earshot.sh`).
+- Portrait framing: the horizontal view is ~0.56× the vertical; keep two-shots tight and give dolly-ins an `amount`.
+- **Visual quality (default look):** read `world3d-pipeline/kit/engine/skills/visual-quality/SKILL.md` before building or
+  restyling a set. Outlined toon cast, painted PBR sets (`paint.js` sand/cobbles/bricks + `planarUV`), contact shadows,
+  warm noon or warm interior moods, `debris`/`pop` FX on every action, cast cheated toward camera at 40–90 % of frame
+  height. Check the first 10 s with `--stage preview --label vN --ref <reference.mp4>` before the sheet.
+- **Motion and camera checks (cartoon-shorts-kit):** before the final render, also run `--stage check --seconds 30 --label X`
+  (camera cuts and dead frames, planted feet, cast inside walls, flicker). Planned events go in the project's `checks.json`,
+  each with a why. See `world3d-pipeline/kit/engine/skills/csk-integration/SKILL.md`.

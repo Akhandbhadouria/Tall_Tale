@@ -52,3 +52,6 @@ projects/**/backup_v*/
 
 # World3D pipeline vendored engines (fetched by world3d-pipeline/tools/setup_engines.sh)
 world3d-pipeline/vendor/
+.venv-earshot/
+# cartoon-shorts-kit (cloned for the World3D integration; own git, MIT): node_modules and fetched assets stay local
+vendor/cartoon-shorts-kit/

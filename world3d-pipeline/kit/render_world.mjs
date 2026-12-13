@@ -214,7 +214,16 @@ try {
     if (v) throw new Error('film page error: ' + v);
     await new Promise((r) => setTimeout(r, 100));
   }
-  if (!ready) throw new Error('world never became ready (120 s)');
+  if (!ready) {   // print what the page logged before giving up (a silent hang is otherwise impossible to diagnose)
+    const lg = await cdp.send('Runtime.evaluate', { expression: 'JSON.stringify((window.__logs || []).slice(-20))', returnByValue: true }).catch(() => null);
+    for (const l of JSON.parse(lg?.result?.value || '[]')) console.log('PAGE', l);
+    // a module that fails to load (bad import, syntax error) never fires window.onerror: import it again to get the reason
+    const src = await cdp.send('Runtime.evaluate', { expression: `Promise.all([...document.querySelectorAll('script[type=module]')].map((s) => s.src ? import(s.src).then(() => 'ok ' + s.src, (e) => 'FAIL ' + s.src + ': ' + e) : 'inline')).then((r) => r.join(' | '))`, awaitPromise: true, returnByValue: true }).catch(() => null);
+    console.log('PAGE modules:', src?.result?.value);
+    const eng = await cdp.send('Runtime.evaluate', { expression: `import('./engine/boot.js').then(() => 'engine ok', (e) => 'engine FAIL: ' + e)`, awaitPromise: true, returnByValue: true }).catch(() => null);
+    console.log('PAGE', eng?.result?.value);
+    throw new Error('world never became ready (120 s)');
+  }
 
   const exportDir = opt('--export', '');
   if (exportDir) {   // lookdev mode: dump the posed world at each --times as GLB
@@ -231,6 +240,13 @@ try {
     if (ev?.exceptionDetails) throw new Error('__shots failed: ' + JSON.stringify(ev.exceptionDetails).slice(0, 800));
     fs.writeFileSync(shotsOut, ev.result.value); console.log('SHOTS', shotsOut);
   }
+  const dumpOut = opt('--dump', '');
+  if (dumpOut) {   // cartoon-shorts-kit checkers: camera, soles and body columns of every frame (window.__dump)
+    const [d0, d1] = opt('--dump-range', '0,1e9').split(',').map(Number), fps = Number(opt('--fps', '30'));
+    const ev = await cdp.send('Runtime.evaluate', { expression: `window.__dump(${fps}, ${d0}, ${d1})`, returnByValue: true });
+    if (ev?.exceptionDetails) throw new Error('__dump failed: ' + JSON.stringify(ev.exceptionDetails).slice(0, 800));
+    fs.writeFileSync(dumpOut, ev.result.value); console.log('DUMP', dumpOut);
+  }
   const qaOut = opt('--qa', '');
   if (qaOut) {   // regression probe mode: no screenshots, dump camera/scene invariants as JSON
     const times = opt('--times', '').split(',').map(Number);
@@ -241,7 +257,7 @@ try {
   const t0 = Date.now();
   let count = 0;
   const list = opt('--list', '') ? opt('--list', '').split(',').map(Number) : null;
-  const frameList = (qaOut || exportDir || shotsOut) ? [] : list || Array.from({ length: Math.floor((toFrame - fromFrame) / step) + 1 }, (_, i) => fromFrame + i * step);
+  const frameList = (qaOut || exportDir || shotsOut || dumpOut) ? [] : list || Array.from({ length: Math.floor((toFrame - fromFrame) / step) + 1 }, (_, i) => fromFrame + i * step);
   const totalToRender = frameList.length;
   for (const f of frameList) {
     const sec = f / fps;
@@ -250,6 +266,10 @@ try {
     const shot = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality });
     const fname = path.join(outDir, `f_${String(f).padStart(5, '0')}.jpg`);
     fs.writeFileSync(fname, Buffer.from(shot.data, 'base64'));
+    if (count === 0) {   // page warnings/errors (shader compile errors, missing assets) after the first frame
+      const lg = await cdp.send('Runtime.evaluate', { expression: 'JSON.stringify((window.__logs || []).slice(0, 12))', returnByValue: true });
+      for (const l of JSON.parse(lg?.result?.value || '[]')) console.log('PAGE', l);
+    }
     count++;
     if (count % 60 === 0 || count === totalToRender) {
       const dt = ((Date.now() - t0) / 1000).toFixed(1);
